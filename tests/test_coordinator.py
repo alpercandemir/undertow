@@ -13,6 +13,21 @@ from undertow.protocol import Adapter
 
 
 class ReplayTests(GitReviewTest):
+    def test_divergent_observations_of_one_revision_cannot_be_a_finding(self):
+        revision = self.commit({"value.json": "0"}, "Stock")
+        adapter = Adapter([sys.executable, "-IB", ROOT / "protocol/fixture.py"])
+        plan = {"scenario": {"id": "stock", "definition": {"file": "value.json"}},
+                "cases": [{"id": "count", "input": None}]}
+        with snapshots(self.worktree, revision, revision) as trees:
+            # Simulate a persistent environment difference between copies.
+            (trees["head"].path / "value.json").write_text("false")
+            result = replay(adapter, trees, [plan])
+        self.assertEqual(result.findings, [])
+        self.assertEqual(result.status, "unavailable")
+        case, = result.comparisons
+        self.assertEqual(case["disposition"], "unconfirmed")
+        self.assertIn("same revision", case["reason"])
+
     def test_basic_adapter_confirms_a_typed_change_in_the_committed_files(self):
         self.comparison({"value.json": "0"}, {"value.json": "false"})
         (self.worktree / "value.json").write_text("null")

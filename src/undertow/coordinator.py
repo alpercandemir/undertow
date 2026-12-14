@@ -28,7 +28,8 @@ class Replay:
 def isolated_call(adapter, operation, tree, deadline, **params):
     """Include the fresh copy in the call budget. Never execute in the pristine tree."""
     with tempfile.TemporaryDirectory() as directory:
-        working = Path(directory) / tree.path.name
+        # Project code can observe its working directory, including the basename.
+        working = Path(directory) / "project"
         try:
             subprocess.run(["cp", "-RP", tree.path, working], check=True, stderr=subprocess.PIPE,
                            timeout=max(0, deadline - time.monotonic()))
@@ -101,6 +102,10 @@ def compare(adapter, trees, scenario, cases, deadline, records, limit, repeats):
         if same_observation(base, head):
             record.update(disposition="unchanged", reason="stable results match")
             compared = True
+            continue
+        if record["base"] == record["head"]:
+            rejected = "different observations of the same revision"
+            record.update(disposition="unconfirmed", reason=rejected)
             continue
         isolated_base, base_reason = observe(adapter, trees["base"], scenario, [case], deadline)
         isolated_head, head_reason = observe(adapter, trees["head"], scenario, [case], deadline)

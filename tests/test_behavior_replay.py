@@ -142,6 +142,26 @@ class BehaviorReplayTests(GitReviewTest):
         self.assertIn("commit", result.stderr)
         self.assertFalse((self.output / "report.json").exists())
 
+    def test_execution_directory_cannot_create_a_finding(self):
+        probe = self.stock_branch()
+        probe.write_text("""from pathlib import Path
+import checkout
+CASES = {"label": None}
+def probe(value):
+    return Path.cwd().name
+""")
+        for same_commit in (False, True):
+            with self.subTest(same_commit=same_commit):
+                if same_commit:
+                    self.git("branch", "-f", "main", "topic")
+                self.output = self.directory / f"review-{same_commit}"
+                run = self.branch_review(probe, "base")
+                report = json.loads((self.output / "replay/report.json").read_bytes())
+                self.assertEqual(report["coverage"]["counts"], {"unchanged": 1})
+                self.assertEqual(report["findings"], [])
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                self.assertFalse((self.output / "test_undertow_regression.py").exists())
+
     def test_local_git_replacement_cannot_mask_a_committed_change(self):
         probe = self.stock_branch()
         head = self.git("rev-parse", "topic")

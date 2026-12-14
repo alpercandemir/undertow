@@ -181,6 +181,8 @@ The stock-feed function takes two arguments, so direct discovery finds no eligib
 
 ## Confirming a difference
 
+Execution, preparation and verification use a neutral project directory name under a fresh temporary parent. This keeps the comparison side out of the working directory name. Equal observations on one commit can serve as a control. Divergent observations of the same SHA are unconfirmed and cannot become findings.
+
 The coordinator copies a pristine tree for each call. A worker reads one JSON request, runs in that copy and writes its response to a separate file. The client checks the revision, scenario and ordered case IDs before releasing any observations. Inputs in the same batch can affect one another. Each repeat and single-input confirmation starts with a fresh process, project files and probe copy. The coordinator removes the worker directory after completion or timeout. External files and services can still carry state across runs.
 
 ```mermaid
