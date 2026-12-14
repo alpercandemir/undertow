@@ -119,6 +119,8 @@ Use a fresh `--output` directory. HTTP report version 1 (`kind: http`) is indepe
 
 The scenario records its name and the canonical SHA-256 of its v1 definition. Each case has its ID and the hash of `{"steps": [...]}` with [JSON request key order](adr/0010-ordered-input-identity.md) included for multi-key objects. Each finding hashes its saved fields excluding `evidence_id`, including those identities, both exact commits and observations, using [canonical JSON](behavior-replay.md#behavior-report-schema). Reuse the same commits, settings and tools to repeat a review. Exit 0 means a finding or a comparable run without a target diagnostic, 1 means unavailable and 2 means invalid usage or configuration. HTTP replay has no test export.
 
+Chunked HTTP/1 responses require hexadecimal sizes, CRLF delimiters, a zero-sized final chunk and a complete trailer section ending in a blank line. This applies to readiness and status-only requests too. The client bounds chunk size lines and trailers together to 64 KiB, separately from the 64 KiB decoded body. It discards trailers and marks chunk extensions unsupported. An incomplete step makes the whole sequence unavailable.
+
 ## Troubleshooting
 
 | Symptom | Check |

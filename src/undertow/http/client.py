@@ -1,6 +1,6 @@
 """Fixed-destination HTTP/1 requests and typed response selection."""
 
-from http.client import HTTPConnection, HTTPException, HTTPResponse
+from http.client import HTTPConnection, HTTPException, HTTPResponse, parse_headers
 import re
 import signal
 import time
@@ -24,7 +24,7 @@ class HeaderReader:
         if self.remaining < 0:
             raise Unavailable("header size limit exceeded (64 KiB)")
         if not line.endswith(b"\r\n"):
-            raise Unavailable("malformed HTTP response (incomplete headers)")
+            raise Unavailable("malformed HTTP response (incomplete framing)")
         return line
 
     def close(self):
@@ -33,13 +33,37 @@ class HeaderReader:
 
 class Response(HTTPResponse):
     def begin(self):
-        # Keep the standard library's status, header and chunked body parsing.
+        # Keep the standard library's status and header parsing.
         stream = self.fp
         try:
             self.fp = HeaderReader(stream)
             super().begin()
         finally:
             self.fp = stream
+
+
+def read_chunked(stream):
+    # HTTPResponse.read can discard any two bytes as a delimiter and accept EOF
+    # instead of the final blank line. Validate framing before releasing a body.
+    framing = HeaderReader(stream)
+    body = bytearray()
+    while True:
+        line = framing.readline()
+        if b";" in line:
+            raise Unavailable("unsupported HTTP chunk extension")
+        if not re.fullmatch(rb"[0-9a-fA-F]+\r\n", line):
+            raise Unavailable("malformed HTTP response (chunk size)")
+        size = int(line, 16)
+        if size == 0:
+            if parse_headers(framing).defects:
+                raise Unavailable("malformed HTTP response (trailers)")
+            return bytes(body)
+        if size > LIMIT - len(body):
+            raise Unavailable("response size limit exceeded (64 KiB)")
+        chunk = stream.read(size)
+        if len(chunk) != size or stream.read(2) != b"\r\n":
+            raise Unavailable("malformed HTTP response (incomplete chunk)")
+        body.extend(chunk)
 
 
 def read_body(response):
@@ -50,6 +74,8 @@ def read_body(response):
             or len(lengths) > 1 or lengths and not re.fullmatch("[0-9]{1,20}", lengths[0])
             or transfers and (lengths or len(transfers) != 1 or not response.chunked)):
         raise Unavailable("malformed HTTP response")
+    if response.chunked:
+        return read_chunked(response.fp)
     expected = response.length
     if expected is not None and expected > LIMIT:
         raise Unavailable("response size limit exceeded (64 KiB)")

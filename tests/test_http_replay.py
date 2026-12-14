@@ -16,6 +16,18 @@ CONFIG = (EXAMPLE / "undertow.yml").read_text()
 
 
 class OrderReview(GitReviewTest):
+    def test_incomplete_chunked_second_step_discards_the_whole_case(self):
+        wire = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n1\r\n0\r\n0\r\n"
+        head = CHANGED.replace('self.reply(200, json.loads(ORDER.read_bytes()))',
+                               f"self.wfile.write({wire!r})")
+        self.comparison({"orders.py": ORDERS}, {"orders.py": head})
+        report = self.review(CONFIG + "    - {method: GET, path: /orders/1}\n", expected=1)
+        self.assertEqual(report["status"], "unavailable")
+        self.assertEqual(report["coverage"]["counts"], {"unavailable": 1})
+        self.assertEqual(report["coverage"]["comparable"], 0)
+        self.assertEqual(report["findings"], [])
+        self.assertIn("step 2", report["cases"][0]["reason"])
+
     def review(self, config=CONFIG, expected=0):
         (self.worktree / "undertow.yml").write_text(config)
         (self.worktree / "orders.py").write_text("raise RuntimeError('dirty')")

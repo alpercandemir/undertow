@@ -107,6 +107,32 @@ with patch('socket.{name}', side_effect=OSError('private context')):
                 outcome, = self.execute(source, [CREATE | {"response": {}}])
                 self.assertIn(reason, outcome.get("unavailable", "observed"))
 
+    def test_chunked_responses_require_complete_framing_including_readiness(self):
+        headers = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
+        create = 'self.reply(201, dict(order, request_id=uuid.uuid4().hex))'
+        step = CREATE | {"response": {"body": "json"}}
+
+        def service(chunks, reply=create):
+            return ORDERS.replace(reply, f"self.wfile.write({headers + chunks!r})")
+
+        for chunks, value in ((b"1\r\n0\r\n0\r\n\r\n", 0),
+                              (b"1\r\n1\r\n1\r\n2\r\n0\r\nX-Note: end\r\n\r\n", 12)):
+            outcome, = self.execute(service(chunks), [step])
+            self.assertEqual(outcome, {"returned": [{"status": 200, "json": value}]})
+
+        for chunks in (b"1\r\n0XX0\r\n\r\n", b"1\r\n0\r\n0\r\n", b"1\n0\r\n0\r\n\r\n",
+                       b"2\r\n0", b"+1\r\n0\r\n0\r\n\r\n", b"0\r\nbroken\r\n\r\n",
+                       b"1\r\n0\r\n0\r\nX-Note: end\r\n", b"1\r\n0\r\n0\r\n\n"):
+            with self.subTest(chunks=chunks):
+                for outcome in self.execute(service(chunks), [step], [CREATE | {"response": {}}]):
+                    self.assertIn("malformed", outcome.get("unavailable", "observed"))
+        outcome, = self.execute(service(b"0\r\n", "self.reply(200, {})"))
+        self.assertIn("malformed", outcome.get("unavailable", "ready"))
+        for chunks, reason in ((b"1\r\n0\r\n10000\r\n", "size limit"),
+                               (b"1;note=test\r\n0\r\n0\r\n\r\n", "unsupported")):
+            outcome, = self.execute(service(chunks), [step])
+            self.assertIn(reason, outcome["unavailable"])
+
     def test_invalid_selected_bodies_are_unavailable(self):
         for data, mode in ((b'{"n":0,"n":false}', "json"), (b'NaN', "json"),
                            (b'private input', "json"), (b'\xff', "text")):
