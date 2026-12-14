@@ -3,15 +3,32 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = Path(sys.executable).parent
 CLI = BIN / "undertow"
+
+
+class SourceDistribution(unittest.TestCase):
+    def test_local_documentation_links_resolve_inside_the_archive(self):
+        for name in ("README.md", "SECURITY.md", "docs/installation.md"):
+            self.assertTrue((ROOT / name).is_file(), name)
+        for document in ROOT.rglob("*.md"):
+            text = document.read_text(encoding="utf-8")
+            for link in re.findall(r'(?:\]\(|src="|href=")([^")]+)', text):
+                url = urlsplit(link)
+                if url.scheme or url.netloc or not url.path:
+                    continue
+                with self.subTest(document=document.relative_to(ROOT), link=link):
+                    target = (document.parent / url.path).resolve()
+                    self.assertTrue(target.is_relative_to(ROOT) and target.exists(), url.path)
 
 
 class Installed(unittest.TestCase):

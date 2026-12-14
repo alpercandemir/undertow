@@ -4,7 +4,7 @@ Start with the [two-commit quickstart](../README.md#first-review). Use Linux or 
 
 ## Install locally
 
-From this source tree, create a virtual environment outside the target project. The local install builds a wheel. It includes the schemas, workers, native sources and npm lockfile. No package publication is required.
+From this source tree, create a virtual environment outside the target project. The source archive includes the guides, examples and linked reference files. Checks that read Git history still require a checkout. The local install builds a wheel. It includes the schemas, workers, native sources and npm lockfile. No package publication is required.
 
 ```sh
 work=$(mktemp -d)

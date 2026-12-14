@@ -83,6 +83,8 @@ Choose `--expect base` when the existing behavior is the reviewed contract or `-
 
 Discovery writes [version 2](../tests/data/behavior-v2.json). The draft exporter and PR comment reader also accept [version 1](../evaluation/results/httpx-query-params/report.json), where case accounting and stored IDs can be absent. `schema_version` is an integer major version specific to behavior reports. Readers reject unknown versions. Historical reports need no rewrite.
 
+PR comments display returned values and field names as JSON. Quotes distinguish `"0"` from `0`. In a run of spaces, every second space appears as `\u0020` so the browser cannot collapse the difference.
+
 When migrating a reader, treat missing v1 coverage as unknown. Use the original probe bytes for export. For fresh coverage, replay the recorded commit pair into a new directory. New exception comparisons can change which case reaches the limit first.
 
 | Fields in version 2 | Meaning |
@@ -121,7 +123,7 @@ The terminal and `summary.md` show how much of the plan replay compared. In `rep
 | `unavailable` | A required batch failed or an adapter could not observe this case. Some inputs may already have run. | Planned only |
 | `not_evaluated` | The coordinator reached the target's finding limit or ran out of time. A worker may already have executed these inputs in a batch. | Planned only |
 
-All targets share a 45-second comparison budget. A worker has at most eight seconds within that budget. A confirmation that times out leaves the current input unconfirmed. Replay retains earlier findings and tries later inputs while time remains.
+All targets share a 45-second comparison budget. Each discovery, batch execution or single-case confirmation gets at most eight seconds within that budget, including the snapshot copy. A confirmation that times out leaves the current input unconfirmed. Replay retains earlier findings and tries later inputs while time remains.
 
 If one case returns the same value and another consistently changes from `ValueError` to `TypeError` even when run alone, replay reports 2 of 2 comparable with one finding. Check the planned total even at 100%. If the first of six inputs produces a finding, replay compares one of one attempted and leaves five unevaluated. Coverage is partial whenever any planned case lacks a comparison.
 

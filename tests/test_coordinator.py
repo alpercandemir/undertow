@@ -68,6 +68,29 @@ response.write_text(json.dumps(dict(frame, result=result)))
         self.assertEqual(result.comparisons[0]["disposition"], "unavailable")
         self.assertIn("missing data", result.comparisons[0]["reason"])
 
+    def test_discovery_and_execution_requests_each_have_at_most_eight_seconds(self):
+        self.comparison({"value.json": "0"}, {"value.json": "false"})
+        worker = self.directory / "record.py"
+        worker.write_text("""import json, runpy, sys
+from pathlib import Path
+request = json.loads(Path(sys.argv[-2]).read_bytes())
+with Path(__file__).with_suffix(".log").open("a") as log:
+    print(request["operation"], request["timeout_ms"], file=log)
+runpy.run_path(sys.argv[1], run_name="__main__")
+""")
+        adapter = Adapter([sys.executable, "-IB", worker, ROOT / "protocol/fixture.py", "--full"])
+        with snapshots(self.worktree, self.base, self.head) as trees:
+            result = replay(adapter, trees)
+        self.assertEqual(result.status, "no_observed_difference")
+        operations = set()
+        for line in worker.with_suffix(".log").read_text().splitlines():
+            operation, timeout = line.split()
+            if operation in ("discover", "execute"):
+                operations.add(operation)
+                self.assertGreater(int(timeout), 0)
+                self.assertLessEqual(int(timeout), 8000, operation)
+        self.assertEqual(operations, {"discover", "execute"})
+
     def test_discovery_uses_advertised_capabilities_when_cases_are_omitted(self):
         self.comparison({"value.json": "0"}, {"value.json": "false"})
         adapter = Adapter([sys.executable, "-IB", ROOT / "protocol/fixture.py", "--full"])

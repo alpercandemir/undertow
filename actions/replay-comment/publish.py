@@ -20,13 +20,15 @@ EVIDENCE_ID = re.compile(r"[0-9a-f]{64}")
 def cell(value):
     if not isinstance(value, str) or len(value) > 512:
         raise ValueError("Invalid replay text.")
+    # Browsers collapse adjacent spaces. Escape every second one after the size check.
+    value = value.replace("  ", r" \u0020")
     # Character references keep report text inert inside a GitHub Markdown table.
     return "".join(c if c.isascii() and (c.isalnum() or c in " .$") else f"&#{ord(c)};"
-                   for c in " ".join(value.split()))
+                   for c in value)
 
 
 def value_cell(value):
-    return cell(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True))
+    return cell(json.dumps(value, sort_keys=True))
 
 
 def outcome_cell(result):
@@ -38,7 +40,9 @@ def outcome_cell(result):
 def behavior(finding):
     before, after = finding["base"], finding["head"]
     conclusion = "Behavior difference observed"
-    if "raised" in after:
+    if "raised" in before and "raised" in after:
+        conclusion = "Exception type changed on PR head for this input"
+    elif "raised" in after:
         conclusion = "New exception on PR head for this input"
     elif "raised" in before:
         conclusion = "PR head now returns a value for this input"
@@ -50,7 +54,7 @@ def behavior(finding):
         for key in sorted(old):
             left, right = value_cell(old[key]), value_cell(new[key])
             if json.dumps(old[key], sort_keys=True) != json.dumps(new[key], sort_keys=True):
-                lines.append(f"| {cell(key)} | {left} | {right} |")
+                lines.append(f"| {value_cell(key)} | {left} | {right} |")
     else:
         lines.append(f"| Result | {outcome_cell(before)} | {outcome_cell(after)} |")
     return "\n".join(lines)

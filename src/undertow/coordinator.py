@@ -27,6 +27,8 @@ class Replay:
 
 def isolated_call(adapter, operation, tree, deadline, **params):
     """Include the fresh copy in the call budget. Never execute in the pristine tree."""
+    if operation in ("discover", "execute"):
+        deadline = min(deadline, time.monotonic() + 8)
     with tempfile.TemporaryDirectory() as directory:
         # Project code can observe its working directory, including the basename.
         working = Path(directory) / "project"
@@ -45,8 +47,7 @@ def isolated_call(adapter, operation, tree, deadline, **params):
 
 def observe(adapter, tree, scenario, cases, deadline):
     try:
-        response = isolated_call(adapter, "execute", tree, min(deadline, time.monotonic() + 8),
-                                 scenario=scenario, cases=cases)
+        response = isolated_call(adapter, "execute", tree, deadline, scenario=scenario, cases=cases)
     except ProtocolError as error:
         reason = str(error).removeprefix("unavailable: ")
         if reason == "adapter deadline exceeded":

@@ -1,3 +1,4 @@
+import html
 import importlib.util
 import json
 from pathlib import Path
@@ -10,6 +11,35 @@ spec.loader.exec_module(publisher)
 
 
 class CommentTests(unittest.TestCase):
+    def test_both_report_versions_show_distinct_json_values_in_inert_table_cells(self):
+        for version in (1, 2):
+            for before, after in (
+                (0, "0"), (False, "false"), (None, "null"), ("a b", "a  b"),
+                (" a ", 'a\tb\n"|<img> @user'), (["a  b"], ["a b"]),
+            ):
+                with self.subTest(version=version, before=before, after=after):
+                    finding = {"target": "shop.py::stock", "type": "int", "input": 0,
+                               "base": {"returned": before}, "head": {"returned": after}}
+                    if version == 2:
+                        finding["evidence_id"] = publisher.fingerprint(finding)
+                    report = {"schema_version": version, "kind": "behavior", "status": "observed_difference",
+                              "base": {"sha": "a"}, "head": {"sha": "b"}, "findings": [finding]}
+                    section, = publisher.sections_for(report, "a", "b", set())
+                    row = section.splitlines()[-1]
+                    self.assertNotIn("<img", row)
+                    self.assertNotIn("@user", row)
+                    _, label, left, right, _ = row.split("|")
+                    self.assertEqual(label.strip(), "Result")
+                    for cell, expected in ((left, before), (right, after)):
+                        visible = " ".join(html.unescape(cell).split())
+                        self.assertEqual(json.loads(visible), expected)
+
+    def test_changed_fields_preserve_quoted_keys_and_values(self):
+        finding = {"target": "shop.py::stock", "type": "int", "input": 0,
+                   "base": {"returned": {"a  b": False}}, "head": {"returned": {"a  b": "false"}}}
+        row = html.unescape(publisher.behavior(finding).splitlines()[-1])
+        self.assertEqual(row, r'| "a \u0020b" | false | "false" |')
+
     def test_version_two_comments_use_the_reported_ids_and_check_revisions(self):
         report = json.loads((Path(__file__).parent / "data/behavior-v2.json").read_bytes())
         base, head = report["base"]["sha"], report["head"]["sha"]
@@ -17,6 +47,7 @@ class CommentTests(unittest.TestCase):
         covered = {first["evidence_id"]}
         sections = publisher.sections_for(report, base, head, covered)
         self.assertEqual(len(sections), 1)
+        self.assertIn("Exception type changed", sections[0])
         self.assertIn("| Result | Raised ValueError | Raised TypeError |", sections[0])
         self.assertIn(later["evidence_id"], covered)
         with self.assertRaises(ValueError):

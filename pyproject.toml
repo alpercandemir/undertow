@@ -21,8 +21,16 @@ exclude = ["**/node_modules", "**/__pycache__", "*.pyc"]
 
 [tool.hatch.build.targets.sdist]
 include = [
-  "/src/undertow", "/protocol", "/schema", "/examples", "/tests/installed_cli.py", "/scripts/check-install.sh",
-  "/README.md", "/SECURITY.md", "/docs/installation.md",
+  "/src/undertow", "/protocol", "/schema", "/examples",
+  "/README.md", "/SECURITY.md", "/CONTRIBUTING.md", "/AGENTS.md", "/GLOSSARY.md", "/docs",
+  "/actions", "/scripts", "/tests", "/.github/workflows",
+  # Include the examples and historical records linked by the guides. Keep new runs out.
+  "/evaluation/*.md", "/evaluation/*.py", "/evaluation/baselines", "/evaluation/probes",
+  "/evaluation/historical.json", "/evaluation/click-options-pilot.json", "/evaluation/click-stdin-regression.json",
+  "/evaluation/replay-examples", "/evaluation/results/httpx-query-params", "/evaluation/results/click-probe",
+  "/evaluation/results/click-options-pilot.json", "/evaluation/results/click-stdin-copilot-adjudications.json",
+  "/evaluation/results/click-stdin-gemini", "/evaluation/results/historical-*.json",
+  "/evaluation/results/historical-gemini", "/evaluation/results/product-value", "/evaluation/results/v0.5.0",
 ]
 
 [tool.hatch.build.targets.wheel]
