@@ -6,7 +6,7 @@ Help maintainers of libraries, command-line tools and backend services see what 
 
 ## Readiness decision
 
-The [independent audit](../evaluation/audit-2026-12-14.md) found three high-severity evidence issues. The [follow-up validation](../evaluation/audit-fixes-2026-12-14.md) covers their fixes. The remaining audit findings, hosted validation and adoption decision are open.
+The [independent audit](../evaluation/audit-2026-12-14.md) led to [three high-severity fixes](../evaluation/audit-fixes-2026-12-14.md) and [four medium-severity fixes](../evaluation/audit-medium-2026-12-14.md). The low-severity findings, hosted validation of the revised candidate and adoption decision remain open.
 
 **Delay v1.0.** The [local assessment](../evaluation/readiness-2026-12-14.md) supports trusted, on-demand review on the tested macOS and Linux systems. Both full suites ran 242 tests with two expected historical failures each. Nine selected exports reproduced both outcomes independently. The candidate includes uncommitted code. Check the manifest and hosted CI on a reviewed commit before reconsidering release. A completed assessment grants no release approval.
 
