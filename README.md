@@ -10,6 +10,8 @@
 
 Undertow shows Python maintainers what a pull request changes for callers. Write a small function that exercises your API, run it against two Git revisions, and choose which outcome your pytest suite should keep.
 
+[Architecture walkthrough](docs/architecture.md) · [Local replay guide](docs/behavior-replay.md)
+
 <a id="what-changed-in-httpx"></a>
 
 ## 1,425 tests passed. Where did the query string go?
