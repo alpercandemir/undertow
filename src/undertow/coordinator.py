@@ -9,7 +9,7 @@ import time
 
 from .domain import Comparison, Finding, same_observation, verified
 from .protocol import ProtocolError
-from .reports import MAX_FINDINGS, fingerprint
+from .reports import MAX_FINDINGS, invocation_id
 
 
 @dataclass
@@ -129,7 +129,7 @@ def compare(adapter, trees, scenario, cases, deadline, records, limit, repeats):
     return confirmed, None if confirmed else rejected or (None if compared else "no stable, comparable result")
 
 
-def replay(adapter, trees, plans=None, *, limit=1, repeats=2, evidence_id=fingerprint):
+def replay(adapter, trees, plans=None, *, limit=1, repeats=2, evidence_id=invocation_id):
     if type(repeats) is not int or not 2 <= repeats <= 5:
         raise ValueError("Expected 2 to 5 runs per revision.")
     if not 1 <= limit <= MAX_FINDINGS:

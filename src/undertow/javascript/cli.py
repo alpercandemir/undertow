@@ -15,7 +15,7 @@ from undertow.command.config import plan
 from undertow.coordinator import isolated_call, replay, verify_and_save
 from undertow.git import revisions, snapshots
 from undertow.protocol import Adapter
-from undertow.reports import coverage, select_finding
+from undertow.reports import coverage, invocation_id, select_finding
 from undertow.javascript.export import TEST
 
 WORKER = [sys.executable, "-IB", Path(__file__).with_name("worker.py")]
@@ -70,7 +70,7 @@ def suggest(args):
 
 
 def export(args, report):
-    finding = select_finding(report["findings"], args.finding)
+    finding = select_finding(report["findings"], args.finding, identify=invocation_id)
     choice = {"side": args.expect, "finding": finding}
     adapter = Adapter(WORKER)
     draft = adapter.call("generate", expectation=choice)["draft"]

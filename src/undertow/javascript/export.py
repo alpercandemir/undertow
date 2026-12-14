@@ -7,7 +7,7 @@ from pathlib import Path
 from undertow.command.process import Unavailable, run
 from undertow.domain import same_observation
 from undertow.protocol import read_response
-from undertow.reports import fingerprint
+from undertow.reports import invocation_id
 
 TEST = "regression.test.mjs"
 HERE = Path(__file__).parent
@@ -26,7 +26,7 @@ def runtime_target(target):
 
 def generate(expectation):
     finding, side = expectation["finding"], expectation["side"]
-    if finding["evidence_id"] != fingerprint(finding):
+    if finding["evidence_id"] != invocation_id(finding):
         raise ValueError("The finding does not match its evidence ID")
     for evidence in (finding["base"], finding["head"]):
         value = evidence["observation"]

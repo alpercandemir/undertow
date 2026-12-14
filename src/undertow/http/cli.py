@@ -16,6 +16,10 @@ def report_for(repo, against, head_ref, config):
     return report_at(repo, *revisions(repo, against, head_ref), config)
 
 
+def payloads(steps):
+    return (step["json"] for step in steps if "json" in step)
+
+
 def report_at(repo, base, head, config):
     adapter = Adapter([sys.executable, "-IB", Path(__file__).with_name("worker.py")])
     workflow = plan(config)
@@ -24,8 +28,9 @@ def report_at(repo, base, head, config):
 
     def public(record):
         case = record["case"]
-        projected = {"id": case["id"], "input_sha256": fingerprint({"steps": case["input"]}),
-                     "responses": [step.get("response", {}) for step in case["input"]]}
+        steps = case["input"]
+        projected = {"id": case["id"], "input_sha256": fingerprint({"steps": steps}, ordered_inputs=payloads(steps)),
+                     "responses": [step.get("response", {}) for step in steps]}
         return dict(record, scenario=identity, case=projected)
 
     with snapshots(repo, base, head) as trees:

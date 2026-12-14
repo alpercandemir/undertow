@@ -36,6 +36,20 @@ class OrderReview(GitReviewTest):
             self.assertEqual(created, {"status": 201, "json": {"discount": value}})
             self.assertIs(type(created["json"]["discount"]), type(value))
 
+    def test_request_identity_preserves_nested_payload_order(self):
+        payload = '{"sku": {"a": 0, "b": 1}}'
+        self.comparison({"orders.py": ORDERS.replace('{"sku": "tea"}', payload)},
+                        {"orders.py": CHANGED.replace('{"sku": "tea"}', payload)})
+        config = CONFIG.replace("{sku: tea}", payload)
+        first, = self.review(config)["findings"]
+        self.output = self.directory / "reordered"
+        second, = self.review(config.replace('"a": 0, "b": 1', '"b": 1, "a": 0'))["findings"]
+        self.assertEqual(first["base"], second["base"])
+        self.assertEqual(first["head"], second["head"])
+        self.assertNotEqual(first["case"]["input_sha256"], second["case"]["input_sha256"])
+        self.assertNotEqual(first["evidence_id"], second["evidence_id"])
+        self.assertNotIn("sku", (self.output / "report.json").read_text())
+
     def test_id_only_change_unchanged_and_public_rules_without_request_data(self):
         self.comparison({"orders.py": ORDERS}, {"orders.py": ORDERS.replace("uuid.uuid4().hex", "'other'")})
         report = self.review()

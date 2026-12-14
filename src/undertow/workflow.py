@@ -13,7 +13,7 @@ from .git import snapshots
 from .javascript import cli as javascript
 from .http import cli as http
 from .protocol import Adapter
-from .reports import choose_expectation, choose_finding, select_finding, status_message
+from .reports import choose_expectation, choose_finding, fingerprint, invocation_id, select_finding, status_message
 from .onboarding import commits, settings, UsageError
 from .python import cli as python
 from .python.review import display as display_python
@@ -119,7 +119,8 @@ def export(args):
             evidence_id = choose_finding(report["findings"])
             if evidence_id is None:
                 return 0
-    finding = select_finding(report["findings"], evidence_id)
+    identify = fingerprint if "python" in config else invocation_id
+    finding = select_finding(report["findings"], evidence_id, identify=identify)
     print(f"Selected {finding['evidence_id']}")
     side = choose_expectation(args.expect)
     if side is None:

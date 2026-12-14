@@ -257,6 +257,43 @@ class Installed(unittest.TestCase):
         self.assertEqual((record["base"], record["head"]), ("fail", "pass"))
         self.assertEqual(record["proofs"]["base"]["actual"], {"returned": 1})
 
+    def test_native_export_requires_the_reviewed_nested_argument_order(self):
+        import hashlib
+
+        self.history("api.mjs", "export function first(x) { return Object.keys(x.items[0])[0] }",
+                     'export function first(x) { return "b" }')
+        config = self.repo / "undertow.yml"
+        original = """version: 1
+name: first
+javascript: {module: ./api.mjs, export: first}
+cases: {ordered: [{items: [{a: 0, b: 1}]}]}
+"""
+        config.write_text(original)
+        self.cli("review", "--output", "run")
+        args = ("export", "--evidence", "run", "--expect", "base")
+        config.write_text(original.replace("a: 0, b: 1", "b: 1, a: 0"))
+        for output, flags in (("draft", ["--draft-only"]), ("verified", [])):
+            with self.subTest(output=output):
+                self.cli(*args, *flags, "--output", output, code=1)
+                self.assertFalse((self.repo / output).exists())
+        self.cli("review", "--output", "edited")
+        report = json.loads((self.repo / "edited/report.json").read_bytes())
+        self.assertEqual(report["coverage"]["counts"], {"unchanged": 1})
+        config.write_text(original)
+        self.assertIn("base pass", self.cli(*args, "--output", "restored"))
+
+        # The reviewed case record must agree even with a refreshed file checksum.
+        path = self.repo / "run/report.json"
+        doc = json.loads(path.read_bytes())
+        doc["cases"][0]["case"]["input"][0]["items"][0] = {"b": 1, "a": 0}
+        path.write_text(json.dumps(doc))
+        receipt = self.repo / "run/review.json"
+        record = json.loads(receipt.read_bytes())
+        record["report_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        receipt.write_text(json.dumps(record))
+        self.cli(*args, "--output", "mismatch", "--draft-only", code=1)
+        self.assertFalse((self.repo / "mismatch").exists())
+
     def test_native_export_checks_report_version_and_case_types(self):
         import hashlib
         self.history("api.mjs", "export function price(x) { return x }", "export function price(x) { return null }")
@@ -343,6 +380,19 @@ class Installed(unittest.TestCase):
 
     def test_http(self):
         self.execution_only("http-replay", "orders.py", '"discount": 0', '"discount": None', "http")
+
+    def test_http_receipt_binds_payload_order(self):
+        project = ROOT / "examples/http-replay"
+        source = (project / "orders.py").read_text().replace('{"sku": "tea"}', '{"sku": "tea", "qty": 1}')
+        self.history("orders.py", source, source.replace('"discount": 0', '"discount": None'))
+        config = (project / "undertow.yml").read_text().replace("{sku: tea}", "{sku: tea, qty: 1}")
+        hashes = []
+        for name, text in (("first", config), ("second", config.replace("sku: tea, qty: 1", "qty: 1, sku: tea"))):
+            (self.repo / "undertow.yml").write_text(text)
+            self.cli("review", "--output", name)
+            receipt = json.loads((self.repo / name / "review.json").read_bytes())
+            hashes.append(receipt["configuration_sha256"])
+        self.assertNotEqual(*hashes)
 
     def test_installed_project_dependency(self):
         self.history(before="import yaml\ndef stock(n: int): return n",

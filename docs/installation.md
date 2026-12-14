@@ -50,6 +50,8 @@ Read the observations and [comparable coverage](behavior-replay.md#coverage) bef
 
 ## Keep one finding
 
+For JavaScript and TypeScript, keep object keys in the reviewed argument order, including nested objects. If an older review predates the key order check and contains any argument object with multiple keys, run a fresh review before exporting a draft or verified test.
+
 For Python or JS/TS, this command shows the saved findings, prompts for a selection if necessary, then asks for base or head. Skip, blank or end of input leaves just the review.
 
 ```sh

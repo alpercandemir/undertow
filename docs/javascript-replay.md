@@ -104,6 +104,8 @@ Discovery exits 0 when suggestions exist and 1 when none are available. It never
 
 ## Read the evidence
 
+Argument object key order matters at every nesting level. The [input identity rule](adr/0010-ordered-input-identity.md) includes that order in the canonical hash. Reordering keys requires a new review, even if the outputs happen to match. For a review made before this rule, rerun it if any argument contains an object with two or more keys. Return value comparison still ignores object key order.
+
 Native report v1 has `kind: javascript`. Read `summary.md` and `report.json` together. Check the commit pair, reviewed scenario, ordered cases, dispositions and [coverage](behavior-replay.md#coverage). Each confirmed finding includes the case, both revision-tagged observations and the [canonical evidence ID](behavior-replay.md#behavior-report-schema). The same status rules apply as for command replay. A finding or a comparable run without a target diagnostic exits 0. Unavailable replay exits 1. See [Keep one behavior](#keep-one-behavior) for optional export.
 
 | Result | Interpretation |

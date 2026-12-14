@@ -53,9 +53,29 @@ def check_behavior_report(report):
                 raise ValueError("The finding and report identify different probes.")
 
 
-def fingerprint(finding):
+def input_key_order(value):
+    """Visit multi-key objects in input order, including objects inside arrays."""
+    if isinstance(value, dict):
+        if len(value) > 1:
+            yield list(value)
+        value = value.values()
+    elif not isinstance(value, list):
+        return
+    for item in value:
+        yield from input_key_order(item)
+
+
+def fingerprint(finding, *, ordered_inputs=()):
     evidence = {key: value for key, value in finding.items() if key != "evidence_id"}
+    # Preserve historical hashes when no object in the inputs can be reordered.
+    order = [keys for value in ordered_inputs for keys in input_key_order(value)]
+    if order:
+        evidence["input_key_order"] = order
     return hashlib.sha256(json.dumps(evidence, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def invocation_id(finding):
+    return fingerprint(finding, ordered_inputs=[finding["case"]["input"]])
 
 
 class FindingID(argparse.Action):
@@ -65,9 +85,9 @@ class FindingID(argparse.Action):
         setattr(namespace, self.dest, values)
 
 
-def select_finding(findings, evidence_id):
+def select_finding(findings, evidence_id, *, identify=fingerprint):
     if evidence_id is not None:
-        findings = [finding for finding in findings if fingerprint(finding) == evidence_id]
+        findings = [finding for finding in findings if identify(finding) == evidence_id]
         if not findings:
             raise ValueError("Unknown evidence ID. Use the full --finding ID from this comparison.")
         if len(findings) > 1:

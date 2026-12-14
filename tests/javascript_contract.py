@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from undertow.javascript import worker
-from undertow.reports import fingerprint
+from undertow.reports import invocation_id
 from undertow.protocol import read_response, validate_request
 
 
@@ -24,7 +24,7 @@ def main():
         finding["scenario"]["definition"] = {
             "version": 1, "javascript": {"module": "./stock.mjs", "export": "stock"}}
         finding["case"]["input"] = [finding["case"]["input"]]
-        finding["evidence_id"] = fingerprint(finding)
+        finding["evidence_id"] = invocation_id(finding)
         if operation == "verify":
             Path("stock.mjs").write_text('import {readFileSync} from "node:fs";\n'
                                          'export function stock() {return JSON.parse(readFileSync("value.json"));}')

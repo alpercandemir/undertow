@@ -140,6 +140,22 @@ class NativeExport(GitReviewTest):
         self.assertFalse((self.output / TEST).exists())
         self.assertIn("recorded observation", run.stderr)
 
+    def test_reordered_arguments_invalidate_selection_even_when_outputs_match(self):
+        self.query_project(CHANGED)
+        config = self.worktree / "undertow.yml"
+        original = config.read_text().replace("empty: [{}]", "empty: [{opts: [{a: 0, b: 1}]}]")
+        config.write_text(original)
+        self.review()
+        finding, = self.read_report()["findings"]
+        config.write_text(original.replace("a: 0, b: 1", "b: 1, a: 0"))
+        self.output = self.directory / "reordered"
+        result = self.review("--expect", "base", "--finding", finding["evidence_id"], expected=1)
+        self.assertIn("Unknown evidence ID", result.stderr)
+        changed, = self.read_report()["findings"]
+        self.assertNotEqual(changed["evidence_id"], finding["evidence_id"])
+        self.assertFalse((self.output / TEST).exists())
+        self.assertFalse((self.output / "verification.json").exists())
+
     def test_stale_selection_and_existing_destination_are_refused(self):
         self.query_project(CHANGED)
         self.review()
