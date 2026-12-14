@@ -1,0 +1,17 @@
+{
+  "protocol_version": 1,
+  "request_id": "sample-1",
+  "operation": "execute",
+  "timeout_ms": 8000,
+  "params": {
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "scenario": {"id": "examples", "definition": {}},
+    "cases": [
+      {"id": "empty", "input": null},
+      {"id": "invalid", "input": -1},
+      {"id": "help", "input": ["--help"]},
+      {"id": "cycle", "input": {}},
+      {"id": "offline", "input": "local"}
+    ]
+  }
+}

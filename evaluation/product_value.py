@@ -2,7 +2,6 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-import hashlib
 from pathlib import Path
 import subprocess
 import sys
@@ -12,12 +11,12 @@ import time
 
 import pytest
 
-from run import ROOT, cases_from, digest, engine_environment, read, write
+from replay_sources import REPLAY, replay_digests
+from run import cases_from, digest, engine_environment, read, write
 
 
 HERE = Path(__file__).resolve().parent
 MANIFESTS = ("historical.json", "click-stdin-regression.json")
-REPLAY = ROOT / "actions" / "behavior-replay" / "discover.py"
 PROBES = {
     "pallets/click": (("click_options", ("click.core", "click.testing")),),
     "encode/httpx": (
@@ -109,12 +108,10 @@ def main():
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         results = dict(pool.map(compare, cases.items()))
 
-    sources = [REPLAY, REPLAY.with_name("run_cases.py")]
-    sources.extend(HERE / "probes" / f"{name}.py" for probes in PROBES.values() for name, _ in probes)
+    probe_files = [HERE / "probes" / f"{name}.py" for probes in PROBES.values() for name, _ in probes]
     write(output / "results.json", {
         "manifests": {name: digest(manifest) for name, manifest in manifests.items()},
-        "sources": {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
-                    for path in sources},
+        "sources": replay_digests(probe_files),
         "python": sys.version.split()[0], "platform": sys.platform, "pytest": pytest.__version__,
         "jobs": args.jobs, "test_flags": flags, "suites": suites, "cases": results,
     })

@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import unittest
 
@@ -9,6 +10,27 @@ spec.loader.exec_module(publisher)
 
 
 class CommentTests(unittest.TestCase):
+    def test_version_two_comments_use_the_reported_ids_and_check_revisions(self):
+        report = json.loads((Path(__file__).parent / "data/behavior-v2.json").read_bytes())
+        base, head = report["base"]["sha"], report["head"]["sha"]
+        first, later = report["findings"]
+        covered = {first["evidence_id"]}
+        sections = publisher.sections_for(report, base, head, covered)
+        self.assertEqual(len(sections), 1)
+        self.assertIn("| Result | Raised ValueError | Raised TypeError |", sections[0])
+        self.assertIn(later["evidence_id"], covered)
+        with self.assertRaises(ValueError):
+            publisher.sections_for(report, head, base, set())
+        report["schema_version"] = 99
+        with self.assertRaisesRegex(ValueError, "Unsupported behavior report version 99"):
+            publisher.sections_for(report, base, head, set())
+
+    def test_comment_rejects_malformed_v2_findings_before_rendering(self):
+        report = json.loads((Path(__file__).parent / "data/behavior-v2.json").read_bytes())
+        report["findings"] = [None]
+        with self.assertRaisesRegex(ValueError, "Invalid behavior findings"):
+            publisher.sections_for(report, report["base"]["sha"], report["head"]["sha"], set())
+
     def test_behavior_comment_requires_new_observed_evidence(self):
         finding = {"target": "src/checkout.py::quote", "type": "int", "input": "50",
                    "base": {"returned": False}, "head": {"raised": "ValueError"}}

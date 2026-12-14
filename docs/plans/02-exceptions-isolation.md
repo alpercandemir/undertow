@@ -20,13 +20,21 @@ Ensure that an exception contract change can become a finding and that the same 
 
 ## Acceptance
 
-- [ ] The type change exports a test that passes only on the selected side for each choice. Identical exception types compare unchanged.
-- [ ] The marker case produces no false finding. A later real difference still appears. The existing in-memory state regression stays green.
-- [ ] A repeated batch cannot read a previous batch's marker. Temporary files are cleaned after normal completion and forced timeout.
-- [ ] Coverage from 01 reconciles with the updated classifications. The working branch and files are unchanged by replay.
+- [x] The type change exports a test that passes only on the selected side for each choice. Identical exception types compare unchanged.
+- [x] The marker case produces no false finding. A later real difference still appears. The existing in-memory state regression stays green.
+- [x] A repeated batch cannot read a previous batch's marker. Temporary files are cleaned after normal completion and forced timeout.
+- [x] Coverage from 01 reconciles with the updated classifications. The working branch and files are unchanged by replay.
 
 Run the common checks and record the marker and two exception verification outcomes. Keep the one-finding default.
 
 ## Handoff
 
-Add dated evidence here when work begins.
+2026-12-14 · Started UT-003–004 at `e5d4f74` with the eight unstaged changes listed in the Session 01 handoff. Confirmed case dispositions, coverage, CLI output and tests in the checkout. Scope covers exception comparison and verification, fresh worker files and cleanup. The active snapshot helper is in `actions/test-replay/replay.py`.
+
+2026-12-14 · Completed locally. The diff against `e5d4f74` includes Session 01. Session 02 changed `actions/behavior-replay/{discover,run_cases,review,write_test}.py`, `tests/test_behavior_replay.py`, `docs/{architecture,behavior-replay,roadmap}.md` and this plan.
+
+- The mixed probe on `5c9785a` → `df2c361` first reported no difference and 1 of 2 comparable. Now both cases compare. The normal case is unchanged and `probe(-1)` confirms ValueError → TypeError. Inspected both generated tests, verification records and pytest logs. Choosing base gave base pass and head assertion failure. Choosing head gave base assertion failure and head pass. Message-only changes stayed unchanged. Setup and import failures prevented verification.
+- On `1f4badb` → `cdf615a` the marker initially produced a false 1 → 2 finding. Now B is unconfirmed with the isolation reason, 1 of 2 comparable and no export. With C added, 3 → 4 was the only finding (2 of 3 comparable). The in-memory regression passed.
+- Repeat batches, targets, probe copies and verification sides started clean. Scratch directories were empty after success and a forced eight-second worker timeout. Branch, HEAD, a local edit and an untracked file survived branch review.
+- Python 3.12.13 and pytest 8.3.5 ran 34 focused tests successfully. The full suite ran 85 tests with the same two expected source-review failures as the 72-test baseline and no skips. All five examples matched their saved v1 fields and verified the intended side. Stock-feed retained numeric zero versus false and two unevaluated cases. Public content (319 files) and `git diff --check` passed.
+- [Limits](../behavior-replay.md#exceptions-and-isolation) include same-name exception classes, intentional ImportError, external effects and file copying within the worker budget. The one-finding limit per target remains. [Session 03](03-findings-reports.md) is ready.

@@ -1,28 +1,34 @@
 # Undertow roadmap
 
-**Session 00 completed on 2026-12-14.** This is the implementation queue. [Start a session](sessions.md) · [Project instructions](../AGENTS.md) · [Current architecture](architecture.md) · [Glossary](../GLOSSARY.md)
+**Session 12 completed on 2026-12-14.** [Readiness report](../evaluation/readiness-2026-12-14.md) · [Handoff](plans/12-stabilization.md#handoff) · [Installed CLI](installation.md) · [HTTP guide](http-replay.md) · [JavaScript and TypeScript guide](javascript-replay.md) · [Command guide](command-replay.md) · [Adapter guide](adapters.md) · [Reliability matrix](../CONTRIBUTING.md#replay-reliability-matrix) · [Start a session](sessions.md) · [Project instructions](../AGENTS.md) · [Current architecture](architecture.md) · [Glossary](../GLOSSARY.md)
 
 Help maintainers of libraries, command-line tools and backend services see what changed for callers after tests pass. Let them keep the behavior they choose through a verified regression test wherever the adapter supports it.
 
+## Readiness decision
+
+**Delay v1.0.** The [local assessment](../evaluation/readiness-2026-12-14.md) supports trusted, on-demand review on the tested macOS and Linux systems. Both full suites ran 242 tests with two expected historical failures each. Nine selected exports reproduced both outcomes independently. The candidate includes uncommitted code. Check the manifest and hosted CI on a reviewed commit before reconsidering release. A completed assessment grants no release approval.
+
+Adoption remains open with 0/2 external projects and 0/10 external reviews recorded. Enroll two maintainers before their next five qualifying reviews each. Reassess linked actions, voluntary requests and effort after those ten slots. Keep internal exporter decisions, recurring automation and Java/Kotlin demand separate.
+
 ## Implementation queue
 
-The status column is the single source of progress. Session 00 covers planning. The remaining rows describe future work. Versions group deliverables and do not imply releases or dates.
+The status column is the single source of progress. Session 00 covers planning. Versions group deliverables and do not imply releases or dates.
 
 | Session | Milestone | Plan | Requires | Status |
 | --- | --- | --- | --- | --- |
 | 00 | Planning | [Decisions and session workflow](sessions.md) | — | Done |
-| 01 | v0.6 | [Case outcomes and coverage · UT-001–002](plans/01-case-coverage.md) | 00 | Ready |
-| 02 | v0.6 | [Exceptions and pristine isolation · UT-003–004](plans/02-exceptions-isolation.md) | 01 | Pending |
-| 03 | v0.6 | [Multiple findings and report versions · UT-005–006](plans/03-findings-reports.md) | 02 | Pending |
-| 04 | v0.6 | [Reliability checks and documentation · UT-007–008](plans/04-reliability-checks.md) | 03 | Pending |
-| 05 | v0.7 | [Domain model and adapter contract · UT-009–010](plans/05-adapter-contract.md) | 04 | Pending |
-| 06 | v0.7 | [Extract the engine and Python adapter](plans/06-python-adapter.md) | 05 | Pending |
-| 07 | v0.8 | [Configuration and command replay](plans/07-command-replay.md) | 06 | Pending |
-| 08 | v0.9 | [JavaScript and TypeScript replay](plans/08-javascript-replay.md) | 07 | Pending |
-| 09 | v0.9 | [Verified native test export](plans/09-native-export.md) | 08 | Pending |
-| 10 | HTTP | [Local HTTP scenarios](plans/10-http-replay.md) | 07 | Pending |
-| 11 | Onboarding | [Installable CLI and first review](plans/11-developer-experience.md) | 09, 10 | Pending |
-| 12 | v1.0 readiness | [Validation and stabilization](plans/12-stabilization.md) | 11 | Pending |
+| 01 | v0.6 | [Case outcomes and coverage · UT-001–002](plans/01-case-coverage.md) | 00 | Done |
+| 02 | v0.6 | [Exceptions and pristine isolation · UT-003–004](plans/02-exceptions-isolation.md) | 01 | Done |
+| 03 | v0.6 | [Multiple findings and report versions · UT-005–006](plans/03-findings-reports.md) | 02 | Done |
+| 04 | v0.6 | [Reliability checks and documentation · UT-007–008](plans/04-reliability-checks.md) | 03 | Done |
+| 05 | v0.7 | [Domain model and adapter contract · UT-009–010](plans/05-adapter-contract.md) | 04 | Done |
+| 06 | v0.7 | [Extract the engine and Python adapter](plans/06-python-adapter.md) | 05 | Done |
+| 07 | v0.8 | [Configuration and command replay](plans/07-command-replay.md) | 06 | Done |
+| 08 | v0.9 | [JavaScript and TypeScript replay](plans/08-javascript-replay.md) | 07 | Done |
+| 09 | v0.9 | [Verified native test export](plans/09-native-export.md) | 08 | Done |
+| 10 | HTTP | [Local HTTP scenarios](plans/10-http-replay.md) | 07 | Done |
+| 11 | Onboarding | [Installable CLI and first review](plans/11-developer-experience.md) | 09, 10 | Done |
+| 12 | v1.0 readiness | [Validation and stabilization](plans/12-stabilization.md) | 11 | Done |
 
 UT numbers are planning references. Use session numbers even when issue trackers differ.
 
@@ -41,8 +47,16 @@ A **Blocked** row needs a specific reason and resume condition in its plan. A **
 | [0003 · Configuration](adr/0003-project-configuration.md) | Use `undertow.yml` with JSON Schema. |
 | [0004 · Repository](adr/0004-monorepo.md) | Develop official adapters and shared contracts together. |
 | [0005 · Languages](adr/0005-native-runtime-order.md) | Add JavaScript and TypeScript next. Evaluate Java and Kotlin after adoption evidence. |
+| [0006 · Adapter messages](adr/0006-adapter-frames.md) | Use one request and response file per call, correlate ordered outcomes and bind proofs to the draft. |
+| [0007 · Native tests](adr/0007-native-test-runner.md) | Verify standalone node:test files on Node 24 and 26 against source or clean TypeScript builds. |
+| [0008 · Local HTTP](adr/0008-local-http-listener.md) | Pass a bound loopback listener and fresh storage to each service. Compare complete request sequences. |
+| [0009 · Installed review](adr/0009-installed-review.md) | Bind saved reports to the effective settings and commit pair before verified export. |
 
 Use test-driven development, small PRs and independent reviews. Prefer deterministic, editable suggestions during onboarding. Postpone browser and mobile testing, model-generated probes, a hosted dashboard, blocking every PR and a coordinator rewrite.
+
+## First comparison
+
+The [installed quickstart](../README.md#first-review) reached 6/6 comparable inputs and one confirmed finding in 8.18 seconds, including the local build and installation. Verification finished at 9.07 seconds. The [Session 11 baseline](plans/11-developer-experience.md#timed-onboarding) was 7.72 and 8.31 seconds. Both [scripted macOS measurements](../evaluation/readiness-2026-12-14.md#onboarding) exclude acquiring prerequisites and human reading and decision time.
 
 ## Why reliability comes first
 

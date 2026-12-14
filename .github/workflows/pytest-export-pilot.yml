@@ -35,6 +35,11 @@ jobs:
         working-directory: trusted
         run: |
           echo '7d0d2d9a8a95170cbe7d2f4fe878307d1f5a3db6f0aeddb65abf796d32f6d075  evaluation/probes/undertow_pytest_export.py' | sha256sum --check
+      - name: Prepare the checkout exporter's Python dependency
+        run: |
+          python3 -Im venv "$RUNNER_TEMP/exporter"
+          "$RUNNER_TEMP/exporter/bin/python" -Im pip install 'jsonschema==4.25.1'
+          echo "$RUNNER_TEMP/exporter/bin" >> "$GITHUB_PATH"
       - uses: alpercandemir/undertow/actions/behavior-replay@7f304ffb2087ee5c5db87ee3ed599f5b0c66e28e
         with:
           repo: comparison

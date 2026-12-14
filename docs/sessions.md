@@ -49,8 +49,8 @@ Update [the queue](roadmap.md#implementation-queue). Mark the session Done only 
 
 ## Session 00 baseline
 
-Planning started from `5996974` with local edits already in progress. In that checkout `discover.py` imports a new sibling `git_snapshot.py`. The committed revision obtains the helper from the earlier test-replay action. Follow the actual import in your checkout and keep the helper and its caller together. Preserve pending cleanup of older actions. Recheck paths after the extraction in Session 06.
+Planning started from `5996974` with local edits already in progress. In that checkout `discover.py` imports a new sibling `git_snapshot.py`. The committed revision obtains the helper from the earlier test-replay action. Follow the actual import in your checkout and keep the helper and its caller together. Preserve pending cleanup of older actions. Session 06 found the earlier action import and moved behavior replay to [the package Git helper](../src/undertow/git.py).
 
 At planning time the working tree ran 52 regression tests with two expected failures in the historical source-review suite. All five examples verified the intended side. These counts describe that checkout only. The local public-content check flagged two existing untracked skill symlinks under `.claude/skills/`. Recheck locally and distinguish that condition from changes introduced by a plan.
 
-The [current guide](behavior-replay.md) documents the working Python commands. The new configuration, adapter protocol and installed CLI are planned work.
+The [current guide](behavior-replay.md) documents the working Python commands. The Python commands use the [v1 adapter contract](adapters.md). The [command checkout entry point](command-replay.md) reads project configuration. The [native checkout](javascript-replay.md) also reads this configuration format and supports editable discovery. See the [installed CLI](installation.md) for the project-root workflow.

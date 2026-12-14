@@ -1,0 +1,10 @@
+version: 1
+name: shipping
+cases:
+  below: 49
+  threshold: 50
+  above: 51
+prepare:
+  - [cc, -std=c11, shipping.c, -o, shipping]
+command: [./shipping, "{input}"]
+timeout_ms: 5000

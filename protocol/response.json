@@ -1,0 +1,16 @@
+{
+  "protocol_version": 1,
+  "request_id": "sample-1",
+  "operation": "execute",
+  "result": {
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "scenario_id": "examples",
+    "cases": [
+      {"id": "empty", "outcome": {"returned": null}},
+      {"id": "invalid", "outcome": {"raised": "InvalidInput"}},
+      {"id": "help", "outcome": {"exit": {"status": 2, "stdout": "usage"}}},
+      {"id": "cycle", "outcome": {"unsupported": "cyclic value"}},
+      {"id": "offline", "outcome": {"unavailable": "missing dependency"}}
+    ]
+  }
+}

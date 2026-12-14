@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Undertow scenario v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "name"],
+  "if": {"required": ["python"]},
+  "then": {
+    "properties": {
+      "command": false, "javascript": false, "http": false, "cases": false,
+      "prepare": false, "compare": false, "env": false, "timeout_ms": false
+    }
+  },
+  "else": {
+    "required": ["cases"],
+    "if": {"required": ["javascript"]},
+    "then": {
+      "properties": {
+        "command": false, "http": false, "prepare": false, "compare": false, "env": false,
+        "cases": {"additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/argument"}}}
+      }
+    },
+    "else": {
+      "if": {"required": ["http"]},
+      "then": {
+        "properties": {
+          "command": false, "env": false, "compare": false,
+          "cases": {"additionalProperties": {
+            "type": "array", "minItems": 1, "maxItems": 8, "items": {"$ref": "#/$defs/request"}
+          }}
+        }
+      },
+      "else": {"required": ["command"]}
+    }
+  },
+  "properties": {
+    "version": {"const": 1},
+    "name": {"$ref": "#/$defs/name"},
+    "cases": {
+      "type": "object", "minProperties": 1, "maxProperties": 40,
+      "propertyNames": {"$ref": "#/$defs/name"}
+    },
+    "python": {
+      "type": "object", "additionalProperties": false, "required": ["probe", "modules"],
+      "properties": {
+        "probe": {"$ref": "#/$defs/local", "pattern": "[.]py$", "not": {"pattern": "\\n"}},
+        "modules": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*(?:[.][a-zA-Z_][a-zA-Z0-9_]*)*$"}
+        }
+      }
+    },
+    "http": {
+      "type": "object", "additionalProperties": false, "required": ["start", "ready"],
+      "properties": {
+        "start": {
+          "type": "array", "minItems": 1,
+          "prefixItems": [{"$ref": "#/$defs/executable"}],
+          "items": {"$ref": "#/$defs/literal"},
+          "contains": {"$ref": "#/$defs/local"}
+        },
+        "ready": {"$ref": "#/$defs/endpoint"},
+        "startup_ms": {"type": "integer", "minimum": 1, "maximum": 8000, "default": 2000}
+      }
+    },
+    "javascript": {
+      "type": "object", "additionalProperties": false, "required": ["module", "export"],
+      "properties": {
+        "module": {"$ref": "#/$defs/local", "pattern": "[.](js|mjs|cjs|ts)$",
+                   "not": {"pattern": "/(node_modules|dist|build|out)/|[.]d[.]ts$|\\n"}},
+        "export": {"type": "string", "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$", "not": {"pattern": "\\n"}}
+      }
+    },
+    "command": {
+      "type": "array", "minItems": 1,
+      "prefixItems": [{"$ref": "#/$defs/executable"}],
+      "items": {"anyOf": [{"$ref": "#/$defs/literal"}, {"enum": ["{input}", "{json}"]}]},
+      "contains": {"$ref": "#/$defs/local"}
+    },
+    "prepare": {
+      "type": "array", "maxItems": 8,
+      "items": {
+        "type": "array", "minItems": 1,
+        "prefixItems": [{"$ref": "#/$defs/executable"}],
+        "items": {"$ref": "#/$defs/literal"}
+      }
+    },
+    "env": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+        "not": {"enum": ["PATH", "LC_ALL", "HOME", "TMPDIR"]}
+      },
+      "additionalProperties": {"type": "string", "pattern": "^[^\\u0000]*$"}
+    },
+    "timeout_ms": {"type": "integer", "minimum": 1, "maximum": 8000, "default": 2000},
+    "repeats": {"type": "integer", "minimum": 2, "maximum": 5, "default": 2},
+    "max_findings": {"type": "integer", "minimum": 1, "maximum": 40, "default": 40},
+    "compare": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "stdout": {"enum": ["text", "json", "ignore"], "default": "text"},
+        "stderr": {"enum": ["text", "ignore"], "default": "text"},
+        "ignore_json": {
+          "type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}
+        }
+      },
+      "if": {"required": ["ignore_json"]},
+      "then": {"required": ["stdout"], "properties": {"stdout": {"const": "json"}}}
+    }
+  },
+  "$defs": {
+    "endpoint": {
+      "type": "string", "maxLength": 1024,
+      "pattern": "^/(?:[A-Za-z0-9_~-][A-Za-z0-9_.~-]*/)*[A-Za-z0-9_~-][A-Za-z0-9_.~-]*$|^/$",
+      "not": {"pattern": "\\n"}
+    },
+    "fields": {
+      "type": "array", "minItems": 1, "maxItems": 8, "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,79}$", "not": {"pattern": "\\n"}}
+    },
+    "request": {
+      "type": "object", "additionalProperties": false, "required": ["method", "path"],
+      "properties": {
+        "method": {"enum": ["GET", "POST", "PUT", "PATCH", "DELETE"]},
+        "path": {"$ref": "#/$defs/endpoint"},
+        "json": {},
+        "response": {
+          "type": "object", "additionalProperties": false,
+          "if": {"anyOf": [{"required": ["ignore_json"]}, {"required": ["fields"]}]},
+          "not": {"required": ["ignore_json", "fields"]},
+          "then": {"required": ["body"], "properties": {"body": {"const": "json"}}},
+          "properties": {
+            "headers": {
+              "type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true,
+              "items": {
+                "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9-]{0,79}$",
+                "not": {"pattern": "\\n|[Cc][Oo][Oo][Kk][Ii][Ee]|[Aa][Uu][Tt][Hh]|[Tt][Oo][Kk][Ee][Nn]|[Kk][Ee][Yy]|[Ss][Ee][Cc][Rr][Ee][Tt]"}
+              }
+            },
+            "body": {"enum": ["json", "text"]},
+            "fields": {"$ref": "#/$defs/fields"},
+            "ignore_json": {"$ref": "#/$defs/fields"}
+          }
+        }
+      }
+    },
+    "argument": {
+      "minimum": -9007199254740991, "maximum": 9007199254740991,
+      "items": {"$ref": "#/$defs/argument"},
+      "additionalProperties": {"$ref": "#/$defs/argument"}
+    },
+    "name": {"type": "string", "maxLength": 80, "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$"},
+    "local": {"type": "string", "pattern": "^\\./([A-Za-z0-9_][A-Za-z0-9_.-]*/)*[A-Za-z0-9_][A-Za-z0-9_.-]*$"},
+    "executable": {
+      "anyOf": [{"$ref": "#/$defs/local"}, {"type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.+-]*$"}]
+    },
+    "literal": {
+      "type": "string",
+      "not": {"pattern": "^/|(?:^|/)\\.\\.(?:/|$)|[{}\\u0000]"}
+    }
+  }
+}

@@ -21,7 +21,7 @@ The [fixed probe](probes/undertow_pytest_export.py) gives the real exporter a re
      -f base="$BASE_SHA" -f head="$GREEN_HEAD_SHA"
    ```
 
-   For a local run, use the same probe and the same engine. Prepare a clean runner once. Use a fresh output directory for each attempt.
+   For a local run, use the same probe and the same engine. Prepare a clean runner once. When reviewing revisions with the v1 adapter, install `jsonschema==4.25.1` in the Python environment used by the pinned runner. The target exporter imports it. The workflow supplies this dependency in a temporary environment. Use a fresh output directory for each attempt.
 
    ```sh
    git clone --quiet --no-checkout . .undertow/export-pilot-runner

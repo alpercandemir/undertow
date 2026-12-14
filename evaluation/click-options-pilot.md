@@ -23,7 +23,7 @@ Reading the changes afterward exposed a scope gap. The probe invokes a single CL
 
 ## Reproduce
 
-Prepare a Click bare clone and install pytest 8.3.5 in a Python 3.12 environment as in the [stdin reproduction](click-replay.md#reproduce). Use a new output directory.
+Prepare a Click bare clone and install pytest 8.3.5 and jsonschema 4.25.1 in a Python 3.12 environment as in the [stdin reproduction](click-replay.md#reproduce). Use a new output directory.
 
 ```sh
 trial="$PWD/.undertow/click-probe"

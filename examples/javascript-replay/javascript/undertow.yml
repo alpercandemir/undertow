@@ -1,0 +1,9 @@
+version: 1
+name: query
+javascript:
+  module: ./query.mjs
+  export: query
+cases:
+  omitted: []
+  empty: [{}]
+  rejected: [null]

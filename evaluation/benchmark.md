@@ -43,12 +43,12 @@ Median local replay time was 0.237 seconds for default discovery, 0.507 seconds 
 
 ### Reproduce
 
-Prepare the two bare repositories from the [competitive pilot instructions](competitive-pilot.md#prepare-the-repositories). Use Python 3.12 and the recorded dependency versions.
+Prepare the two bare repositories from the [competitive pilot instructions](competitive-pilot.md#prepare-the-repositories). Use Python 3.12 and the recorded dependency versions. This command runs the checkout engine with its schema validator and records the package and schema digests. To reproduce the historical engine, use its recorded revision and original requirements.
 
 ```sh
 trial=.undertow/product-value-rerun
 uv venv --python 3.12 "$trial/venv"
-uv pip install --python "$trial/venv/bin/python" -r evaluation/product-value-requirements.txt
+uv pip install --python "$trial/venv/bin/python" -r evaluation/product-value-requirements.txt 'jsonschema==4.25.1'
 "$trial/venv/bin/python" -B evaluation/product_value.py \
   --repos .undertow/eval-repos --output "$trial/run" --jobs 4
 ```

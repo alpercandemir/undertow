@@ -32,7 +32,7 @@ trial="$PWD/.undertow/click-probe"
 mkdir -p "$trial"
 git clone --bare https://github.com/pallets/click.git "$trial/click.git"
 uv venv --python 3.12 "$trial/venv"
-uv pip install --python "$trial/venv/bin/python" 'pytest==8.3.5'
+uv pip install --python "$trial/venv/bin/python" 'pytest==8.3.5' 'jsonschema==4.25.1'
 
 base=cfa6f4ad3e0078db43f866246b483544afa33ed3
 head=262bdf02288daf9a37b9e815b44acafd62b5c6fe

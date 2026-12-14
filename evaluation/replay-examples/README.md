@@ -1,13 +1,17 @@
-# Three regressions that pass the existing suite
+# Five changes that pass the existing suite
 
-These examples use synthetic data and deliberately introduced regressions. Each compares two Git commits with the same existing tests. [Run the examples](../../README.md#run-the-examples)
+These synthetic examples compare two Git commits with the same existing tests. We chose the base outcome for four regressions and the head outcome for one intentional fix. [Run all five and inspect a verified export](../../CONTRIBUTING.md#reference-commands-for-the-python-migration)
 
 | What changed | Input Undertow found and what happened | Reproduce or inspect |
 | --- | --- | --- |
 | **A $40 refund disappears.** A webhook refactor deduplicates by payment and amount. | `[1, 1]` creates two separate one-item refunds on a $120 payment, with a retry of the first webhook in between. The base records both refunds. The candidate treats the second as another retry and records **$40 instead of $80**. | [Patch](refunds/candidate.patch) · [Report](results/refunds/report.json) · [New test](results/refunds/regression.py) |
 | **Three invoices are skipped after a restart.** An exporter saves the end of a batch as its checkpoint. | `1` lets the finance inbox acknowledge only the first of four invoices before the worker restarts. The base resumes at the second invoice. The candidate reports the same final checkpoint as the base, with **one invoice delivered instead of four**. | [Patch](invoice-export/candidate.patch) · [Report](results/invoice-export/report.json) · [New test](results/invoice-export/regression.py) |
 | **A ferry disappears an hour before departure.** The board starts filtering by port-local time. | `10` minutes after the board opens, the port clock reads 01:30 BST. The 01:30 GMT sailing is still an hour away. The base shows it and the candidate drops it from the board. | [Patch](departure-board/candidate.patch) · [Report](results/departure-board/report.json) · [New test](results/departure-board/regression.py) |
+| **The listing stops saying Sold out.** A refactor returns a boolean when all units are reserved. | `2` reservations leave no stock. The feed changes from numeric `0` to `false` and the listing says **Check availability**. | [Patch](stock-feed/candidate.patch) · [Report](results/stock-feed/report.json) · [New test](results/stock-feed/regression.py) |
+| **The full credit reaches the customer.** A fix distributes the remaining cent. | `[1, 1, 1]` splits a $10 credit across three groups. The total rises from **$9.99 to $10.00**. | [Patch](credit-split/candidate.patch) · [Report](results/credit-split/report.json) · [New test](results/credit-split/regression.py) |
 
-All 13 existing tests passed on both sides. They covered webhook redelivery, full batch acknowledgement and ordinary departure dates. Each exported test passed on its base commit and was the sole failure on its candidate. [Recorded test results](results/verification.json)
+All 21 existing tests passed on each side. The exported test was the sole failure on head for the first four examples and on base for credit-split. The [runner](run.py) checks the ordinary and expanded suites separately. Compare its four XML files per example with the [recorded test results](results/verification.json).
 
-Each probe defines the workflow and records what a caller can observe. Undertow supplies the input, runs both revisions and repeats the distinguishing case on its own. We selected the base outcome as the contract for each generated test. [Refund probe](refunds/probe.py) · [Export probe](invoice-export/probe.py) · [Departure probe](departure-board/probe.py)
+The linked reports preserve v1 evidence. Fresh v2 reports include case counts and finding IDs. With the default limit, stock-feed compares four of four attempted cases and leaves two unevaluated. That gives 100% comparable coverage of attempts and partial coverage of the plan.
+
+Each probe defines the workflow and records what a caller can observe. Undertow supplies the input, runs both revisions and repeats the distinguishing case on its own. [Refund probe](refunds/probe.py) · [Export probe](invoice-export/probe.py) · [Departure probe](departure-board/probe.py) · [Stock probe](stock-feed/probe.py) · [Credit probe](credit-split/probe.py)

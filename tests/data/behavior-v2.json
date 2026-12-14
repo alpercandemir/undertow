@@ -1,0 +1,86 @@
+{
+  "schema_version": 2,
+  "kind": "behavior",
+  "status": "observed_difference",
+  "max_findings": 2,
+  "coverage": {
+    "planned": 3,
+    "attempted": 3,
+    "comparable": 3,
+    "counts": {
+      "confirmed_difference": 2,
+      "unchanged": 1
+    },
+    "percentage": 100.0
+  },
+  "cases": [
+    {
+      "target": "probe.py::probe",
+      "index": 0,
+      "case": "stock",
+      "disposition": "confirmed_difference",
+      "reason": "difference reproduced with the input alone",
+      "evidence_id": "9f0d1a8072be57163f6162575fb635126c5262e7ec35e62e323d2c9c5fac5014"
+    },
+    {
+      "target": "probe.py::probe",
+      "index": 1,
+      "case": "control",
+      "disposition": "unchanged",
+      "reason": "stable results match"
+    },
+    {
+      "target": "probe.py::probe",
+      "index": 2,
+      "case": "invalid",
+      "disposition": "confirmed_difference",
+      "reason": "difference reproduced with the input alone",
+      "evidence_id": "4a8112c990fb5fed638e76fd16b8e0c2f182d17f16c56e88a44b7967c8922557"
+    }
+  ],
+  "base": {
+    "sha": "771c85e7aa99a454ab6abdfa79a489b139ba7129"
+  },
+  "head": {
+    "sha": "21f95497d2d0fbc8da64ccecf13a81b77f911187"
+  },
+  "findings": [
+    {
+      "target": "probe.py::probe",
+      "type": "json",
+      "probe_sha256": "7b01a0a1285e730a567ea881c6251ade3eace7b53896bcc171ddedb0b7c38bbf",
+      "input": 1,
+      "base": {
+        "returned": {
+          "stock": 0
+        }
+      },
+      "head": {
+        "returned": {
+          "stock": false
+        }
+      },
+      "case": "stock",
+      "evidence_id": "9f0d1a8072be57163f6162575fb635126c5262e7ec35e62e323d2c9c5fac5014"
+    },
+    {
+      "target": "probe.py::probe",
+      "type": "json",
+      "probe_sha256": "7b01a0a1285e730a567ea881c6251ade3eace7b53896bcc171ddedb0b7c38bbf",
+      "input": -1,
+      "base": {
+        "raised": "ValueError"
+      },
+      "head": {
+        "raised": "TypeError"
+      },
+      "case": "invalid",
+      "evidence_id": "4a8112c990fb5fed638e76fd16b8e0c2f182d17f16c56e88a44b7967c8922557"
+    }
+  ],
+  "notes": [],
+  "probe_modules": [
+    "checkout"
+  ],
+  "probe_sha256": "7b01a0a1285e730a567ea881c6251ade3eace7b53896bcc171ddedb0b7c38bbf"
+}

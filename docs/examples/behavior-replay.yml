@@ -38,10 +38,17 @@ jobs:
           path: trusted
           persist-credentials: false
       # Install any project dependencies needed by both revisions here.
-      - uses: alpercandemir/undertow/actions/behavior-replay@8f76fae9b1c57f59338cc24b6576e0e25cf2fdb6
+      # For the checkout v2 Action, also install jsonschema==4.25.1 for python3 -IB.
+      # This pin produces version 1 reports. Review the Action revision before updating it.
+      - id: replay
+        uses: alpercandemir/undertow/actions/behavior-replay@8f76fae9b1c57f59338cc24b6576e0e25cf2fdb6
         with:
           repo: comparison
           base: ${{ inputs.base }}
           head: ${{ inputs.head }}
           probe: trusted/${{ inputs.probe }}
           probe-modules: ${{ inputs.probe_modules }}
+      - name: Show replay status
+        env:
+          REPLAY_STATUS: ${{ steps.replay.outputs.status }}
+        run: printf 'Replay result is %s\n' "$REPLAY_STATUS"

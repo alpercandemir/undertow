@@ -1,5 +1,5 @@
 name: Undertow Behavior Replay
-description: Generate inputs for changed Python functions and compare their behavior at two revisions.
+description: Compare Python behavior on two revisions using Python 3.11+ with jsonschema 4.25.1.
 inputs:
   repo:
     description: Local Git repository containing both commits.
@@ -46,13 +46,14 @@ runs:
         for module in "${modules[@]}"; do
           probe+=(--probe-module "$module")
         done
-        if python3 -IB "$GITHUB_ACTION_PATH/discover.py" --repo "$REPLAY_REPO" \
-          --base "$REPLAY_BASE" --head "$REPLAY_HEAD" --output "$directory" "${probe[@]}" >/dev/null; then
-          status="$(python3 -IB -c 'import json, sys; print(json.load(open(sys.argv[1]))["status"])' "$directory/report.json")"
-        else
-          status=unavailable
-        fi
+        result=0
+        python3 -IB "$GITHUB_ACTION_PATH/discover.py" --repo "$REPLAY_REPO" \
+          --base "$REPLAY_BASE" --head "$REPLAY_HEAD" --output "$directory" "${probe[@]}" >/dev/null || result=$?
+        status=unavailable
         if [[ -f "$directory/report.json" && -f "$directory/summary.md" ]]; then
+          if (( result == 0 )); then
+            status="$(python3 -IB -c 'import json, sys; print(json.load(open(sys.argv[1]))["status"])' "$directory/report.json")"
+          fi
           cat "$directory/summary.md" >> "$GITHUB_STEP_SUMMARY"
           printf 'directory=%s\n' "$directory" >> "$GITHUB_OUTPUT"
         else

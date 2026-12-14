@@ -1,7 +1,6 @@
 """Run the frozen Click option pilot behind each revision's existing pytest suite."""
 
 import argparse
-import hashlib
 from pathlib import Path
 import subprocess
 import sys
@@ -11,13 +10,13 @@ import time
 
 import pytest
 
-from run import ROOT, cases_from, digest, engine_environment, read, write
+from replay_sources import REPLAY, replay_digests
+from run import cases_from, digest, engine_environment, read, write
 
 
 HERE = Path(__file__).resolve().parent
 MANIFEST = HERE / "click-options-pilot.json"
 PROBE = HERE / "probes" / "click_options.py"
-REPLAY = ROOT / "actions" / "behavior-replay" / "discover.py"
 MODULES = ("click.core", "click.testing")
 
 
@@ -74,11 +73,9 @@ def main():
         state = results[case_id]["report"]["status"] if passed else "suite_failed"
         print(f"{case_id}: {state}", flush=True)
 
-    source_files = (PROBE, REPLAY, REPLAY.with_name("run_cases.py"))
     write(output / "results.json", {
         "manifest_sha256": digest(manifest),
-        "source_sha256": {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
-                          for path in source_files},
+        "source_sha256": replay_digests([PROBE]),
         "python": sys.version.split()[0], "pytest": pytest.__version__, "platform": sys.platform,
         "suites": suites, "cases": results,
     })

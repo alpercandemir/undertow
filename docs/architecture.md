@@ -1,13 +1,15 @@
 # Undertow architecture
 
-Undertow runs the same Python scenario against two committed revisions and shows the first reproducible difference for each target. A reviewer decides which outcome callers should be able to rely on. The local CLI can turn that decision into a standalone pytest test.
+Undertow runs the same reviewed scenario against two committed revisions and shows reproducible differences in input order. Python replay defaults to the first finding for each target. [Command replay](command-replay.md) defaults to 40 so later controls remain visible. A reviewer selects a finding and decides which outcome callers should be able to rely on. The installed command and the Python and native JavaScript checkouts can verify that choice as a standalone pytest or node:test file.
 
 ```mermaid
 flowchart LR
-  A["Probe"] --> B["Replay"]
-  B --> C["Confirm"]
-  C --> D["Review"]
-  D --> E["Verify test"]
+  A["Probe"] --> B["Repeat both batches"]
+  B --> C["Confirm differences alone"]
+  C --> D["Report status and coverage"]
+  D -->|Finding selected| E["Review outcomes"]
+  E -->|Base or head| F["Verify one test"]
+  E -->|Skip| G["Keep evidence"]
 ```
 
 This walkthrough follows a stock listing from the API call to the exported test. For command options, see the [replay guide](behavior-replay.md). For the files you can inspect after a failed run, see [Evidence and storage](#evidence-and-storage).
@@ -44,39 +46,76 @@ def probe(reservations: int) -> dict:
 
 ## Components and entry points
 
-Both entry points delegate comparison to `discover.py`. The local CLI also coordinates the reviewer's decision and test verification. The GitHub Action publishes evidence for later review.
+The [installed entry point](../src/undertow/cli.py) exposes init, doctor, review and export. [Onboarding](../src/undertow/onboarding.py) uses committed declarations and adapter checks. The [workflow](../src/undertow/workflow.py) validates one configuration, resolves the pair once per invocation and delegates to the existing report producers. The wheel carries the same protocol and configuration schemas alongside the package, plus worker scripts and native runtime files. The compiler install remains local to the native adapter. Package version 0.10.0 is independent of protocol v1, configuration v1 and report schemas.
+
+The [checkout scripts](../actions/behavior-replay/) locate `src/` relative to their own files, including under `python3 -IB`. Branch review and exact-SHA discovery share the same comparison path. The Action calls the exact-SHA entry point. The adapter client validates [v1 files](adapters.md) separately from the stored behavior report.
 
 ```mermaid
 flowchart TD
-  cli["Local CLI · review.py"] -->|Commits and probe| discovery
-  action["GitHub · action.yml"] -->|Commits and optional probe| discovery
-  subgraph engine["Behavior replay"]
-    discovery["discover.py"]
-    discovery -->|Export both commits| snapshot["git_snapshot()"]
-    discovery -->|JSON request| worker["run_cases.py"]
-    worker -->|JSON observations| discovery
-  end
-  discovery --> report[("report.json and summary.md")]
-  report -->|GitHub Action| publish["Job summary and artifact"]
-  report -->|Local probe finding| choice["Reviewer chooses an outcome"]
-  choice --> writer["write_test.py"]
-  writer --> verifier["verify_test.py"]
-  verifier -->|Verified by review.py| saved["Standalone pytest test"]
+  command["Reviewed undertow.yml"] --> core
+  cli["Branch review"] --> core["Coordinator"]
+  action["Action or exact SHAs"] --> core
+  core --> git["Git snapshots"]
+  core --> client["Protocol v1 client"]
+  client <-->|One request and response per process| worker["Python adapter"]
+  client <-->|Execute only| program["Command adapter"]
+  client <-->|Execute only| http["Local HTTP adapter"]
+  http --> service["Loopback service per case"]
+  client <-->|Replay, discover, generate and verify| native["JavaScript and TypeScript adapter"]
+  native --> node["Node process per case"]
+  core --> report[("Report and summary")]
+  report -->|Action| publish["Job summary and artifact"]
+  report -->|Selected finding and side| draft["Generate draft through adapter"]
+  draft -->|Verified export requested| proofs["Verify through adapter on both snapshots"]
+  proofs --> decision{"Coordinator accepts both proofs?"}
+  decision -->|Yes| saved["Standalone test"]
+  decision -->|No| logs["Diagnostics only"]
 ```
 
 | Where to read | What it owns |
 | --- | --- |
-| [review.py](../actions/behavior-replay/review.py) | Resolves refs, starts discovery, prompts the reviewer and saves verified tests. |
-| [Snapshot setup in discover.py](../actions/behavior-replay/discover.py#L252-L257) | Calls `git_snapshot()` to extract each commit into its own directory with `git archive`. |
-| [discover.py](../actions/behavior-replay/discover.py) | Builds requests, launches workers, compares observations and writes evidence. |
-| [run_cases.py](../actions/behavior-replay/run_cases.py) | Imports the target, invokes it for each input and records returns or exceptions. |
-| [write_test.py](../actions/behavior-replay/write_test.py) | Checks the probe against the report and appends an assertion to the probe source. |
-| [verify_test.py](../actions/behavior-replay/verify_test.py) | Uses pytest hooks to identify the outcome of the generated test on one snapshot. |
-| [action.yml](../actions/behavior-replay/action.yml) | Runs discovery, exposes its status and publishes the report pair. |
+| [Git](../src/undertow/git.py) | Resolve refs and the merge base, list modified files and extract pristine trees. |
+| [Coordinator](../src/undertow/coordinator.py) | Isolate calls, budget time, repeat batches, confirm cases and gate saving on both proofs. |
+| [Protocol](../src/undertow/protocol.py) and [domain](../src/undertow/domain.py) | Validate frames, identities and ordering, compare typed evidence and check proofs. |
+| [Reports](../src/undertow/reports.py) | Coverage, stable hashes, supported report versions, selection and summary formatting. |
+| [Command checkout](../actions/behavior-replay/command.py) and [configuration](../src/undertow/command/config.py) | Validate a single reviewed file and explicit settings, then submit a named v1 scenario. [CLI](../src/undertow/command/cli.py) saves a command report and summary. |
+| [Command worker](../src/undertow/command/worker.py) | Prepare each batch, isolate cases, [bound child processes](../src/undertow/command/process.py) and [select exit fields](../src/undertow/command/runtime.py). |
+| [HTTP checkout](../actions/behavior-replay/http_replay.py) and [worker](../src/undertow/http/worker.py) | Share command validation, preparation and process cleanup. The [runtime](../src/undertow/http/runtime.py) owns the listener and fixtures. The [client](../src/undertow/http/client.py) performs requests and selects public fields. |
+| [Native checkout](../actions/behavior-replay/javascript.py) and [CLI](../src/undertow/javascript/cli.py) | Read the same configuration format, present native reports, write editable suggestions and submit the selected expectation for export. |
+| [Native worker](../src/undertow/javascript/worker.py) | Validate v1, [discover exports](../src/undertow/javascript/discover.mjs), [build TypeScript](../src/undertow/javascript/build.mjs) and [invoke functions](../src/undertow/javascript/invoke.mjs) in isolated Node processes. |
+| [Native exporter](../src/undertow/javascript/export.py) and [reporter](../src/undertow/javascript/reporter.mjs) | Generate one self-contained ES module and check the node:test events for one revision. |
+| [Python commands](../src/undertow/python/cli.py) and [branch review](../src/undertow/python/review.py) | Adapt CLI options to the coordinator and present results. [Evidence mapping](../src/undertow/python/evidence.py) preserves Python report fields and IDs. |
+| [Python worker](../src/undertow/python/worker.py) | Handle the v1 operations. [Discovery](../src/undertow/python/discovery.py) owns syntax and inputs. [Runtime](../src/undertow/python/runtime.py) owns imports, provenance, calls, conversions and display. |
+| [Exporter](../src/undertow/python/export.py) and [verifier](../src/undertow/python/verification.py) | Generate probe-bound source and identify the observed result at the generated pytest assertion. |
+| [Action](../actions/behavior-replay/action.yml) | Run discovery and publish the status and evidence pair. |
+
+## Local HTTP replay
+
+The [order workflow](http-replay.md) sends a sequence as one v1 case. Each batch gets a fresh copy of the Git archive and runs preparation there. The HTTP worker starts each case in its own copy of that build. It supplies a new fixture directory and [inherited loopback listener](adr/0008-local-http-listener.md). After readiness, the client makes ordered requests to that listener. A failed step makes the whole case unavailable. Only completed sequences yield an ordered array of status codes and selected response fields.
+
+The adapter removes ignored fields before the coordinator compares repeated observations or confirms a difference. Confirmation starts a new service and runs the entire sequence from its first step. The HTTP checkout saves an execution-only report and summary. Its evidence IDs cover the saved scenario and case identities, revision pair and typed observations. Request fixtures and service commands contribute through digests.
+
+## JavaScript and TypeScript replay
+
+The [native guide](javascript-replay.md) follows one query through two revisions. The CLI sends a module path, export name and positional argument lists through the same adapter client as other integrations. The coordinator handles the deadlines, fresh archives, repeats, confirmation and evidence IDs. A small Python bridge validates frames and uses the command adapter's process controls. Node handles loading, invocation and [lossless values](../src/undertow/javascript/values.mjs). Application logs stay off the result channel.
+
+For TypeScript, each execution starts with an empty output directory. The selected revision supplies all TypeScript sources and the adapter supplies a locked transpiler. Each case gets a copy of just that output. For JavaScript each case gets a filtered copy of the selected source tree. Module resolution checks apply to both. A synchronous throw and a rejected promise with the same Error constructor have distinct v1 `raised` strings. Missing modules and worker failures leave gaps in coverage.
+
+Discovery compares the two archives without running project code. Its suggestions need review. The checkout writes a discovery record separately from replay evidence. For [native export](javascript-replay.md#keep-one-behavior), the checkout selects a finding from a fresh comparison. Its canonical ID covers the invocation, case, two commits and two observations. The worker checks that ID before generation. The draft embeds the same invocation and value checks used by replay. A TypeScript target resolves to the emitted module in a new build for each revision.
+
+The coordinator extracts both commits again. On each side the worker regenerates the draft, requires exact equality and executes a separate copy under [node:test](adr/0007-native-test-runner.md). Application output stays separate from the reporter file. The worker checks the test identity, runner summaries, exit, error origin and expected value. Only the generated assertion can supply an actual observation. The shared coordinator compares that observation with the finding and checks both proofs before saving. The native verification record retains the proofs and rejection diagnostics. Draft-only export ends after generation.
+
+## Command replay
+
+The [checkout guide](command-replay.md) uses the same merge base, pristine archives, protocol client, repeat checks, isolated confirmations and coverage calculation as Python replay. The coordinator accepts a count of two to five runs per revision. It compares every run on each side with the first. Runtime-specific preparation and projection into a v1 exit observation happen inside the command adapter.
+
+For the [shipping example](../examples/command-replay/c/), the worker compiles the selected revision before copying the prepared tree for 49, 50 and 51. Each input starts a new process in its own directory. At 50 the free-shipping rule changes. Confirmation rebuilds each revision and runs only 50. The [command report](command-replay.md#read-the-evidence) retains both exits and the identity of the shared definition. The workflow stops at evidence because the adapter advertises only execution.
+
+The rest of this walkthrough follows Python probe replay and pytest verification.
 
 ## From a branch to two snapshots
 
-For a local review, `review.py` resolves `--against` and `--head` to commits and requires exactly one merge base. Consider a feature branch that diverged from `main` at C.
+For a local review, the Git helper resolves `--against` and `--head` to commits and requires exactly one merge base. Consider a feature branch that diverged from `main` at C.
 
 ```mermaid
 gitGraph
@@ -100,25 +139,25 @@ flowchart TD
   subgraph temp["Temporary replay directory"]
     base["base/ at C"]
     head["head/ at E"]
-    probe["Shared copy of probe.py"]
+    probe["Reviewed probe source"]
   end
   repo -->|Archive C| base
   repo -->|Archive E| head
-  base --> b["Worker in base/"]
-  probe --> b
-  probe --> h["Worker in head/"]
-  head --> h
+  base -->|Fresh copy| b["Base worker"]
+  probe -->|Own copy| b
+  probe -->|Own copy| h["Head worker"]
+  head -->|Fresh copy| h
   b --> compare["Compare observations"]
   h --> compare
 ```
 
-The developer's checkout stays untouched. Uncommitted changes in the target repository are outside the comparison. Workers put the snapshot's `src/` and root on the import path and check that every declared `--probe-module` loaded from that snapshot. Both sides use dependencies installed in the same Python environment.
+Git replacement refs are disabled for revision resolution, change listing and extraction. Snapshots use Git archive rules, including export-ignore and export-subst. Check those attributes when reproducing observations. The developer's checkout stays untouched. Uncommitted changes in the target repository are outside the comparison. Workers put the snapshot's `src/` and root on the import path and check that every declared `--probe-module` loaded from that snapshot. Both sides use dependencies installed in the same Python environment.
 
 **Use trusted revisions and probes.** Workers execute project code with the permissions of the current user. Separate processes and directories do not provide a security sandbox. See the [security guidance](../SECURITY.md).
 
 ## Choosing inputs
 
-A probe lets a developer select the caller workflow. Direct discovery lets the engine look for a narrower set of changed functions. The local review CLI requires a probe. To try direct discovery, omit the probe flags in `discover.py` or the Action.
+A probe lets a developer select the caller workflow. Direct discovery lets the engine look for a narrower set of changed functions. The checkout branch review script requires a probe. Installed Python initialization uses the same AST target rules to write an editable forwarding probe. Integer and float suggestions retain threshold inputs as named cases. Decimal and list probes retain generated annotations. To try direct discovery, omit the probe flags in `discover.py` or the Action.
 
 ```mermaid
 flowchart TD
@@ -142,11 +181,11 @@ The stock-feed function takes two arguments, so direct discovery finds no eligib
 
 ## Confirming a difference
 
-Each worker reads a JSON request, runs a batch in one snapshot and writes a JSON result. Inputs in the same batch can affect one another. The coordinator repeats each batch in a fresh process, then checks whether a candidate difference still occurs when the input runs alone.
+The coordinator copies a pristine tree for each call. A worker reads one JSON request, runs in that copy and writes its response to a separate file. The client checks the revision, scenario and ordered case IDs before releasing any observations. Inputs in the same batch can affect one another. Each repeat and single-input confirmation starts with a fresh process, project files and probe copy. The coordinator removes the worker directory after completion or timeout. External files and services can still carry state across runs.
 
 ```mermaid
 sequenceDiagram
-  participant D as discover.py
+  participant D as Coordinator
   participant B as Base workers
   participant H as Head workers
   loop Twice, each in a fresh process
@@ -163,21 +202,21 @@ sequenceDiagram
   D->>H: Run probe(2) alone
   H-->>D: Boolean false and Check availability
   alt Both results match their batch observations
-    D->>D: Record the first finding for this target
+    D->>D: Record the finding and check the per-target limit
   else Difference disappears
     D->>D: Try later inputs within the time budget
   end
 ```
 
-The worker records small return values under `returned` and exception class names under `raised`. The coordinator compares sorted JSON representations, which distinguish `0` from `false` even when Python equality treats them as equal. A return on one side and an exception on the other can produce a finding. Inputs where both sides raise, values cannot be represented, or repeats disagree are skipped.
+The worker records small return values under `returned`, exception class names under `raised` and unsupported results under `unsupported`. The coordinator compares sorted JSON representations, which distinguish `0` from `false` even when Python equality treats them as equal. Stable exceptions with the same class name compare unchanged. Different names and transitions between returns and exceptions require confirmation. See [exception identity and import failures](behavior-replay.md#exceptions-and-isolation). [Case coverage](behavior-replay.md#coverage) accounts for every planned input, including those left after reaching the [finding limit](behavior-replay.md#review-more-than-one-difference).
 
-A worker has up to eight seconds, subject to the remaining 45-second comparison budget. The report includes notes about targets that could not be compared.
+A worker has up to eight seconds including the file copy, subject to the remaining 45-second comparison budget. The report includes notes about targets that could not be compared.
 
 | Report status | How to interpret it |
 | --- | --- |
 | `observed_difference` | At least one target produced a reproducible difference. Other targets may still have notes. |
-| `no_observed_difference` | Replay found no confirmed difference among the compared inputs. Other inputs may behave differently. |
-| `unavailable` | Replay found no confirmed difference and could not complete a usable comparison, for example because no target qualified or an import failed. |
+| `no_observed_difference` | Each selected target had a comparable case and no target reported a problem in `notes`. Unsupported or unstable cases can still leave partial coverage. |
+| `unavailable` | No findings and either no eligible target or a target diagnostic. A rejected difference that depends on an earlier case can leave an unchanged control and an unavailable comparison. |
 
 ## Choosing and verifying a regression test
 
@@ -201,17 +240,19 @@ flowchart TD
 
 The [generated stock-feed test](../evaluation/replay-examples/results/stock-feed/regression.py) calls `probe(2)` and compares the result with `{"feed": {"available": 0}, "listing": "Sold out"}` using sorted JSON. It passes on base and fails on head.
 
-The verifier checks the failing stack frame and the value of `observed` against the recorded outcome. An unrelated assertion, failed setup, timeout or missing module cannot count as the expected failure. The CLI saves the test only when both sides meet the verification criteria. The exported test runs with pytest and the target project's dependencies.
+Each side runs its own copy of the draft against a freshly extracted revision. The verifier checks that the draft bytes still match after pytest, checks the failing stack frame and reports the value of `observed`. The coordinator checks that value against the recorded outcome and binds both proofs to the revisions, finding, assertion and exact draft bytes. An unrelated assertion, failed setup, timeout or missing module cannot count as the expected failure. The CLI saves the test only when both sides meet the verification criteria. The exported test runs with pytest and the target project's dependencies.
 
 ## Evidence and storage
 
-The CLI creates a fresh directory under `.undertow/` unless given a new `--output` directory. Replay and verification use temporary source trees. The reports, logs and verified test survive after those trees are removed.
+Installed review writes report.json and summary.md at its output root. The [receipt](adr/0009-installed-review.md) binds those report bytes, effective settings and revisions for later selection. [Evidence validation](../src/undertow/evidence.py) checks the ordered case links, selected inputs and commit pair. Export reuses generation and two-sided verification, with proofs in a separate output directory. Draft-only requests bypass verification. The diagram below shows the original Python checkout layout.
+
+The Python checkout CLI creates a fresh directory under `.undertow/` unless given a new `--output` directory. Replay and verification use temporary source trees. The reports, logs and verified test survive after those trees are removed.
 
 ```mermaid
 flowchart TD
   probe["Probe source"] -->|SHA-256 digest| report[("replay/report.json")]
   observations["Commit IDs, input and outcomes"] --> report
-  report -->|Finding| generator["write_test.py"]
+  report -->|Selected evidence ID| generator["Python adapter · generate"]
   probe -->|Check against digest| generator
   generator --> draft["Temporary test"]
   draft --> verification["Two pytest runs"]
@@ -220,7 +261,7 @@ flowchart TD
   verification -->|Verified| output["test_undertow_regression.py"]
 ```
 
-The [JSON report](../evaluation/replay-examples/results/stock-feed/report.json) carries the data needed to reproduce a finding. Its companion `replay/summary.md` displays the invocation, outcomes and evidence ID. The exporter checks the probe's SHA-256 digest so edits between discovery and export cannot silently change the scenario.
+The [version 2 report](behavior-replay.md#behavior-report-schema) links confirmed cases to findings by evidence ID. Its companion `replay/summary.md` displays each invocation, both outcomes and the ID. The exporter checks the probe's SHA-256 digest so edits between discovery and export cannot silently change the scenario. The selected ID identifies the draft and the observations used for verification. The [saved stock-feed example](../evaluation/replay-examples/results/stock-feed/report.json) uses the supported v1 format.
 
 Discovery writes `report.json` before `summary.md`, so an interruption can leave just the JSON report. If pytest verification fails, inspect `verification.json` and the per-side logs. The CLI writes the verification record before saving the final test.
 
@@ -241,17 +282,22 @@ sequenceDiagram
   W->>W: Check out code and probe
   W->>A: Repo and inputs
   A->>D: Compare commits
-  D-->>A: Report and summary
-  A->>G: Job summary
-  A->>G: 14-day artifact
-  G-->>M: Review evidence and download artifact
+  D-->>A: Discovery exit and available files
+  alt Both report.json and summary.md exist
+    A->>G: Append summary and upload pair for 14 days
+    A-->>W: Replay status
+    G-->>M: Review evidence and download artifact
+  else Either file missing
+    A->>G: Fallback summary only
+    A-->>W: unavailable
+  end
 ```
 
-The Action exposes `status` for downstream steps. A difference is a review decision, so a finding alone does not fail the job. If replay cannot produce the report pair, the Action writes an unavailable summary. Keep the job ephemeral, read-only and free of secrets or persisted checkout credentials. Inputs and results appear in the published evidence.
+This diagram describes the [checkout Action](../actions/behavior-replay/action.yml). The manual example still pins a v1 producer. A successful replay step can expose any of the three statuses, including `unavailable`. The local [reliability matrix](../CONTRIBUTING.md#replay-reliability-matrix) checks the step outputs and upload path. Keep the job ephemeral, read-only and free of secrets or persisted checkout credentials. Inputs and results appear in the published evidence.
 
 ## How the historical benchmark fits
 
-The repository retains a [source-review engine](../actions/change-review/review_engine.py) for historical experiments. Its local rules and optional model interpretation operate separately from replay. The current replay path uses Git, Python and, for verification, pytest. It requires no model calls or API keys.
+The repository retains a [source-review engine](../actions/change-review/review_engine.py) for historical experiments. Its local rules and optional model interpretation operate separately from replay. The Python probe path uses Git, Python and, for verification, pytest. It requires no model calls or API keys.
 
 ```mermaid
 flowchart TD
@@ -271,7 +317,7 @@ In the [retrospective Click and HTTPX benchmark](../evaluation/benchmark.md#what
 
 ## Run the walkthrough
 
-From the repository root on Linux or macOS, use Git, a current Python 3.11+ and pytest 8+. The [example runner](../evaluation/replay-examples/run.py) creates both commits, runs the existing suite, generates the regression test and reruns the expanded suite on each revision.
+From the repository root on Linux or macOS, use Git, a current Python 3.11+, pytest 8+ and jsonschema 4.25.1. The [example runner](../evaluation/replay-examples/run.py) creates both commits, runs the existing suite, generates the regression test and reruns the expanded suite on each revision.
 
 ```sh
 examples=$(mktemp -d)

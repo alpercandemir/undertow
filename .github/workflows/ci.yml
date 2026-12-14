@@ -43,5 +43,54 @@ jobs:
       - name: Run regression tests
         run: |
           python3 -m venv "$RUNNER_TEMP/undertow-tests"
-          "$RUNNER_TEMP/undertow-tests/bin/python" -m pip install 'pytest==8.3.5'
+          "$RUNNER_TEMP/undertow-tests/bin/python" -m pip install 'pytest==8.3.5' 'jsonschema==4.25.1' 'PyYAML==6.0.3'
           "$RUNNER_TEMP/undertow-tests/bin/python" -B -m unittest discover -s tests -v
+      - name: Check the five replay examples on both revisions
+        run: |
+          "$RUNNER_TEMP/undertow-tests/bin/python" -B evaluation/replay-examples/run.py \
+            --output "$(mktemp -d)/examples"
+  command-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run the command and HTTP contracts and require all three fixture toolchains
+        run: |
+          node --version
+          cc --version
+          python3 -m venv "$RUNNER_TEMP/undertow-command"
+          . "$RUNNER_TEMP/undertow-command/bin/activate"
+          python3 -m pip install 'jsonschema==4.25.1' 'PyYAML==6.0.3'
+          python3 -B tests/test_adapter_contract.py python3 -IB "$PWD/tests/command_contract.py"
+          python3 -B tests/test_adapter_contract.py python3 -IB "$PWD/tests/http_contract.py"
+          python3 -B -m unittest discover -s tests -p 'test_command_fixtures.py' -v
+  native-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Exercise the native adapter and shared contract
+        run: |
+          node --version
+          npm ci --prefix src/undertow/javascript --ignore-scripts --no-audit
+          python3 -m venv "$RUNNER_TEMP/undertow-native"
+          . "$RUNNER_TEMP/undertow-native/bin/activate"
+          python3 -m pip install 'jsonschema==4.25.1' 'PyYAML==6.0.3'
+          python3 -B tests/test_adapter_contract.py python3 -IB "$PWD/tests/javascript_contract.py"
+          python3 -B -m unittest discover -s tests -p 'test_javascript*.py' -v
+      - name: Build from source and check the installed CLI
+        run: |
+          python3 -m venv "$RUNNER_TEMP/undertow-build"
+          . "$RUNNER_TEMP/undertow-build/bin/activate"
+          python3 -m pip install build
+          bash scripts/check-install.sh

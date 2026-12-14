@@ -1,0 +1,7 @@
+version: 1
+name: shipping
+cases:
+  below: 49
+  threshold: 50
+  above: 51
+command: [node, ./shipping.js, "{input}"]

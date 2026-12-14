@@ -1,0 +1,6 @@
+{
+  "name": "undertow-javascript",
+  "private": true,
+  "engines": {"node": "24.x || 26.x"},
+  "dependencies": {"typescript": "5.9.3"}
+}

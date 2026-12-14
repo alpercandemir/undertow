@@ -39,12 +39,20 @@ def probe(value):
 
 ## Acceptance
 
-- [ ] The mixed example exposes the excluded case in JSON, Markdown and terminal output. A stable case plus an unsupported result also gives 1 of 2 comparable.
-- [ ] An unstable fixture has a reason. A valid null return stays distinct from an unsupported result. Zero attempted cases yield no percentage and an unavailable comparison.
-- [ ] Counts reconcile with per-case dispositions, including a limited run. Existing single-finding and export tests pass.
+- [x] The mixed example exposes the excluded case in JSON, Markdown and terminal output. A stable case plus an unsupported result also gives 1 of 2 comparable.
+- [x] An unstable fixture has a reason. A valid null return stays distinct from an unsupported result. Zero attempted cases yield no percentage and an unavailable comparison.
+- [x] Counts reconcile with per-case dispositions, including a limited run. Existing single-finding and export tests pass.
 
 Run the focused tests, full suite, examples and content checks in AGENTS.md. Inspect a real report pair. Leave isolation and multiple findings to 02 and 03.
 
 ## Handoff
 
-Add dated evidence here when work begins.
+2026-12-14 · Started UT-001–002 at `e5d4f74` with a clean checkout. Scope covers case accounting, report and CLI evidence, input display and documentation.
+
+2026-12-14 · Completed locally. Review `git diff e5d4f74` for `actions/behavior-replay/{discover,run_cases,review}.py`, `tests/test_behavior_replay.py`, `docs/{architecture,behavior-replay,roadmap}.md` and this plan.
+
+- The first test reproduced `no_observed_difference` with missing coverage. JSON, Markdown and branch review now show 1 of 2 comparable. `normal` is unchanged and `invalid` is excluded because both sides raised. The status and exit code are unchanged.
+- Tests distinguish null from an unsupported return (1 of 2), identify an unstable head, preserve duplicate values by name, show `0.0` and account for unconfirmed differences. A failed batch yielded zero attempts and no percentage. A real 45-second limit across three targets left 6 unchanged, 6 unavailable and 6 unevaluated out of 18 planned.
+- Python 3.12.13 and pytest 8.3.5 ran 21 focused tests successfully. The full suite ran 72 tests with the same two expected source-review failures as the 63-test baseline. No skips. All five examples matched their saved v1 fields and passed the two-revision export checks. Public content (319 files) and `git diff --check` passed.
+- Inspected stock-feed JSON and Markdown for `293d807` → `53146ce`. Four of six planned cases were compared, including `probe(2)` returning a feed with numeric zero on base and false on head. Two remained after the first finding. Existing tests passed 4/4 on each side. The exported test passed on base and failed on head.
+- Next is [Session 02](02-exceptions-isolation.md). Both-raised cases remain excluded and repeated workers still reuse snapshot directories. The one-finding limit remains in place until Session 03.

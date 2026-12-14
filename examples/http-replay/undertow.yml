@@ -1,0 +1,13 @@
+version: 1
+name: orders
+http:
+  start: [python3, ./orders.py]
+  ready: /ready
+cases:
+  create:
+    - method: POST
+      path: /orders
+      json: {sku: tea}
+      response:
+        body: json
+        ignore_json: [request_id]

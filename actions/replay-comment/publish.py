@@ -7,9 +7,10 @@ import re
 import sys
 
 actions = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(actions / "change-review"), str(actions / "behavior-replay")]
+sys.path[:0] = [str(actions / "change-review"), str(actions.parent / "src")]
 import github_review as api
-from discover import fingerprint, invocation
+from undertow.python.runtime import invocation
+from undertow.reports import check_behavior_report, fingerprint
 
 
 MARKER = "<!-- undertow-test-replay -->"
@@ -58,15 +59,13 @@ def behavior(finding):
 def sections_for(report, base, head, covered):
     if report.get("kind") != "behavior":
         return []
-    if report["schema_version"] != 1 or (report["base"]["sha"], report["head"]["sha"]) != (base, head):
+    check_behavior_report(report)
+    if (report["base"]["sha"], report["head"]["sha"]) != (base, head):
         raise ValueError("The artifact does not describe the current PR comparison.")
     if report["status"] != "observed_difference":
         return []
-    findings = report["findings"]
-    if not isinstance(findings, list) or not 1 <= len(findings) <= 6:
-        raise ValueError("Invalid behavior findings.")
     sections = []
-    for finding in findings:
+    for finding in report["findings"]:
         key = fingerprint(finding)
         if key not in covered:
             sections.append(behavior(finding))

@@ -12,13 +12,13 @@ Undertow compares caller-visible behavior across two committed revisions. A revi
 
 ## Checks from the repository root
 
-Use Git with the repository history available, a current Python 3.11+ and pytest 8.3.5 in the same environment. The evaluation suite reads a pinned Git object. For a fresh environment on Linux or macOS use a temporary directory outside the checkout.
+Use Git with the repository history available and a current Python 3.11+. Install pytest 8.3.5, jsonschema 4.25.1 and PyYAML 6.0.3 in the same environment for the full suite. The evaluation suite reads a pinned Git object. For a fresh environment on Linux or macOS use a temporary directory outside the checkout.
 
 ```sh
 work=$(mktemp -d)
 python3 -m venv "$work/venv"
 . "$work/venv/bin/activate"
-python3 -m pip install 'pytest==8.3.5'
+python3 -m pip install 'pytest==8.3.5' 'jsonschema==4.25.1' 'PyYAML==6.0.3'
 ```
 
 ```sh
@@ -29,7 +29,7 @@ python3 -B scripts/public-check.py
 git diff --check
 ```
 
-The examples need IANA time-zone data. Use `--case stock-feed` for a quick check. Inspect both revisions and test outcomes when changing replay or export. The public check includes untracked files. Distinguish pre-existing failures from new ones and report both. Keep generated evidence in temporary storage or ignored `.undertow/`. See [contributing](CONTRIBUTING.md) and [CI](.github/workflows/ci.yml).
+The [command fixtures](CONTRIBUTING.md#command-replay) use Node.js and a C compiler when available. The [native adapter checks](CONTRIBUTING.md#native-javascript-and-typescript) use Node.js 24 or 26 and the adapter's locked TypeScript install. Python probe replay needs none of these tools or PyYAML. The examples need IANA time-zone data. Use `--case stock-feed` for a quick check. Inspect both revisions and test outcomes when changing replay or export. The public check includes untracked files. Distinguish pre-existing failures from new ones and report both. Keep generated evidence in temporary storage or ignored `.undertow/`. See [contributing](CONTRIBUTING.md) and [CI](.github/workflows/ci.yml).
 
 ## Invariants
 
