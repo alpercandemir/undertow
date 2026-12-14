@@ -15,7 +15,7 @@ from undertow.command.config import plan, validate
 from undertow.command.process import Unavailable, run
 from undertow.command.runtime import environment
 from undertow.javascript.export import generate, run_test, runtime_target
-from undertow.protocol import ProtocolError, encode, read_response, validate_request
+from undertow.protocol import ProtocolError, encode, read_request, read_response
 from undertow.javascript.runtime import check_node
 
 
@@ -137,8 +137,7 @@ def main():
     parser.add_argument("response", type=Path)
     args = parser.parse_args()
     source, target = args.request, args.response
-    request = read_response(source)
-    validate_request(request)
+    request = read_request(source)
     response = {key: request[key] for key in ("protocol_version", "request_id", "operation")}
     try:
         if request["operation"] == "capabilities":

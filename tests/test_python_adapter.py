@@ -18,6 +18,23 @@ ACTIONS = ROOT / "actions/behavior-replay"
 
 
 class PythonAdapterTests(GitReviewTest):
+    def test_invalid_batch_cannot_import_the_target(self):
+        marker = self.worktree / "imported"
+        (self.worktree / "shop.py").write_text(
+            "from pathlib import Path\nPath('imported').touch()\ndef echo(value): return value\n")
+        scenario = {"id": "echo", "definition": {"path": "shop.py", "name": "echo", "type": "json"}}
+        case = {"id": "sample", "input": 0}
+        request = {"protocol_version": 1, "operation": "execute", "request_id": "test", "timeout_ms": 8000,
+                   "params": {"revision": "a" * 40, "scenario": scenario, "cases": [case]}}
+        source, target = self.directory / "request", self.directory / "response"
+        valid = json.dumps(request)
+        request["params"]["cases"].append(case)
+        for frame in (json.dumps(request), valid.replace('"input": 0', '"input": 1e-500'), valid):
+            source.write_text(frame)
+            run = subprocess.run([*WORKER, source, target], cwd=self.worktree, capture_output=True, timeout=8)
+            self.assertEqual(marker.exists(), frame == valid)
+            self.assertEqual(run.returncode == 0, frame == valid)
+
     def test_discovered_probe_is_bound_to_reviewed_bytes_and_modules(self):
         probe = self.directory / "named.py"
         probe.write_text('from project import quote\nCASES = {"reserved": 2}\ndef probe(v): return quote(v)\n')

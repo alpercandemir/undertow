@@ -86,6 +86,8 @@ Use a fresh output directory. The native checkout includes each proof or unavail
 4. Bound each file to 262144 bytes. Keep nesting at most 64 levels below the root. Use unique string keys, finite JSON numbers and valid UTF-8. Preserve nulls, booleans, numbers, strings, arrays and objects. Surface unsupported native values, cycles or precision loss explicitly. Never silently coerce a value to null or truncate it. The coordinator compares sorted JSON, preserving array order and distinguishing `0`, `0.0` and `false`.
 5. Finish within the relative process budget in milliseconds, including startup. The default is 8000 per call. The client waits against a monotonic deadline and kills the process group on timeout. A crash, nonzero adapter exit, timeout, absent file or invalid frame invalidates the operation. An adapter should clean up its children even on success. Detached processes and external effects can persist.
 
+The four production workers check the complete request before dispatch. Malformed frames fail the process without a success response. Decimal and exponent tokens must retain their decimal value after conversion to a float and back through JSON. For example, `0.10` and `5e-324` survive, while `0.10000000000000001` and `1e-500` invalidate the frame. This check applies to inputs, observations and verification proofs.
+
 ## Implement the operations
 
 | Operation | Request parameters | Successful result |

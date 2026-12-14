@@ -1,6 +1,5 @@
 """Read one reviewed scenario independently of the compared revisions."""
 
-from decimal import Decimal, InvalidOperation
 import json
 import re
 
@@ -8,21 +7,11 @@ from jsonschema import Draft202012Validator
 import yaml
 
 from undertow import resource
-from undertow.protocol import MAX_BYTES, validate_request
+from undertow.protocol import MAX_BYTES, checked_float, validate_request
 
 SCHEMA = resource("schema/undertow-v1.schema.json")
 VALIDATOR = Draft202012Validator(json.loads(SCHEMA.read_bytes()))
 SCALAR = re.compile(r"null|true|false|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
-
-
-def checked_float(text):
-    number = float(text)
-    try:
-        if Decimal(text) == Decimal(str(number)):
-            return number
-    except InvalidOperation:
-        pass
-    raise ValueError("number cannot round-trip through JSON")
 
 
 class Loader(yaml.BaseLoader):

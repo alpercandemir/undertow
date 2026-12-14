@@ -8,6 +8,7 @@ import sys
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from undertow.protocol import read_request
 from undertow.python.discovery import discover
 from undertow.python.export import generate
 from undertow.python.runtime import execute
@@ -50,9 +51,7 @@ def main(handler=run):
     parser.add_argument("response", type=Path)
     args = parser.parse_args()
     sys.argv[1:] = []
-    request = json.loads(args.request.read_bytes())
-    if type(request.get("protocol_version")) is not int or request["protocol_version"] != 1:
-        sys.exit("unsupported protocol version")
+    request = read_request(args.request)
     response = {key: request[key] for key in ("protocol_version", "request_id", "operation")}
     try:
         response["result"] = handler(args, request["operation"], request["params"])

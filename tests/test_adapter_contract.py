@@ -15,7 +15,7 @@ from jsonschema import Draft202012Validator
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from undertow.domain import same_observation, verified
-from undertow.protocol import Adapter, ProtocolError, validate_request, validate_response
+from undertow.protocol import Adapter, ProtocolError, read_response, validate_request, validate_response
 
 FIXTURE = [sys.executable, "-IB", str(ROOT / "protocol/fixture.py")]
 BASE = "a" * 40
@@ -207,6 +207,34 @@ runpy.run_path({FIXTURE[-1]!r}, run_name='__main__')
                 self.assertEqual(adapter.operations, {"execute"})
 
 
+class WorkerRequestTests(unittest.TestCase):
+    def test_production_workers_reject_malformed_requests_before_dispatch(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        source, target = folder / "request", folder / "response"
+        valid = b'{"protocol_version":1,"request_id":"a","operation":"capabilities","timeout_ms":8000,"params":{}}'
+        malformed = {
+            "missing timeout": valid.replace(b'"timeout_ms":8000,', b''),
+            "extra field": valid.replace(b'"params":{}', b'"params":{"extra":1}'),
+            "duplicate key": valid.replace(b'"params":{}', b'"params":{},"params":{}'),
+            "oversized": valid.ljust(262145),
+            "unknown operation": valid.replace(b'capabilities', b'other'),
+        }
+        for name in ("python", "command", "javascript", "http"):
+            worker = ROOT / "src/undertow" / name / "worker.py"
+            for label, data in {"valid": valid, **malformed}.items():
+                with self.subTest(worker=name, frame=label):
+                    target.unlink(missing_ok=True)
+                    source.write_bytes(data)
+                    run = subprocess.run([sys.executable, "-IB", worker, source, target],
+                                         cwd=folder, capture_output=True, timeout=8)
+                    if label == "valid":
+                        self.assertEqual(run.returncode, 0, run.stderr)
+                        validate_response(json.loads(valid), read_response(target))
+                    else:
+                        self.assertNotEqual(run.returncode, 0)
+                        self.assertFalse(target.exists())
+
+
 class EvidenceTests(unittest.TestCase):
     def test_an_unavailable_side_cannot_establish_verification(self):
         record = {"expectation": choose("head"), "draft": {"source": "check", "assertion_id": "count"},
@@ -234,6 +262,25 @@ class EvidenceTests(unittest.TestCase):
 
 
 class MessageTests(unittest.TestCase):
+    def test_wire_numbers_must_round_trip_in_observations_and_proofs(self):
+        path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "response"
+        execution = (ROOT / "protocol/response.json").read_bytes()
+        proof = json.dumps({"protocol_version": 1, "request_id": "check", "operation": "verify",
+                            "result": {"revision": HEAD, "evidence_id": "c" * 64, "assertion_id": "count",
+                                       "draft_sha256": hashlib.sha256(b"check").hexdigest(),
+                                       "status": "assertion_failed", "actual": {"returned": None}}}).encode()
+        for frame in (execution, proof):
+            for token in (b"1e-500", b"0.10000000000000001", b"1e400"):
+                with self.subTest(operation=json.loads(frame)["operation"], token=token):
+                    path.write_bytes(frame.replace(b"null", token))
+                    with self.assertRaisesRegex(ProtocolError, "round-trip"):
+                        read_response(path)
+        path.write_bytes(execution.replace(b"null", b"[0.10, 5e-324, 0, 0.0, false]"))
+        response = read_response(path)
+        validate_response(json.loads((ROOT / "protocol/request.json").read_bytes()), response)
+        values = response["result"]["cases"][0]["outcome"]["returned"]
+        self.assertEqual(json.dumps(values), "[0.1, 5e-324, 0, 0.0, false]")
+
     def test_published_pair_validates_and_preserves_non_return_outcomes(self):
         schema = json.loads((ROOT / "protocol/v1.schema.json").read_bytes())
         Draft202012Validator.check_schema(schema)

@@ -1,7 +1,9 @@
 """Coordinator side of the Undertow adapter protocol."""
 
 from contextlib import suppress
+from decimal import Decimal, InvalidOperation
 import json
+import math
 import os
 from pathlib import Path
 import signal
@@ -130,19 +132,41 @@ def unique_object(pairs):
     return obj
 
 
-def read_response(path):
+def checked_float(text):
+    """Reject precision loss before the original JSON token is discarded."""
+    number = float(text)
+    try:
+        if math.isfinite(number) and Decimal(text) == Decimal(str(number)):
+            return number
+    except InvalidOperation:
+        pass
+    raise ProtocolError("number cannot round-trip through JSON")
+
+
+def read_frame(path, kind):
     if not path.is_file() or path.is_symlink():
-        raise ProtocolError("missing regular response file")
+        raise ProtocolError(f"missing regular {kind} file")
     with path.open("rb") as stream:
         data = stream.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
-        raise ProtocolError("response exceeds size limit")
+        raise ProtocolError(f"{kind} exceeds size limit")
     try:
-        return json.loads(data.decode("utf-8"), object_pairs_hook=unique_object)
+        return json.loads(data.decode("utf-8"), object_pairs_hook=unique_object,
+                          parse_float=checked_float, parse_constant=checked_float)
     except ProtocolError:
         raise
     except (ValueError, RecursionError) as error:
-        raise ProtocolError("malformed JSON response") from error
+        raise ProtocolError(f"malformed JSON {kind}") from error
+
+
+def read_request(path):
+    request = read_frame(path, "request")
+    validate_request(request)
+    return request
+
+
+def read_response(path):
+    return read_frame(path, "response")
 
 
 class Adapter:

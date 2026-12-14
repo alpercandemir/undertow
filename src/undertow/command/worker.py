@@ -11,7 +11,7 @@ START = time.monotonic()
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from undertow.command.config import validate
 from undertow.command.runtime import Unavailable, execute, prepare
-from undertow.protocol import ProtocolError, encode, read_response, validate_request
+from undertow.protocol import ProtocolError, encode, read_request
 
 
 def batch(params, deadline, adapter, execute_case):
@@ -29,8 +29,7 @@ def batch(params, deadline, adapter, execute_case):
 
 def main(*, adapter="command", execute_case=execute, start=START):
     source, target = map(Path, sys.argv[1:])
-    request = read_response(source)
-    validate_request(request)
+    request = read_request(source)
     response = {key: request[key] for key in ("protocol_version", "request_id", "operation")}
     params = request["params"]
     if request["operation"] == "capabilities":

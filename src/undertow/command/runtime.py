@@ -6,8 +6,7 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from undertow.protocol import encode, unique_object
-from .config import checked_float
+from undertow.protocol import checked_float, encode, unique_object
 from .process import Unavailable, run
 
 
