@@ -64,3 +64,11 @@ Stock `95536c16d68a10677426422937217b91fb5df35e` → `fb96c30ea45196fd106ccb0e4e
 - All five fresh replay examples matched stored revisions, typed findings, exported test bytes and results. 21 ordinary tests passed per side. Only the exported assertion failed on base for credit-split and on head for the other four. Public check passed on 420 files and `git diff --check` passed.
 
 **Completed locally on 2026-12-14.** No publication or hosted CI run. Use trusted local evidence and disposable environments. Human onboarding and external adoption remain open questions for [Session 12](12-stabilization.md), which has not started.
+
+### Installation guide follow-up
+
+2026-12-14 · Documentation only, starting clean at `69ebbc312a46852b6c3b75e63c8840181cd994dc`. The local diff covers the [README](../../README.md#install-the-cli), [installation guide](../installation.md), contributor timing instructions, roadmap and this handoff. Running the local `.[pytest]` install inside the target project failed because it lacked Undertow’s package metadata. The pinned GitHub install worked there. A shipping function without annotations produced no suggestion. The manual probe and command examples each compared three cases and found only the change at 50.
+
+With Python 3.14.7 on macOS, checking existing prerequisites took 0.03 s. A scripted run with a fresh home installed the pinned CLI in 10.29 s, compared 6/6 stock inputs by 12.25 s and verified base by 13.34 s. This includes the GitHub download and excludes human reading and decisions. The installed HTTPX walkthrough compared 3/3, showed both query changes and verified head for the empty dictionary. The historical HTTPX suite was outside this check.
+
+53 focused tests passed. The full suite ran 255 with the two expected historical failures and no skips. All five replay examples matched the saved verification results. All 27 installation checks passed on Node 26. Public content and whitespace checks passed. No CLI change or publication. Recheck the GitHub pin and expected version together when updating the installation example.

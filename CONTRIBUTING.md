@@ -12,7 +12,7 @@ bash scripts/check-install.sh
 
 The [check](scripts/check-install.sh) builds a local source archive and a wheel from it, installs the wheel with the pytest extra, checks requirements and installs the locked compiler inside that disposable environment. It runs [installed tests](tests/installed_cli.py) from the extracted archive outside the checkout with isolated Python. Tests temporarily remove dependencies and package files within that environment. Keep this separate from ordinary discovery. No upload is involved.
 
-Check the [README quickstart](README.md#first-review) in a new environment. Record prerequisite time separately, then measure from its first line through review and export. Check the six inputs, numeric zero and boolean false, both commits and both proofs. Keep generated artifacts outside the checkout. See [installation](docs/installation.md) and [the receipt decision](docs/adr/0009-installed-review.md).
+Check the [README demo](README.md#first-review) in a new environment. Record prerequisite time separately. Measure from the start of [installation](README.md#install-the-cli) through review and export. Record whether you used the pinned GitHub revision or the [local checkout](docs/installation.md#install-locally). Check the six inputs, numeric zero and boolean false, both commits and both proofs. Keep generated artifacts outside the checkout. See [the receipt decision](docs/adr/0009-installed-review.md).
 
 ## Adapter contract
 

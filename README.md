@@ -10,79 +10,102 @@
 
 Undertow shows what changed for callers even when the tests pass. It replays the same inputs on two Git commits and confirms each difference in isolation. You decide which behavior to keep.
 
-[Try the CLI](#first-review) · [Choose a workflow](#choose-a-workflow) · [Review your branch](#review-your-branch)
+In an [HTTPX refactor](#what-changed-in-httpx), 1,425 tests passed on both commits. Passing `params={}` started clearing the URL’s query string.
 
-<a id="what-changed-in-httpx"></a>
+[Install the CLI](#install-the-cli) · [Review your branch](#review-your-branch) · [Try a demo](#first-review) · [Choose a workflow](#choose-a-workflow)
 
-## 1,425 tests passed. Where did the query string go?
+## Install the CLI
 
-An [HTTPX refactor](https://github.com/encode/httpx/pull/3364) changed no tests. The [existing suite passed on both commits](evaluation/benchmark.md#what-the-probes-added) in a retrospective run that excluded external network tests. Would you expect this request to keep `?a=1`?
-
-```python
-httpx.Request("GET", "https://example.invalid/?a=1", params={})
-```
-
-Our [probe](evaluation/probes/httpx_query_params.py) varied only `params`. Here’s the resulting path and query.
-
-| `params` | Before the refactor | After the refactor |
-| --- | --- | --- |
-| `None` | `/?a=1` | `/?a=1` |
-| **`{}`** | **`/?a=1`** | **`/`** |
-| `{"page": "2"}` | `/?a=1&page=2` | `/?page=2` |
-
-**An empty dictionary now clears the query.** We chose to keep that behavior. Undertow generated a [standalone pytest test](evaluation/results/httpx-query-params/test_undertow_regression.py) and [ran it on both commits](evaluation/results/httpx-query-params/verification.json). It failed before the refactor and passed after it. HTTPX later [added its own test for the same behavior](https://github.com/encode/httpx/pull/3440).
-
-<details>
-<summary><strong>Replay all three HTTPX calls and choose a test to keep</strong></summary>
-
-The probe defines the inputs and what to observe. You can write it before you know what the result should be.
-
-```python
-import httpx
-
-CASES = {
-    "Use the URL as supplied": None,
-    "Empty query parameters": {},
-    "Supply a replacement query": {"page": "2"},
-}
-
-def probe(params):
-    request = httpx.Request("GET", "https://example.invalid/?a=1", params=params)
-    return str(request.url)
-```
-
-From the Undertow checkout on Linux or macOS, use Git and a [current Python 3.11+](docs/installation.md) with venv and pip. This downloads HTTPX’s history, installs dependencies in a temporary environment and runs the two commits. [Use trusted code in a disposable environment without credentials.](SECURITY.md)
-
-Python replay normally stops at the first confirmed difference. Here `--max-findings 2` lets you see both. At the prompts, choose **`1`** for the empty dictionary, then **`head`** to keep the new behavior.
+Use Linux or macOS, Git, `cp` and a current Python 3.11+ with venv, pip and [`tarfile.data_filter`](docs/installation.md#troubleshooting). Run these commands in any directory to install a pinned revision from GitHub.
 
 ```sh
-demo=$(mktemp -d)
-git clone --quiet --bare https://github.com/encode/httpx.git "$demo/httpx.git"
-python3 -m venv "$demo/venv"
-"$demo/venv/bin/python" -m pip install -q 'httpcore==1.0.9' 'anyio==4.9.0' 'pytest==8.3.5' 'jsonschema==4.25.1'
-"$demo/venv/bin/python" -IB actions/behavior-replay/review.py \
-  --repo "$demo/httpx.git" --against 6f9b50990dad9645a6f9dc0e1eb90af0a6474c3b \
-  --head 3f76571d3429497c4ee4ecf5d8bc034b6f765957 \
-  --probe evaluation/probes/httpx_query_params.py --probe-module httpx._models \
-  --max-findings 2 --expect ask --output "$demo/review"
+python3 -m venv "$HOME/.venvs/undertow"
+. "$HOME/.venvs/undertow/bin/activate"
+revision=69ebbc312a46852b6c3b75e63c8840181cd994dc
+python -m pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git@$revision"
+undertow --version
 ```
 
-Look for `pytest: base fail · head pass`. Open `$demo/review/test_undertow_regression.py` to see the assertion.
+Expect `undertow 0.10.0`. The `[pytest]` extra enables Python test verification. In a new shell, repeat the second line to activate the environment.
+
+[Installation guide](docs/installation.md) · [Local checkout](docs/installation.md#install-locally) · [Node.js and TypeScript setup](docs/installation.md#optional-native-tools) · [Troubleshooting](docs/installation.md#troubleshooting)
+
+**Replay runs both commits with your permissions.** Use trusted code, reviewed settings and public inputs in a [disposable environment without credentials](SECURITY.md).
+
+<a id="run-on-demand"></a>
+<a id="use-the-python-checkout-script-on-your-pr"></a>
+
+## Review your branch
+
+Start at the root of your project on a feature branch. Commit the code you want to compare and install the dependencies needed by both revisions. The examples use a local `main` branch. Substitute `origin/main` if that’s the ref you have, or omit `--against main` throughout to compare the last commit with its first parent.
+
+### Set up once
+
+For a changed Python, JavaScript or TypeScript function, ask Undertow to suggest inputs. JavaScript and TypeScript discovery require the [locked compiler](docs/installation.md#optional-native-tools).
+
+```sh
+undertow init --against main
+```
+
+Inspect `undertow.yml` and, for Python, `undertow_probe.py`. Replace sample inputs with cases your callers care about. If there’s no suggestion, [write a small scenario](docs/installation.md#write-a-scenario-by-hand). For a command or local HTTP service, [start with a configuration](#choose-a-workflow) and skip `init`.
+
+```sh
+undertow doctor --against main
+```
+
+`doctor` checks the Git history, settings and tools without running your project. To share the setup, commit the reviewed configuration and probe. Add `.undertow/` to `.gitignore` to keep reports local.
+
+### Run after your tests pass
+
+```sh
+undertow review --against main
+```
+
+Reuse this command on each branch. Undertow compares your committed `HEAD` (**head**) with the commit where your branch and `main` last shared history (**base**). It prints the path to a fresh directory under `.undertow/`.
+
+Open `summary.md` there. Check both outcomes and [how many planned inputs were comparable](docs/behavior-replay.md#coverage). An unavailable case leaves the answer open. Python stops at the first confirmed difference by default. Add `--max-findings 2` to look for a second one.
+
+### Keep a test if you want one
+
+For a Python, JavaScript or TypeScript finding, copy the `undertow export` command printed by `review`. It points to that run’s evidence. Choose **base** to protect the old behavior, **head** to keep an intentional change or **skip** to keep only the report. Inspect the verified test and run it with your suite before adding it to the project.
+
+For a repeatable example with explicit output paths, try the [first review](#first-review). For team reviews, see [manual GitHub Actions setup](docs/behavior-replay.md#dispatch-from-github-actions). Findings exit successfully, so check the report even when the job passes.
+
+## Choose a workflow
+
+| Workflow | What changes in the example | What you need | Verified export |
+| --- | --- | --- | --- |
+| [Python](docs/behavior-replay.md) | Stock count `0` → `false` | A supported typed function or a [probe](docs/installation.md#write-a-scenario-by-hand) | pytest via `[pytest]` |
+| [JavaScript](docs/javascript-replay.md) | Empty options clear `?page=2` | Node.js 24 or 26, [locked TypeScript](docs/installation.md#optional-native-tools) for discovery | `node:test` |
+| [TypeScript](docs/javascript-replay.md#try-both-projects) | Empty options clear `?page=2` | Node.js 24 or 26 and locked TypeScript 5.9.3 | `node:test` on a clean build |
+| [Command](docs/command-replay.md) | Shipping at 50 goes from `free` to `paid` | [Command arguments and named inputs](docs/command-replay.md#configure-one-scenario), plus any build tools | Evidence only |
+| [Local HTTP](docs/http-replay.md) | Status stays 201, `discount` goes from `0` to `null` | [Requests](docs/http-replay.md#configure-undertowyml) and a foreground service that accepts an inherited loopback socket | Evidence only |
+
+<details>
+<summary><strong>Example · Compare a command with just one YAML file</strong></summary>
+
+Suppose customers run `python3 ./shipping.py 50` to get a shipping quote. Save this as `undertow.yml` in the project root. Replace the command and inputs with your own.
+
+```yaml
+version: 1
+name: shipping
+command: [python3, ./shipping.py, "{input}"]
+cases:
+  below: 49
+  threshold: 50
+  above: 51
+```
+
+Run `undertow doctor --against main`, then `undertow review --against main`. Undertow compares exit status, stdout and stderr. In the [shipping example](docs/command-replay.md#try-the-example), changing `>= 50` to `> 50` changes only the quote at 50.
 
 </details>
 
 ## First review
 
-In Python, `False == 0` is true. A JSON client can tell them apart. Try a one-line change to a stock count and see [what it can mean for a shopper](#run-the-examples).
-
-Start in the Undertow source root on Linux or macOS with Git, cp and a current Python 3.11+ with venv, pip and `tarfile.data_filter`. This installs the local CLI and creates a temporary shop with two commits. [Replay runs both commits with your permissions.](SECURITY.md) Use trusted code and public inputs in a disposable environment without credentials.
+After [installing the CLI](#install-the-cli), try this in any directory. It creates a temporary shop with two commits. In Python, `False == 0` is true. A JSON client can tell them apart. See [what that means for a shopper](#run-the-examples).
 
 ```sh
 demo=$(mktemp -d)
-python3 -m venv "$demo/venv"
-. "$demo/venv/bin/activate"
-python -m pip install -q '.[pytest]'
-
 git init -q --template= "$demo/shop"
 cd "$demo/shop"
 git config user.name Demo
@@ -119,45 +142,80 @@ undertow export --evidence .undertow/stock --expect base --output .undertow/keep
 
 Look for **`base pass · head fail`**. Undertow saves `.undertow/keep/test_undertow_regression.py` only after it passes on the chosen commit and fails at its own assertion with the recorded value on the other. Use `--expect head` to keep an intentional change, or stop after review to keep just the evidence.
 
-## Choose a workflow
+<a id="what-changed-in-httpx"></a>
 
-The [installed CLI](docs/installation.md) uses Python and local Git history for every workflow. Install the dependencies needed by both revisions.
+## 1,425 tests passed. Where did the query string go?
 
-| Workflow | What changes in the example | What you need | Verified export |
-| --- | --- | --- | --- |
-| [Python](docs/behavior-replay.md) | Stock count `0` → `false` | A supported typed function or a probe | pytest via `.[pytest]` |
-| [JavaScript](docs/javascript-replay.md) | Empty options clear `?page=2` | Node.js 24 or 26, [locked TypeScript](docs/installation.md#optional-native-tools) for discovery | `node:test` |
-| [TypeScript](docs/javascript-replay.md#try-both-projects) | Empty options clear `?page=2` | Node.js 24 or 26 and locked TypeScript 5.9.3 | `node:test` on a clean build |
-| [Command](docs/command-replay.md) | Shipping at 50 goes from `free` to `paid` | Command arguments, named inputs and any build tools | Evidence only |
-| [Local HTTP](docs/http-replay.md) | Status stays 201, `discount` goes from `0` to `null` | A foreground service that accepts an inherited loopback socket | Evidence only |
+An [HTTPX refactor](https://github.com/encode/httpx/pull/3364) changed no tests. The [existing suite passed on both commits](evaluation/benchmark.md#what-the-probes-added) in a retrospective run that excluded external network tests. Would you expect this request to keep `?a=1`?
 
-<a id="run-on-demand"></a>
-<a id="use-the-python-checkout-script-on-your-pr"></a>
-
-## Review your branch
-
-From your project root on a trusted branch, compare the latest commit (`head`) to the merge base shared with `main` (`base`). Both refs must be available locally.
-
-```sh
-undertow init --against main
+```python
+httpx.Request("GET", "https://example.invalid/?a=1", params={})
 ```
 
-Inspect `undertow.yml` and, for Python, `undertow_probe.py`. Replace the samples with public inputs your callers use. If `init` finds no supported function, [supply a scenario](docs/installation.md#review-your-branch). Command and HTTP reviews always need one.
+Our [probe](evaluation/probes/httpx_query_params.py) varied only `params`. Here’s the resulting path and query.
+
+| `params` | Before the refactor | After the refactor |
+| --- | --- | --- |
+| `None` | `/?a=1` | `/?a=1` |
+| **`{}`** | **`/?a=1`** | **`/`** |
+| `{"page": "2"}` | `/?a=1&page=2` | `/?page=2` |
+
+**An empty dictionary now clears the query.** We chose to keep that behavior. Undertow generated a [standalone pytest test](evaluation/results/httpx-query-params/test_undertow_regression.py) and [ran it on both commits](evaluation/results/httpx-query-params/verification.json). It failed before the refactor and passed after it. HTTPX later [added its own test for the same behavior](https://github.com/encode/httpx/pull/3440).
+
+<details>
+<summary><strong>Replay all three HTTPX calls and choose a test to keep</strong></summary>
+
+Use a fresh [CLI environment](#install-the-cli) for this example. Install the HTTPX dependencies and check out the refactor. Its first parent is the version we want to compare.
 
 ```sh
-undertow doctor --against main
-undertow review --against main --output .undertow/branch
+python -m pip install 'httpcore==1.0.9' 'anyio==4.9.0'
+demo=$(mktemp -d)
+git clone --quiet --no-checkout https://github.com/encode/httpx.git "$demo/httpx"
+cd "$demo/httpx"
+git checkout --quiet --detach 3f76571d3429497c4ee4ecf5d8bc034b6f765957
 ```
 
-Read both outcomes and [coverage](docs/behavior-replay.md#coverage) in `.undertow/branch/summary.md`. Check how many planned inputs were compared. Unavailable cases leave the result unknown. Use a fresh output directory for each review.
+Save this as `undertow.yml` in the HTTPX root. The module list tells Undertow which imports to check against each commit.
 
-For a Python, JavaScript or TypeScript finding, select `base`, `head` or `skip` at the prompt.
+```yaml
+version: 1
+name: query
+python:
+  probe: ./undertow_probe.py
+  modules: [httpx._models]
+```
+
+Save this as `undertow_probe.py` beside it. The probe builds a request and returns its URL without sending it. You can write it before you know which result to keep.
+
+```python
+"""Observe how request construction handles an existing query string."""
+
+import httpx
+
+
+CASES = {
+    "Use the URL as supplied": None,
+    "Empty query parameters": {},
+    "Supply a replacement query": {"page": "2"},
+}
+
+
+def probe(params):
+    request = httpx.Request("GET", "https://example.invalid/?a=1", params=params)
+    return str(request.url)
+```
+
+Python replay normally stops at the first confirmed difference. Here `--max-findings 2` lets you see both. At the prompts, choose **`1`** for the empty dictionary, then **`head`** to keep the new behavior.
 
 ```sh
-undertow export --against main --evidence .undertow/branch --expect ask
+undertow doctor
+undertow review --max-findings 2 --output .undertow/query
+undertow export --evidence .undertow/query --expect ask --output .undertow/keep
 ```
 
-Inspect the verified test and run it with your own suite before adopting it. [Troubleshooting](docs/installation.md#troubleshooting) · [Python checkout script](docs/behavior-replay.md#probe-a-public-api-and-export-a-pytest-test) · [Manual GitHub Actions workflow](docs/examples/behavior-replay.yml)
+Look for `base fail · head pass`. Open `.undertow/keep/test_undertow_regression.py` to see the assertion.
+
+</details>
 
 <a id="which-behavior-should-the-test-keep"></a>
 <a id="three-regressions-that-pass-the-existing-suite"></a>
@@ -172,7 +230,7 @@ Inspect the verified test and run it with your own suite before adopting it. [Tr
 | Listing | **Sold out** | **Check availability** |
 | [Exported test](evaluation/replay-examples/results/stock-feed/regression.py) keeping the numeric response | Pass | Fail |
 
-Back in the Undertow source root with the quickstart environment active, run the existing tests and the exported assertion on both commits.
+These five examples use the [Undertow source checkout](docs/installation.md#install-locally). From its root with the pytest extra installed, run the stock example’s existing tests and exported assertion on both commits.
 
 ```sh
 examples=$(mktemp -d)

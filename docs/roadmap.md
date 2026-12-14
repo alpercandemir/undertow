@@ -59,7 +59,9 @@ Use test-driven development, small PRs and independent reviews. Prefer determini
 
 ## First comparison
 
-The [installed quickstart](../README.md#first-review) reached 6/6 comparable inputs and one confirmed finding in 8.18 seconds, including the local build and installation. Verification finished at 9.07 seconds. The [Session 11 baseline](plans/11-developer-experience.md#timed-onboarding) was 7.72 and 8.31 seconds. Both [scripted macOS measurements](../evaluation/readiness-2026-12-14.md#onboarding) exclude acquiring prerequisites and human reading and decision time.
+The README now starts with a [pinned GitHub install](../README.md#install-the-cli) and [branch review](../README.md#review-your-branch). The timings below cover the earlier local installation path. They exclude downloading Undertow from GitHub.
+
+The [stock demo](../README.md#first-review) reached 6/6 comparable inputs and one confirmed finding in 8.18 seconds, including the local build and installation. Verification finished at 9.07 seconds. The [Session 11 baseline](plans/11-developer-experience.md#timed-onboarding) was 7.72 and 8.31 seconds. Both [scripted macOS measurements](../evaluation/readiness-2026-12-14.md#onboarding) exclude acquiring prerequisites and human reading and decision time.
 
 ## Why reliability comes first
 
