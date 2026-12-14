@@ -276,6 +276,31 @@ class BehaviorReplayTests(GitReviewTest):
         self.assertIn("#1–#5", run.stdout)
         self.assertIn("limit", run.stdout)
 
+    def test_verification_uses_the_observation_before_teardown(self):
+        probe = self.stock_branch()
+        for observed, after, verified in ((0, False, False), (False, 0, True)):
+            with self.subTest(observed=observed):
+                self.output = self.directory / f"review-{observed}"
+                probe.write_text(f"""from checkout import quote
+CASES = {{"sold": 1}}
+cart = {{"items": [False]}}
+
+def probe(value):
+    return cart if quote(value)["stock"] is False else {{"items": [1]}}
+
+def setup_function():
+    cart["items"][0] = {observed!r}
+
+def teardown_function():
+    cart["items"][0] = {after!r}
+""")
+                run = self.branch_review(probe, "base")
+                self.assertEqual(run.returncode, 0 if verified else 1, run.stdout + run.stderr)
+                record = json.loads((self.output / "verification.json").read_bytes())
+                self.assertIs(record["verified"], verified)
+                self.assertEqual(record["head"], "fail" if verified else "unavailable")
+                self.assertEqual((self.output / "test_undertow_regression.py").exists(), verified)
+
     def test_verification_rejects_a_draft_changed_during_pytest(self):
         probe = self.stock_branch()
         with probe.open("a") as source:

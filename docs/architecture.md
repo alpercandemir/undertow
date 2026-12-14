@@ -240,7 +240,7 @@ flowchart TD
 
 The [generated stock-feed test](../evaluation/replay-examples/results/stock-feed/regression.py) calls `probe(2)` and compares the result with `{"feed": {"available": 0}, "listing": "Sold out"}` using sorted JSON. It passes on base and fails on head.
 
-Each side runs its own copy of the draft against a freshly extracted revision. The verifier checks that the draft bytes still match after pytest, checks the failing stack frame and reports the value of `observed`. The coordinator checks that value against the recorded outcome and binds both proofs to the revisions, finding, assertion and exact draft bytes. An unrelated assertion, failed setup, timeout or missing module cannot count as the expected failure. The CLI saves the test only when both sides meet the verification criteria. The exported test runs with pytest and the target project's dependencies.
+Each side runs its own copy of the draft against a freshly extracted revision. The verifier checks the failing stack frame and serializes `observed` before teardown can mutate it. It still requires clean teardown and matching draft bytes after pytest. The coordinator checks that value against the recorded outcome and binds both proofs to the revisions, finding, assertion and exact draft bytes. An unrelated assertion, failed setup, timeout or missing module cannot count as the expected failure. The CLI saves the test only when both sides meet the verification criteria. The exported test runs with pytest and the target project's dependencies.
 
 ## Evidence and storage
 

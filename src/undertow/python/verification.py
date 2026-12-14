@@ -23,7 +23,7 @@ def run_test(test, modules, compares_exceptions):
 
     class Result:
         call = None
-        actual = None
+        actual_json = None
 
         def __init__(self):
             self.phases = []
@@ -43,7 +43,8 @@ def run_test(test, modules, compares_exceptions):
                         actual = frame.locals["observed"]
                         if not compares_exceptions:
                             actual = {"returned": actual}
-                        self.actual = actual
+                        # Teardown may mutate even nested values in the probe's return.
+                        self.actual_json = json.dumps(actual, allow_nan=False)
                         self.call = "fail"
 
     result = Result()
@@ -54,7 +55,7 @@ def run_test(test, modules, compares_exceptions):
     outcome = {("pass", 0): "passed", ("fail", 1): "failed"}.get((result.call, code))
     if not outcome or result.phases != [("setup", "passed"), ("call", outcome), ("teardown", "passed")]:
         raise ValueError("Expected a clean pass or a failure at the generated assertion.")
-    return result.call, result.actual
+    return result.call, json.loads(result.actual_json) if result.call == "fail" else None
 
 
 def verify(args, revision, expectation, draft):
