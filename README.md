@@ -69,7 +69,9 @@ Open `summary.md` there. Check both outcomes and [how many planned inputs were c
 
 For a Python, JavaScript or TypeScript finding, copy the `undertow export` command printed by `review`. It points to that run’s evidence. Choose **base** to protect the old behavior, **head** to keep an intentional change or **skip** to keep only the report. Inspect the verified test and run it with your suite before adding it to the project.
 
-For a repeatable example with explicit output paths, try the [first review](#first-review). For team reviews, see [manual GitHub Actions setup](docs/behavior-replay.md#dispatch-from-github-actions). Findings exit successfully, so check the report even when the job passes.
+For a repeatable example with explicit output paths, try the [first review](#first-review).
+
+The [guide for engineering teams](docs/engineering-teams.md) walks through a PR from choosing inputs to reviewing a finding and keeping a regression test. If you [run replay manually in GitHub Actions](docs/behavior-replay.md#dispatch-from-github-actions), check the report even when the job passes. Findings exit successfully.
 
 ## Choose a workflow
 
