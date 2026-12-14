@@ -18,7 +18,7 @@ flowchart LR
 
 ## What passing tests can miss
 
-In the [stock example](../README.md#run-the-examples), the shop has two units and both are reserved. A refactor changes the type of the available quantity. All four existing tests pass on both commits.
+In the [stock example](architecture.md#a-change-the-existing-tests-missed), the shop has two units and both are reserved. A refactor changes the type of the available quantity. All four existing tests pass on both commits.
 
 ```mermaid
 flowchart TD
@@ -188,7 +188,7 @@ Choose the interface your callers use. Each configuration describes one scenario
 
 ### Check API compatibility
 
-Vary one detail a client controls. In the [HTTPX review](../README.md#what-changed-in-httpx), 1,425 tests passed on both commits with external network tests excluded. When building a request for `/?a=1`, passing `params=None` preserved the query on both sides. Passing `params={}` changed the result from `/?a=1` to `/`. The reviewer chose to preserve the new behavior. The [verification record](../evaluation/results/httpx-query-params/verification.json) shows the test failing on base and passing on head.
+Vary one detail a client controls. In the [HTTPX review](examples/httpx.md), 1,425 tests passed on both commits with external network tests excluded. When building a request for `/?a=1`, passing `params=None` preserved the query on both sides. Passing `params={}` changed the result from `/?a=1` to `/`. The reviewer chose to preserve the new behavior. The [verification record](../evaluation/results/httpx-query-params/verification.json) shows the test failing on base and passing on head.
 
 For an HTTP service, check the response field that a client reads. In the [order example](../examples/http-replay/undertow.yml), both versions return 201 but `discount` changes from `0` to `null`. Ignore the generated request ID and keep the discount in the comparison. The local service must [accept an inherited listening socket](http-replay.md#service-lifetime-and-evidence).
 
