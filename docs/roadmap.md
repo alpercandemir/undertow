@@ -6,6 +6,8 @@ Help maintainers of libraries, command-line tools and backend services see what 
 
 ## Readiness decision
 
+The [independent audit](../evaluation/audit-2026-12-14.md) found three high-severity evidence issues. The [follow-up validation](../evaluation/audit-fixes-2026-12-14.md) covers their fixes. The remaining audit findings, hosted validation and adoption decision are open.
+
 **Delay v1.0.** The [local assessment](../evaluation/readiness-2026-12-14.md) supports trusted, on-demand review on the tested macOS and Linux systems. Both full suites ran 242 tests with two expected historical failures each. Nine selected exports reproduced both outcomes independently. The candidate includes uncommitted code. Check the manifest and hosted CI on a reviewed commit before reconsidering release. A completed assessment grants no release approval.
 
 Adoption remains open with 0/2 external projects and 0/10 external reviews recorded. Enroll two maintainers before their next five qualifying reviews each. Reassess linked actions, voluntary requests and effort after those ten slots. Keep internal exporter decisions, recurring automation and Java/Kotlin demand separate.
@@ -51,6 +53,7 @@ A **Blocked** row needs a specific reason and resume condition in its plan. A **
 | [0007 · Native tests](adr/0007-native-test-runner.md) | Verify standalone node:test files on Node 24 and 26 against source or clean TypeScript builds. |
 | [0008 · Local HTTP](adr/0008-local-http-listener.md) | Pass a bound loopback listener and fresh storage to each service. Compare complete request sequences. |
 | [0009 · Installed review](adr/0009-installed-review.md) | Bind saved reports to the effective settings and commit pair before verified export. |
+| [0010 · Input identity](adr/0010-ordered-input-identity.md) | Bind nested key order for native arguments and HTTP JSON payloads. |
 
 Use test-driven development, small PRs and independent reviews. Prefer deterministic, editable suggestions during onboarding. Postpone browser and mobile testing, model-generated probes, a hosted dashboard, blocking every PR and a coordinator rewrite.
 
