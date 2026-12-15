@@ -38,7 +38,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: alpercandemir/undertow
-          ref: 7637c99610a8469694fb19180fd6d06520240240
+          ref: daac046ae37e12f44f98379b2da057359e3929cc
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -50,7 +50,7 @@ jobs:
         id: decision
         env:
           GH_TOKEN: ${{ github.token }}
-          ENGINE: 7637c99610a8469694fb19180fd6d06520240240
+          ENGINE: daac046ae37e12f44f98379b2da057359e3929cc
           FINDING: ${{ inputs.finding }}
           CHOICE: ${{ inputs.choice }}
         run: |
@@ -84,7 +84,7 @@ jobs:
         if: steps.decision.outputs.pr != ''
         id: verify
         env:
-          UNDERTOW_ENGINE: 7637c99610a8469694fb19180fd6d06520240240
+          UNDERTOW_ENGINE: daac046ae37e12f44f98379b2da057359e3929cc
         run: |
           cd "$RUNNER_TEMP"
           python3 -Im venv undertow-env
@@ -131,7 +131,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: alpercandemir/undertow
-          ref: 7637c99610a8469694fb19180fd6d06520240240
+          ref: daac046ae37e12f44f98379b2da057359e3929cc
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -146,7 +146,7 @@ jobs:
       - name: Commit only the verified test at the reviewed head
         env:
           GH_TOKEN: ${{ github.token }}
-          ENGINE: 7637c99610a8469694fb19180fd6d06520240240
+          ENGINE: daac046ae37e12f44f98379b2da057359e3929cc
           FINDING: ${{ inputs.finding }}
           CHOICE: ${{ inputs.choice }}
           PROOF_ID: ${{ needs.verify.outputs.artifact }}
