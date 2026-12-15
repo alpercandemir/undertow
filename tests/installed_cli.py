@@ -480,6 +480,68 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         self.assertEqual(record["head"], "unavailable")
         self.assertFalse((proof / "test_undertow_regression.py").exists())
 
+    def run_pr_example(self, after=None, missing_config=False):
+        import yaml
+        workflow = yaml.load((ROOT / "docs/examples/undertow-pr.yml").read_text(), Loader=yaml.BaseLoader)
+        self.assertEqual(set(workflow["on"]), {"pull_request"})
+        self.assertEqual(workflow["permissions"], {"contents": "read"})
+        job = workflow["jobs"]["review"]
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", job["if"])
+        checkout = job["steps"][0]["with"]
+        self.assertEqual(checkout["ref"], "${{ github.event.pull_request.base.sha }}")
+        self.assertEqual(checkout["fetch-depth"], "0")
+        self.assertEqual(checkout["persist-credentials"], "false")
+        step = next(s for s in job["steps"] if s.get("id") == "review")
+        self.assertEqual(step["env"]["HEAD_SHA"], "${{ github.event.pull_request.head.sha }}")
+        upload = next(s for s in job["steps"] if s.get("uses", "").startswith("actions/upload-artifact@"))
+        self.assertIn("!cancelled() && steps.review.outputs.complete == 'true'", upload["if"])
+
+        self.history(after=after)
+        if not missing_config:
+            self.cli("init")
+        self.git("switch", "-q", "--detach", self.base)
+        self.git("add", ".")
+        self.git("commit", "--allow-empty", "-qm", "Advance target branch")
+        summary = self.work / "summary"
+        outputs = self.work / "outputs"
+        outputs.touch()
+        env = dict(self.env, PATH=str(BIN) + os.pathsep + self.env["PATH"],
+                   RUNNER_TEMP=str(self.work), GITHUB_STEP_SUMMARY=str(summary),
+                   GITHUB_OUTPUT=str(outputs), HEAD_SHA=self.head)
+        run = subprocess.run(["bash", "-eo", "pipefail", "-c", step["run"]], cwd=self.repo,
+                             env=env, capture_output=True, text=True, timeout=60)
+        evidence = self.work / "undertow-review"
+        if missing_config:
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn("Review incomplete", summary.read_text())
+            self.assertEqual(outputs.read_text(), "")
+            return
+        self.assertIn("complete=true", outputs.read_text())
+        self.assertEqual(set(upload["with"]["path"].splitlines()),
+                         {"${{ runner.temp }}/undertow-review/" + name
+                          for name in ("summary.md", "report.json", "review.json")})
+        self.assertEqual(summary.read_bytes(), (evidence / "summary.md").read_bytes())
+        report = json.loads((evidence / "report.json").read_bytes())
+        self.assertEqual((report["base"]["sha"], report["head"]["sha"]), (self.base, self.head))
+        return run, evidence, report
+
+    def test_pr_example_compares_the_branch_and_keeps_exportable_evidence(self):
+        run, evidence, report = self.run_pr_example()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(report["status"], "observed_difference")
+        self.assertIn("base pass · head fail", self.cli(
+            "export", "--against", self.base, "--head", self.head,
+            "--evidence", evidence, "--expect", "base"))
+
+    def test_pr_example_retains_unavailable_comparison_with_diagnostics(self):
+        run, evidence, report = self.run_pr_example(after="def stock(n: int): return object()\n")
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertEqual(report["status"], "unavailable")
+        self.assertIn("Comparison unavailable", (evidence / "summary.md").read_text())
+
+    def test_pr_example_missing_setup_skips_upload(self):
+        self.run_pr_example(missing_config=True)
+
     def test_threshold(self):
         self.history(before="def ships(n: int): return n >= 50", after="def ships(n: int): return n > 50")
         self.cli("init")

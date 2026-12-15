@@ -271,6 +271,8 @@ The lower-level `write_test.py` command can generate a test from a saved report 
 
 ## GitHub Actions workflow
 
+The [automatic PR example](pull-requests.md) runs the installed CLI with the target branch's scenario and the event's exact PR head. It retains all three CLI files for local export. The diagram below describes the separate manual Python Action.
+
 The [manual workflow example](examples/behavior-replay.yml) checks out the candidate with its history and gets the reviewed probe from the workflow revision. The runner needs the project dependencies for both commits.
 
 ```mermaid

@@ -1,6 +1,6 @@
 # Undertow roadmap
 
-**Session 12 completed on 2026-12-14.** [Readiness report](../evaluation/readiness-2026-12-14.md) · [Handoff](plans/12-stabilization.md#handoff) · [Installed CLI](installation.md) · [HTTP guide](http-replay.md) · [JavaScript and TypeScript guide](javascript-replay.md) · [Command guide](command-replay.md) · [Adapter guide](adapters.md) · [Reliability matrix](../CONTRIBUTING.md#replay-reliability-matrix) · [Start a session](sessions.md) · [Project instructions](../AGENTS.md) · [Current architecture](architecture.md) · [Glossary](../GLOSSARY.md)
+**Session 13 completed on 2026-12-15.** [PR workflow](pull-requests.md) · [Hosted example](plans/13-pr-onboarding.md#hosted-follow-up) · [Handoff](plans/13-pr-onboarding.md#handoff) · [Readiness report](../evaluation/readiness-2026-12-14.md) · [Installed CLI](installation.md) · [HTTP guide](http-replay.md) · [JavaScript and TypeScript guide](javascript-replay.md) · [Command guide](command-replay.md) · [Adapter guide](adapters.md) · [Reliability matrix](../CONTRIBUTING.md#replay-reliability-matrix) · [Start a session](sessions.md) · [Project instructions](../AGENTS.md) · [Current architecture](architecture.md) · [Glossary](../GLOSSARY.md)
 
 Help maintainers of libraries, command-line tools and backend services see what changed for callers after tests pass. Let them keep the behavior they choose through a verified regression test wherever the adapter supports it.
 
@@ -31,6 +31,7 @@ The status column is the single source of progress. Session 00 covers planning. 
 | 10 | HTTP | [Local HTTP scenarios](plans/10-http-replay.md) | 07 | Done |
 | 11 | Onboarding | [Installable CLI and first review](plans/11-developer-experience.md) | 09, 10 | Done |
 | 12 | v1.0 readiness | [Validation and stabilization](plans/12-stabilization.md) | 11 | Done |
+| 13 | Onboarding | [Local and pull request reviews](plans/13-pr-onboarding.md) | 11 | Done |
 
 UT numbers are planning references. Use session numbers even when issue trackers differ.
 
@@ -59,7 +60,7 @@ Use test-driven development, small PRs and independent reviews. Prefer determini
 
 ## First comparison
 
-The README now starts with a [pinned GitHub install](../README.md#install-the-cli) and [branch review](../README.md#review-your-branch). The timings below cover the earlier local installation path. They exclude downloading Undertow from GitHub.
+The README follows [an HTTPX pull request](../README.md#what-changed-in-httpx) and separates [local review](../README.md#review-your-branch), an opt-in [PR workflow](pull-requests.md) for trusted internal branches and the [manual Python Action](behavior-replay.md#dispatch-from-github-actions). The timings below cover the earlier local installation path. They exclude downloading Undertow from GitHub.
 
 The [stock demo](../README.md#first-review) reached 6/6 comparable inputs and one confirmed finding in 8.18 seconds, including the local build and installation. Verification finished at 9.07 seconds. The [Session 11 baseline](plans/11-developer-experience.md#timed-onboarding) was 7.72 and 8.31 seconds. Both [scripted macOS measurements](../evaluation/readiness-2026-12-14.md#onboarding) exclude acquiring prerequisites and human reading and decision time.
 

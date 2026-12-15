@@ -99,6 +99,10 @@ The evidence ID is the lowercase SHA-256 hex digest of the finding without `evid
 
 ## Dispatch from GitHub Actions
 
+For automatic reviews on trusted internal PRs, use the [CLI workflow](pull-requests.md).
+It uses your project's `undertow.yml` and saves the receipt needed by `undertow export`.
+The manual Python Action below accepts explicit commits, probe and modules.
+
 Copy the example to `.github/workflows/behavior-replay.yml` on the default branch. Add the dependencies needed by the scenario. When the candidate's CI has passed, dispatch the workflow from a reviewed branch containing the probe. Enter the full base and candidate SHAs, the path to the probe on the reviewed branch, and the project modules it uses. The candidate checkout must contain both commits. Use the local CLI if the necessary commits are in different repositories. [Manual workflow](examples/behavior-replay.yml)
 
 Read `steps.replay.outputs.status` even when the job succeeds. The [checkout Action](../actions/behavior-replay/action.yml) appends the Markdown to the job summary and offers the report directory for upload when **both** files exist, including an unavailable comparison. If either is missing it reports `unavailable`, writes a fallback summary and skips upload. The manual example pins an older revision that emits v1. To use v2 in another repository, pin a reviewed published commit containing these changes.

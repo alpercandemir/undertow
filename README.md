@@ -8,13 +8,41 @@
   <a href="https://github.com/alpercandemir/undertow/actions/workflows/ci.yml"><img src="https://github.com/alpercandemir/undertow/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
 </p>
 
-**See what changed for callers, even when your tests pass.** The Undertow CLI runs the same inputs on two Git commits and confirms each difference in isolation. You decide which behavior to keep.
+**Your tests passed. What changed for callers?** Undertow runs the same inputs on two Git commits and shows where the results differ. You decide which behavior to keep and can turn it into a regression test. No model or API key is required.
+
+[Run locally](#install-the-cli) · [Add a PR check](#github-actions) · [Supported projects](#choose-a-workflow)
 
 <a id="what-changed-in-httpx"></a>
 
-In an [HTTPX refactor](docs/examples/httpx.md), 1,425 tests passed on both commits. Passing `params={}` started clearing the query string, turning `/?a=1` into `/`.
+## What changed in HTTPX?
 
-[Install](#install-the-cli) · [Review your branch](#review-your-branch) · [Workflows](#choose-a-workflow) · [Engineering teams](docs/engineering-teams.md)
+[HTTPX PR #3364](https://github.com/encode/httpx/pull/3364) refactored how requests handle query parameters. In our [retrospective run](evaluation/benchmark.md#what-the-probes-added), **1,425 tests passed on each commit** with external network tests excluded. Would a client still send `?a=1` if it passed an empty dictionary?
+
+```python
+httpx.Request("GET", "https://example.invalid/?a=1", params={})
+```
+
+Our [probe](evaluation/probes/httpx_query_params.py) builds the request and returns its URL without sending it. We varied one argument and left the expected result open.
+
+| Caller passes | Before the PR | After the PR |
+| --- | --- | --- |
+| `params=None` | `/?a=1` | `/?a=1` |
+| **`params={}`** | **`/?a=1`** | **`/`** |
+| `params={"page": "2"}` | `/?a=1&page=2` | `/?page=2` |
+
+**An empty dictionary now clears the query.** We chose to keep that change. Undertow [generated a pytest test](evaluation/results/httpx-query-params/test_undertow_regression.py) and [verified it on both commits](evaluation/results/httpx-query-params/verification.json). It passed after the refactor and failed at the expected assertion before it. [Reproduce this review](docs/examples/httpx.md#try-it-locally)
+
+## How it works
+
+1. **Choose a scenario.** Describe what to call and which inputs matter. Undertow can suggest inputs for some changed functions. You can edit them or write your own.
+2. **Compare the commits.** Undertow runs each batch twice by default in fresh copies. It reports a difference only if the results are stable and the difference repeats with that input alone.
+3. **Decide what to keep.** Request a fix, accept the change or investigate further. You can save a verified test for Python, JavaScript or TypeScript.
+
+| Where to run | When | What you get |
+| --- | --- | --- |
+| [Local CLI](#install-the-cli) | On demand from your project | Report and optional verified test |
+| [Automatic PR check](#github-actions) | On trusted branches in the same GitHub repository | The CLI report in Actions and an artifact for local export |
+| [Manual Python Action](docs/behavior-replay.md#dispatch-from-github-actions) | A maintainer chooses two commits after CI | Job summary and report files |
 
 ## Install the CLI
 
@@ -85,17 +113,17 @@ Expect `base pass · head fail`. The verified test is in `.undertow/keep/test_un
 
 ## Review your branch
 
-Start at your project root on a feature branch. Commit your changes and install the dependencies for both versions. Undertow compares your latest commit (**head**) with the commit where your branch diverged from `main` (**base**). Substitute `origin/main` if needed.
+Start at your project's root on a feature branch. Commit your changes and install the dependencies for both revisions. With `--against main`, Undertow compares the branch point shared with `main` (**base**) to your committed `HEAD` (**head**). Use `origin/main` if needed.
 
 ### Set up once
 
-Use `init` to suggest inputs for a changed Python, JavaScript or TypeScript function. JS/TS requires [Node.js setup](docs/installation.md#optional-native-tools). For commands and local HTTP services, [choose a configuration](#choose-a-workflow) and skip `init`.
+For a changed Python, JavaScript or TypeScript function, ask for a starting scenario. JS/TS needs [Node.js setup](docs/installation.md#optional-native-tools).
 
 ```sh
 undertow init --against main
 ```
 
-Review `undertow.yml` and, for Python, `undertow_probe.py`. Replace sample inputs with cases your users care about. If nothing is suggested, [write a scenario by hand](docs/installation.md#write-a-scenario-by-hand).
+Review the scenario in `undertow.yml`. For Python, inspect `undertow_probe.py` to see which function it calls and with what inputs. Replace samples with cases your users care about. If discovery finds nothing, [write a scenario by hand](docs/installation.md#write-a-scenario-by-hand). Commands and HTTP services always use hand-written configuration.
 
 ### Run after your tests pass
 
@@ -104,25 +132,37 @@ undertow doctor --against main
 undertow review --against main
 ```
 
-`doctor` checks the setup without running your project. On later branches, reuse the configuration and run just the `review` command. Add `.undertow/` to `.gitignore` to keep reports local.
+`doctor` checks the setup without running your project. Commit the reviewed configuration and probe for teammates. Ignore `.undertow/` in Git. **On later branches, run just `undertow review --against main`** after your tests pass.
 
 ## Read the result
 
-Open `summary.md` in the directory printed by `review`. Check [how many planned cases were comparable](docs/behavior-replay.md#coverage), even when the command succeeds.
+Open `summary.md` in the directory printed by `review`. Check how many **planned** cases were comparable. Python stops at the first confirmed difference by default. Use `--max-findings 2` to look for a second.
 
-- **Difference observed.** Inspect the input and both outcomes. The change may be intentional.
-- **No difference observed.** The compared inputs matched. Check for skipped cases.
-- **Comparison unavailable.** Read the case reasons and [troubleshoot the setup](docs/installation.md#troubleshooting).
-
-Python stops at the first confirmed difference by default. Add `--max-findings 2` to `review` to look for another.
+| Report | What to do |
+| --- | --- |
+| Difference observed | Check both outcomes against the intended behavior. A change can be intentional. |
+| No difference observed | The compared inputs matched. Check [coverage](docs/behavior-replay.md#coverage) for gaps. |
+| Comparison unavailable | Read the case reasons and [check your setup](docs/installation.md#troubleshooting). |
 
 <a id="which-behavior-should-the-test-keep"></a>
 
 ### Keep a regression test
 
-For a Python, JavaScript or TypeScript finding, run the `undertow export` command printed by `review`. Choose `base` to keep the original behavior, `head` to keep the change, or `skip` to keep only the report.
+Run the `undertow export` command printed by `review`. Choose `base` to preserve the original behavior, `head` to keep the change, or `skip` to keep only the report. Undertow saves a verified test only after the chosen commit passes and the other fails at the intended assertion with the recorded result. Inspect the test and run it with your suite before committing it.
 
-Undertow saves a verified test only when it passes on the chosen commit and fails at the intended assertion with the recorded result on the other. Run it with your own suite before adopting it.
+## GitHub Actions
+
+**See it in a PR.** In [Showcase PR #9](https://github.com/alpercandemir/undertow-showcase/pull/9), a one-line change passed both payment tests at `99` and `101`. The [Actions summary](https://github.com/alpercandemir/undertow-showcase/actions/runs/49479365949#summary-152318783359) shows all six cases Undertow compared. Only the fee at exactly `100` changed, from `0` to `5`.
+
+**Automatic PR review.** Use the [setup guide](docs/pull-requests.md) for repositories where you trust the code on every internal branch. The example runs the same CLI as local review.
+
+1. Put the reviewed `undertow.yml` and any probe on the target branch first.
+2. Copy [undertow-pr.yml](docs/examples/undertow-pr.yml) to `.github/workflows/undertow-pr.yml` in your project. Add the dependencies for both commits.
+3. Open or update a same-repository PR. Read the Actions summary and download the three report files for [local test export](docs/pull-requests.md#export-a-test-locally).
+
+The example skips forks and runs alongside CI. A difference keeps the check green. An unavailable review fails the check. Keep it optional while evaluating it. It posts no PR comments.
+
+**Manual Python review.** Prefer to choose individual PRs after CI passes? Use the [manual workflow](docs/behavior-replay.md#dispatch-from-github-actions) with two commit IDs and a reviewed probe. That Action produces a different artifact and requires a fresh CLI review for verified export.
 
 ## Choose a workflow
 
@@ -137,4 +177,4 @@ Undertow saves a verified test only when it passes on the chosen commit and fail
 <a id="historical-benchmark-for-complementary-behavioral-coverage"></a>
 <a id="historical-benchmark"></a>
 
-[More examples](evaluation/replay-examples/README.md) · [GitHub Actions](docs/behavior-replay.md#dispatch-from-github-actions) · [Architecture](docs/architecture.md) · [Benchmarks](evaluation/benchmark.md) · [Roadmap](docs/roadmap.md)
+[More examples](evaluation/replay-examples/README.md) · [Engineering teams](docs/engineering-teams.md) · [Architecture](docs/architecture.md) · [Benchmarks](evaluation/benchmark.md) · [Roadmap](docs/roadmap.md)

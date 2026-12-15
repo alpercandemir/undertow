@@ -14,7 +14,7 @@ flowchart LR
     decide --> test["Verify a test"]
 ```
 
-[Try a PR review](#review-a-payment-change) · [Choose a workflow](#choose-a-workflow) · [Use GitHub Actions](#run-a-manual-github-actions-review) · [Plan a pilot](#try-it-with-one-team)
+[Try a PR review](#review-a-payment-change) · [Choose a workflow](#choose-a-workflow) · [Automatic PR check](pull-requests.md) · [Manual Action](#run-a-manual-github-actions-review) · [Plan a pilot](#try-it-with-one-team)
 
 ## What passing tests can miss
 
@@ -268,6 +268,8 @@ Keep the three files from the installed CLI together. If a branch moved or the p
 | `review.json` | Let export check that the report, settings and commit pair still match. |
 
 ## Run a manual GitHub Actions review
+
+If you trust all internal branches and want to reuse the payment scenario on each PR, follow the [automatic PR setup](pull-requests.md). That workflow runs the installed CLI and keeps all three files for export. The manual steps below apply to the Python Action.
 
 Use the [Python workflow example](examples/behavior-replay.yml) for a trusted PR after normal CI passes. A platform engineer can add the workflow to the default branch and install the dependencies needed on both revisions. Keep the runner ephemeral and read-only, without secrets or persisted checkout credentials. Only use inputs and outputs suitable for the job summary and artifact.
 
