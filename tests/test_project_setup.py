@@ -1,5 +1,6 @@
 """Exercise Actions preparation from real, diverging Git histories."""
 
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -44,6 +45,8 @@ class ProjectSetup(GitReviewTest):
         result = self.setup_job({**PYTHON, "requirements.txt": "six==1.17.0"},
                                 {"other/pyproject.toml": ""}, error="Ambiguous")
         self.assertEqual(result["base"]["status"], "skipped")
+        self.assertEqual(result["head"]["layout"], "unresolved")
+        self.assertNotIn("manifest differs", (self.output / "summary.md").read_text())
         self.assertFalse((self.output / result["base"]["revision"]).exists())
 
     def test_conflicting_versions(self):
@@ -63,7 +66,7 @@ class ProjectSetup(GitReviewTest):
                                 {"api/fee.py": "raise RuntimeError()"},
                                 target={"undertow-setup.toml": 'root="api"'})
         self.assertEqual(result["head"]["layout"], "pyproject")
-        self.assertEqual(result["base"]["root"], "api")
+        self.assertEqual(result["base"]["root_sha256"], hashlib.sha256(b"api").hexdigest())
         self.assertNotIn("node", result["base"])
 
     def test_unsafe_requirement_is_not_an_installer_argument_or_diagnostic(self):
@@ -163,3 +166,15 @@ exit 1""",
         self.setup_job(JS, {"package.json": '{"dependencies":{"foo":"1"}}',
                             "package-lock.json": '{"lockfileVersion":3,"packages":{"":{"dependencies":{"foo":"1"}}}}'},
                        error="Incomplete npm lock")
+
+    def test_root_paths_stay_out_of_published_metadata(self):
+        self.setup_job({**PYTHON, "PRIVATE/fee.py": "", "PRIVATE/requirements.txt": ""},
+                       {"PRIVATE/fee.py": "# changed"})
+
+    def test_unavailable_optional_package_cannot_be_claimed_as_installed(self):
+        manifest = {"optionalDependencies": {"is-number": "7.0.0"}}
+        lock = json.loads((SRC.parent / "tests/data/locked/package-lock.json").read_bytes())
+        lock["packages"][""] = manifest
+        lock["packages"]["node_modules/is-number"].update(optional=True, os=["unsupported-platform"])
+        self.setup_job(JS, {"package.json": json.dumps(manifest), "package-lock.json": json.dumps(lock)},
+                       error="Unsupported npm")

@@ -72,7 +72,7 @@ def prepare(work, head, requirements):
     plans = {}
     for side, revision in (("base", base), ("head", head)):
         start = time.monotonic()
-        record = evidence[side] = {"revision": revision, "packages": [], "layout": "dependency-free",
+        record = evidence[side] = {"revision": revision, "packages": [], "layout": "unresolved",
                                    "status": "skipped"}
         try:
             tree = Tree(revision)
@@ -115,6 +115,8 @@ def save(work, evidence):
     ready = True
     for side in ("base", "head"):
         record = evidence[side]
+        if "root" in record:
+            record["root_sha256"] = digest(os.fsencode(record.pop("root")))
         record["seconds"] = round(record["seconds"], 3)
         ready &= record["status"] == "ready"
         lines.append(f"- {side} · `{record['revision']}` · {record['layout']} · "
@@ -127,7 +129,8 @@ def save(work, evidence):
             versions = ", ".join(f"`{item['name']} {item['version']}`" for item in packages[:6])
             lines.append(f"  - {versions}" + (" and others. See environment.json." if len(packages) > 6 else ""))
     for key, label in (("manifest_sha256", "Dependency manifest"), ("lock_sha256", "Lockfile")):
-        if evidence["base"].get(key) != evidence["head"].get(key):
+        if (all(evidence[side]["status"] != "skipped" for side in ("base", "head"))
+                and evidence["base"].get(key) != evidence["head"].get(key)):
             lines.append(f"\n{label} differs between revisions. Check the environment record.")
     if not ready:
         lines.append("\nComparison unavailable. No application cases ran.")

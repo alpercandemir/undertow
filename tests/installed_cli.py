@@ -480,7 +480,7 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         self.assertEqual(record["head"], "unavailable")
         self.assertFalse((proof / "test_undertow_regression.py").exists())
 
-    def run_pr_example(self, missing_config=False, setup_failure=False):
+    def run_pr_example(self, missing_config=False, setup_failure=False, requirements=""):
         import yaml
         workflow = yaml.load((ROOT / "docs/examples/undertow-pr.yml").read_text(), Loader=yaml.BaseLoader)
         caller = workflow["jobs"]["review"]
@@ -512,7 +512,7 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         outputs.touch()
         env = dict(self.env, PATH=str(BIN) + os.pathsep + self.env["PATH"],
                    RUNNER_TEMP=str(self.work), GITHUB_STEP_SUMMARY=str(summary),
-                   GITHUB_OUTPUT=str(outputs), HEAD_SHA=self.head)
+                   GITHUB_OUTPUT=str(outputs), HEAD_SHA=self.head, REQUIREMENTS=requirements)
         run = subprocess.run(["bash", "-eo", "pipefail", "-c", step["run"]], cwd=self.repo,
                              env=env, capture_output=True, text=True, timeout=60)
         evidence = self.work / "undertow-review"
@@ -599,6 +599,23 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         (self.work / "undertow-setup" / self.head / "packages/six.py").write_text("PY3 = True")
         self.assertIn("environment", self.cli("export", "--against", self.base, "--head", self.head,
                                               "--evidence", evidence, "--expect", "base", code=1))
+
+    def test_pr_example_legacy_target_pins_resolve_public_transitive_wheels(self):
+        self.history(before="import dateutil, six\ndef stock(n: int): return n",
+                     after="import dateutil, six\ndef stock(n: int): return n or False")
+        self.cli("init")
+        workflow = self.repo / ".github/workflows/undertow.yml"
+        workflow.parent.mkdir(parents=True)
+        caller = (ROOT / "docs/examples/undertow-pr.yml").read_text()
+        workflow.write_text(caller.replace("  review:\n", "  review:\n    with: {requirements: pins.txt}\n"))
+        (self.repo / "pins.txt").write_text("python-dateutil==2.9.0.post0")
+        run, evidence, report = self.run_pr_example(requirements="pins.txt")
+        self.assertEqual(run.returncode, 0, run.stdout)
+        environment = json.loads((evidence / "environment.json").read_bytes())
+        for side in ("base", "head"):
+            self.assertEqual({item["name"] for item in environment[side]["packages"]},
+                             {"python-dateutil", "six"})
+        self.check_pr_tests(report, "test_undertow_regression.py")
 
     def test_pr_example_uses_each_projects_version_without_engine_imports(self):
         api = self.repo / "api"

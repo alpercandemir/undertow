@@ -14,6 +14,8 @@ FIELDS = ("dependencies", "devDependencies", "peerDependencies", "optionalDepend
 
 
 def dependencies(package):
+    if package.get("optionalDependencies") or package.get("optional"):
+        raise Gap("Unsupported npm optional dependency.")
     if package.keys() & {"workspaces", "overrides", "link", "hasInstallScript",
                          "bundledDependencies", "bundleDependencies", "inBundle"}:
         raise Gap("Unsupported npm workspace, link, override or install hook.")
@@ -35,7 +37,7 @@ def validate(manifest, lock):
     for field in ("dependencies", "devDependencies"):
         if any(f"node_modules/{name}" not in packages for name in manifest.get(field, {})):
             raise Gap("Incomplete npm lock. Refresh both files together.")
-    entries = []
+    entries = {}
     for path, package in packages.items():
         if not path:
             continue
@@ -49,7 +51,7 @@ def validate(manifest, lock):
                 or package.get("resolved") != url or package.get("name", name) != name
                 or not re.fullmatch(r"sha512-[a-zA-Z0-9+/]{86}==", package.get("integrity", ""))):
             raise Gap("Expected public npm tarballs with SHA-512 integrity.")
-        entries.append({"name": name, "version": version, "integrity": package["integrity"]})
+        entries[path] = {"name": name, "version": version, "integrity": package["integrity"]}
     return entries
 
 
@@ -64,6 +66,7 @@ def detect(tree, config, record, selected):
     if files & OTHER:
         raise Gap("Unsupported npm policy or package manager.")
     if not files & PAIR:
+        record["layout"] = "dependency-free"
         return None
     if not PAIR <= files:
         raise Gap("Expected both package.json and package-lock.json.")
@@ -96,4 +99,8 @@ def install(spec, work, record):
     tool(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--no-bin-links",
           "--engine-strict", "--registry=https://registry.npmjs.org/", "--cache", work / "cache"], work)
     (work / "node_modules").mkdir(exist_ok=True)
-    record["packages"] = entries
+    for path, expected in entries.items():
+        installed = json.loads((work / path / "package.json").read_bytes())
+        if any(installed.get(key) != expected[key] for key in ("name", "version")):
+            raise Gap("Installed npm package differs from the lockfile.")
+    record["packages"] = list(entries.values())
