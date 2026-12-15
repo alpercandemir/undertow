@@ -41,7 +41,7 @@ jobs:
         timeout-minutes: 2
         with:
           repository: alpercandemir/undertow
-          ref: daac046ae37e12f44f98379b2da057359e3929cc
+          ref: 3116da23cb3e0cde1506ce9ca4c14b148f6b5b89
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -53,7 +53,7 @@ jobs:
         id: decision
         env:
           GH_TOKEN: ${{ github.token }}
-          ENGINE: daac046ae37e12f44f98379b2da057359e3929cc
+          ENGINE: 3116da23cb3e0cde1506ce9ca4c14b148f6b5b89
           FINDING: ${{ inputs.finding }}
           CHOICE: ${{ inputs.choice }}
         run: |
@@ -90,7 +90,7 @@ jobs:
         if: steps.decision.outputs.pr != ''
         id: verify
         env:
-          UNDERTOW_ENGINE: daac046ae37e12f44f98379b2da057359e3929cc
+          UNDERTOW_ENGINE: 3116da23cb3e0cde1506ce9ca4c14b148f6b5b89
         run: |
           cd "$RUNNER_TEMP"
           python3 -Im venv undertow-env
@@ -157,7 +157,7 @@ jobs:
         timeout-minutes: 2
         with:
           repository: alpercandemir/undertow
-          ref: daac046ae37e12f44f98379b2da057359e3929cc
+          ref: 3116da23cb3e0cde1506ce9ca4c14b148f6b5b89
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -172,7 +172,7 @@ jobs:
       - name: Commit only the verified test at the reviewed head
         env:
           GH_TOKEN: ${{ github.token }}
-          ENGINE: daac046ae37e12f44f98379b2da057359e3929cc
+          ENGINE: 3116da23cb3e0cde1506ce9ca4c14b148f6b5b89
           FINDING: ${{ inputs.finding }}
           CHOICE: ${{ inputs.choice }}
           PROOF_ID: ${{ needs.verify.outputs.artifact }}
