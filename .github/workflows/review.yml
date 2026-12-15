@@ -5,8 +5,8 @@ on:
     inputs:
       requirements:
         description: Reviewed pip requirements for both commits, relative to the target root
-        type: string
-        default: ''
+        type: boolean
+        default: false
 
 permissions: {}
 
