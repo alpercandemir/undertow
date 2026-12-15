@@ -34,7 +34,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: alpercandemir/undertow
-          ref: 203f3670c294f215fce90afff9a01816b63616e5
+          ref: 7637c99610a8469694fb19180fd6d06520240240
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -44,7 +44,7 @@ jobs:
       - name: Preview one current finding
         env:
           GH_TOKEN: ${{ github.token }}
-          ENGINE: 203f3670c294f215fce90afff9a01816b63616e5
+          ENGINE: 7637c99610a8469694fb19180fd6d06520240240
           FINDING: ${{ inputs.finding }}
           CHOICE: ${{ inputs.choice }}
         run: |

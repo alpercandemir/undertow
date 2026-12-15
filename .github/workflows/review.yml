@@ -41,7 +41,7 @@ jobs:
         id: install
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REVISION: 203f3670c294f215fce90afff9a01816b63616e5
+          REVISION: 7637c99610a8469694fb19180fd6d06520240240
         run: |
           python3 -Im venv "$RUNNER_TEMP/undertow-env"
           source "$RUNNER_TEMP/undertow-env/bin/activate"
@@ -170,7 +170,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: alpercandemir/undertow
-          ref: 203f3670c294f215fce90afff9a01816b63616e5
+          ref: 7637c99610a8469694fb19180fd6d06520240240
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -180,7 +180,7 @@ jobs:
         id: feedback
         env:
           GH_TOKEN: ${{ github.token }}
-          ENGINE: 203f3670c294f215fce90afff9a01816b63616e5
+          ENGINE: 7637c99610a8469694fb19180fd6d06520240240
           KIND: ${{ needs.review.outputs.kind }}
           RESULT: ${{ needs.review.result }}
           ARTIFACT_ID: ${{ needs.review.outputs.artifact }}
