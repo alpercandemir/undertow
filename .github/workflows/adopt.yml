@@ -1,0 +1,20 @@
+name: Undertow test adoption
+on:
+  workflow_call:
+    inputs:
+      finding:
+        type: string
+        required: true
+      choice:
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  disabled:
+    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - run: echo 'Test adoption is disabled in this revision. No test or commit was created.' >> "$GITHUB_STEP_SUMMARY"
