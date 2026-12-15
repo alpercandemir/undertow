@@ -37,7 +37,7 @@ jobs:
         id: install
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REVISION: 606973e7aff1935df298aefb06e8847780316992
+          REVISION: 848e2d065af488a80dbdea27dd2d64f111a0c150
         run: |
           python3 -Im venv "$RUNNER_TEMP/undertow-env"
           source "$RUNNER_TEMP/undertow-env/bin/activate"
