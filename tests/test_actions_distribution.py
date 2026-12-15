@@ -1,0 +1,115 @@
+"""Contracts at the consumer and reusable workflow boundaries."""
+from pathlib import Path
+import unittest
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+CALLER = ROOT / "docs/examples/undertow-pr.yml"
+WORKFLOWS = ROOT / ".github/workflows"
+
+
+def workflow(path):
+    return yaml.load(path.read_text(), Loader=yaml.BaseLoader)
+
+
+class Distribution(unittest.TestCase):
+    def test_one_file_calls_both_workflows_at_one_revision(self):
+        caller = workflow(CALLER)
+        self.assertEqual(set(caller["jobs"]), {"review", "adopt"})
+        revisions = set()
+        for name, job in caller["jobs"].items():
+            path, revision = job["uses"].rsplit("@", 1)
+            self.assertEqual(path, f"alpercandemir/undertow/.github/workflows/{name}.yml")
+            self.assertRegex(revision, "^[0-9a-f]{40}$")
+            revisions.add(revision)
+            self.assertNotIn("secrets", job)
+            self.assertEqual(set(workflow(WORKFLOWS / f"{name}.yml")["on"]), {"workflow_call"})
+        self.assertEqual(len(revisions), 1)
+
+    def test_only_supported_internal_pr_events_can_start_execution(self):
+        caller = workflow(CALLER)
+        self.assertEqual(set(caller["on"]), {"pull_request", "workflow_dispatch"})
+        actions = ["opened", "reopened", "synchronize"]
+        self.assertCountEqual(caller["on"]["pull_request"]["types"], actions)
+        review = workflow(WORKFLOWS / "review.yml")
+        guard = ("github.event_name == 'pull_request' && "
+                 "github.event.pull_request.head.repo.full_name == github.repository")
+        self.assertEqual(caller["jobs"]["review"]["if"], guard)
+        self.assertEqual(set(review["jobs"]), {"review"})
+        self.assertEqual(review["jobs"]["review"]["if"],
+                         guard + """ && contains(fromJSON('["opened","reopened","synchronize"]'), github.event.action)""")
+        self.assertEqual(caller["jobs"]["review"]["concurrency"], {
+            "group": "undertow-review-${{ github.event.pull_request.number }}",
+            "cancel-in-progress": "true",
+        })
+
+    def test_runtime_and_engine_come_from_pinned_sources(self):
+        steps = workflow(WORKFLOWS / "review.yml")["jobs"]["review"]["steps"]
+        for step in steps:
+            if "uses" in step:
+                self.assertRegex(step["uses"], r"^actions/[a-z-]+@[0-9a-f]{40}$")
+        tools = {s["uses"].split("@")[0]: s["with"] for s in steps if "uses" in s}
+        self.assertEqual(tools["actions/setup-python"]["python-version"], "3.12.16")
+        self.assertEqual(tools["actions/setup-node"]["node-version"], "24.24.0")
+        install = next(s for s in steps if s.get("id") == "install")
+        self.assertRegex(install["env"]["REVISION"], "^[0-9a-f]{40}$")
+        self.assertIn("git+https://github.com/alpercandemir/undertow.git@$REVISION", install["run"])
+        self.assertEqual(install["env"]["REQUIREMENTS"], "${{ inputs.requirements }}")
+
+    def test_permissions_and_manual_contract(self):
+        caller = workflow(CALLER)
+        self.assertEqual(caller["permissions"], {})
+        review = workflow(WORKFLOWS / "review.yml")
+        self.assertEqual(caller["jobs"]["review"]["permissions"], {"contents": "read"})
+        self.assertEqual(review["permissions"], {})
+        self.assertEqual(review["jobs"]["review"]["permissions"], {"contents": "read"})
+        dispatch = caller["on"]["workflow_dispatch"]["inputs"]
+        self.assertEqual(dispatch["finding"]["type"], "string")
+        self.assertEqual(dispatch["choice"]["type"], "choice")
+        self.assertEqual(dispatch["choice"]["default"], "skip")
+        self.assertEqual(dispatch["choice"]["options"], ["skip", "base", "head"])
+        job = caller["jobs"]["adopt"]
+        adopt = workflow(WORKFLOWS / "adopt.yml")
+        self.assertEqual(job["permissions"], {})
+        self.assertEqual(adopt["permissions"], {})
+        self.assertEqual(job["concurrency"], {
+            "group": "undertow-adopt-${{ github.repository }}", "cancel-in-progress": "false"})
+        self.assertEqual(set(adopt["jobs"]), {"disabled"})
+        disabled = adopt["jobs"]["disabled"]
+        self.assertEqual(job["if"], "github.event_name == 'workflow_dispatch' && "
+                         "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)")
+        self.assertEqual(disabled["if"], job["if"])
+        self.assertEqual(disabled.get("permissions", {}), {})
+        self.assertEqual(len(disabled["steps"]), 1)
+        self.assertNotIn("${{", disabled["steps"][0]["run"])
+        self.assertIn("disabled", disabled["steps"][0]["run"])
+        for key in ("finding", "choice"):
+            self.assertEqual(dispatch[key]["required"], "true")
+            self.assertEqual(job["with"][key], "${{ inputs." + key + " }}")
+            self.assertEqual(adopt["on"]["workflow_call"]["inputs"][key],
+                             {"type": "string", "required": "true"})
+
+    def test_previous_callers_can_omit_or_supply_requirements(self):
+        for name in ("undertow", "review"):
+            call = workflow(WORKFLOWS / f"{name}.yml")["on"]["workflow_call"]
+            requirements = call["inputs"]["requirements"]
+            self.assertEqual(requirements["type"], "string")
+            self.assertEqual(requirements["default"], "")
+            self.assertFalse(any(i.get("required") == "true" for i in call["inputs"].values()))
+            self.assertNotIn("secrets", call)
+
+    def test_promotion_requires_ci_compatibility_and_explicit_approval(self):
+        release = workflow(WORKFLOWS / "release.yml")
+        self.assertEqual(release["permissions"], {"contents": "read"})
+        jobs = release["jobs"]
+        self.assertEqual(jobs["ci"]["uses"], "./.github/workflows/ci.yml")
+        self.assertIn("workflow_call", workflow(WORKFLOWS / "ci.yml")["on"])
+        self.assertEqual(jobs["candidate"]["needs"], "ci")
+        publish = jobs["publish"]
+        self.assertEqual(publish["needs"], "candidate")
+        self.assertEqual(publish["environment"], "release")
+        self.assertEqual(publish["permissions"], {})
+        self.assertIn("github.event_name == 'workflow_dispatch'", publish["if"])
+        self.assertIn("inputs.approve_sha == github.sha", publish["if"])
+        self.assertIn("needs.candidate.outputs.digest", publish["if"])

@@ -1,0 +1,6 @@
+version: 1
+name: payment-fees
+python:
+  probe: ./undertow_probe.py
+  modules: [payment]
+max_findings: 6

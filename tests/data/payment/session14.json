@@ -1,0 +1,88 @@
+{
+  "schema_version": 2,
+  "kind": "behavior",
+  "status": "observed_difference",
+  "probe_sha256": "971519f621f7b98d29fc85f9f3601d55dceb31bb13035c54a78b982ee673d2aa",
+  "max_findings": 6,
+  "coverage": {
+    "planned": 6,
+    "attempted": 6,
+    "comparable": 6,
+    "counts": {
+      "unchanged": 5,
+      "confirmed_difference": 1
+    },
+    "percentage": 100.0
+  },
+  "cases": [
+    {
+      "target": "undertow_probe.py::probe",
+      "index": 0,
+      "case": "Zero amount",
+      "disposition": "unchanged",
+      "reason": "stable results match"
+    },
+    {
+      "target": "undertow_probe.py::probe",
+      "index": 1,
+      "case": "Small payment",
+      "disposition": "unchanged",
+      "reason": "stable results match"
+    },
+    {
+      "target": "undertow_probe.py::probe",
+      "index": 2,
+      "case": "Below threshold",
+      "disposition": "unchanged",
+      "reason": "stable results match"
+    },
+    {
+      "target": "undertow_probe.py::probe",
+      "index": 3,
+      "case": "At threshold",
+      "disposition": "confirmed_difference",
+      "reason": "difference reproduced with the input alone",
+      "evidence_id": "2075d89c49ae588853f76b10f32311b6eb7fb58e6fbdf53f37b197a83795e22a"
+    },
+    {
+      "target": "undertow_probe.py::probe",
+      "index": 4,
+      "case": "Above threshold",
+      "disposition": "unchanged",
+      "reason": "stable results match"
+    },
+    {
+      "target": "undertow_probe.py::probe",
+      "index": 5,
+      "case": "Large payment",
+      "disposition": "unchanged",
+      "reason": "stable results match"
+    }
+  ],
+  "base": {
+    "sha": "a34db230e16d77b4c196897b0421a8b0a2a3f0c7"
+  },
+  "head": {
+    "sha": "ef91c6d31c9cee3d843fd83b0bcfc57d8421614d"
+  },
+  "findings": [
+    {
+      "target": "undertow_probe.py::probe",
+      "type": "json",
+      "probe_sha256": "971519f621f7b98d29fc85f9f3601d55dceb31bb13035c54a78b982ee673d2aa",
+      "input": 100,
+      "base": {
+        "returned": 0
+      },
+      "head": {
+        "returned": 5
+      },
+      "case": "At threshold",
+      "evidence_id": "2075d89c49ae588853f76b10f32311b6eb7fb58e6fbdf53f37b197a83795e22a"
+    }
+  ],
+  "notes": [],
+  "probe_modules": [
+    "payment"
+  ]
+}

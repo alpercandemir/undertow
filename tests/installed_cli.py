@@ -483,14 +483,16 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
     def run_pr_example(self, missing_config=False):
         import yaml
         workflow = yaml.load((ROOT / "docs/examples/undertow-pr.yml").read_text(), Loader=yaml.BaseLoader)
-        self.assertEqual(set(workflow["on"]), {"pull_request"})
-        self.assertEqual(workflow["permissions"], {"contents": "read"})
         caller = workflow["jobs"]["review"]
-        self.assertEqual(caller, {"uses": "./.github/workflows/undertow.yml"})
-        workflow = yaml.load((ROOT / caller["uses"]).read_text(), Loader=yaml.BaseLoader)
+        self.assertEqual(caller["permissions"], {"contents": "read"})
+        path, revision = caller["uses"].split("@")
+        self.assertRegex(revision, "^[a-f0-9]{40}$")
+        self.assertEqual(path, "alpercandemir/undertow/.github/workflows/review.yml")
+        callee = ROOT / path.removeprefix("alpercandemir/undertow/")
+        workflow = yaml.load(callee.read_text(), Loader=yaml.BaseLoader)
         self.assertEqual(set(workflow["on"]), {"workflow_call"})
-        self.assertEqual(workflow["permissions"], {"contents": "read"})
         job = workflow["jobs"]["review"]
+        self.assertEqual(job["permissions"], {"contents": "read"})
         self.assertIn("github.event_name == 'pull_request'", job["if"])
         self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", job["if"])
         checkout = job["steps"][0]["with"]
@@ -557,6 +559,20 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
                 self.assertEqual((proof["base_sha"], proof["head_sha"]), (self.base, self.head))
                 self.assertEqual((proof[side], proof[other]), ("pass", "fail"))
         self.assertIn("tests=true", (self.work / "outputs").read_text())
+
+    def test_pr_example_reproduces_hosted_payment_review(self):
+        fixture = ROOT / "tests/data/payment"
+        expected = json.loads((fixture / "session14.json").read_bytes())
+        self.history("payment.py", "def calculate_fee(amount): return 0 if amount >= 100 else 5",
+                     "def calculate_fee(amount): return 5 if amount <= 100 else 0")
+        for name in ("undertow.yml", "undertow_probe.py"):
+            shutil.copyfile(fixture / name, self.repo / name)
+        run, _, report = self.run_pr_example()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        for key in ("coverage", "cases", "findings"):
+            self.assertEqual(json.dumps(report[key], sort_keys=True),
+                             json.dumps(expected[key], sort_keys=True))
+        self.check_pr_tests(report, "test_undertow_regression.py")
 
     def test_pr_example_unrelated_failure_offers_no_tests(self):
         self.history()
