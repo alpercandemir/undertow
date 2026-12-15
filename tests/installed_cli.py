@@ -480,7 +480,7 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         self.assertEqual(record["head"], "unavailable")
         self.assertFalse((proof / "test_undertow_regression.py").exists())
 
-    def run_pr_example(self, missing_config=False, setup_failure=False, requirements=""):
+    def run_pr_example(self, setup_failure=False, requirements=""):
         import yaml
         workflow = yaml.load((ROOT / "docs/examples/undertow-pr.yml").read_text(), Loader=yaml.BaseLoader)
         caller = workflow["jobs"]["review"]
@@ -523,15 +523,12 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
             self.assertFalse(evidence.exists())
             self.assertEqual(outputs.read_text(), "setup_failed=true\n")
             return
-        if missing_config:
-            self.assertNotEqual(run.returncode, 0)
-            self.assertIn("Review incomplete", summary.read_text())
-            self.assertEqual(outputs.read_text(), "")
-            return
-        self.assertIn("complete=true", outputs.read_text())
+        self.assertIn("complete=true", outputs.read_text(), run.stderr + summary.read_text())
         self.assertEqual(set(upload["with"]["path"].splitlines()),
                          {"${{ runner.temp }}/undertow-review/" + name
-                          for name in ("summary.md", "report.json", "review.json", "environment.json")})
+                          for name in ("summary.md", "report.json", "review.json", "environment.json", "plan.json",
+                                       "additional/*/report.json", "additional/*/review.json",
+                                       "additional/*/environment.json")})
         self.assertEqual(summary.read_bytes(), (evidence / "summary.md").read_bytes())
         report = json.loads((evidence / "report.json").read_bytes())
         receipt = json.loads((evidence / "review.json").read_bytes())
@@ -657,8 +654,13 @@ def calculate_fee(amount: int):
         self.check_pr_tests(report, "test_undertow_regression.py")
 
     def test_pr_example_unrelated_failure_offers_no_tests(self):
-        self.history()
-        self.cli("init")
+        # Keep this a configured-only proof. A separate automatic probe would
+        # intentionally have no setup_function and could verify independently.
+        self.history(before="def stock(n): return n", after="def stock(n): return n or False")
+        (self.repo / "undertow.yml").write_text(
+            "version: 1\nname: stock\npython: {probe: ./undertow_probe.py, modules: [stock]}")
+        (self.repo / "undertow_probe.py").write_text(
+            "from stock import stock\nCASES={'zero': 0}\ndef probe(n): return stock(n)\n")
         with (self.repo / "undertow_probe.py").open("a") as probe:
             probe.write("\ndef setup_function(): raise AssertionError('unrelated')\n")
         run, _, report = self.run_pr_example()
@@ -732,9 +734,25 @@ cases: {zero: [0], boolean: [false]}
         self.assertEqual(report["status"], "unavailable")
         self.assertIn("Comparison unavailable", (evidence / "summary.md").read_text())
 
-    def test_pr_example_missing_setup_skips_upload(self):
-        self.history()
-        self.run_pr_example(missing_config=True)
+    def test_pr_example_threshold_with_only_the_caller(self):
+        caller = self.repo / ".github/workflows/undertow.yml"
+        caller.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / "docs/examples/undertow-pr.yml", caller)
+        fee = "def fee(amount: int) -> int: return 0 if amount >= 100 else 5"
+        self.history("payment.py", fee, fee.replace(">=", ">"))
+        run, evidence, report = self.run_pr_example()
+        self.assertEqual(run.returncode, 0)
+        self.assertFalse((self.repo / "undertow.yml").exists())
+        self.assertEqual(report["coverage"]["counts"], {"unchanged": 2, "confirmed_difference": 1})
+        finding, = report["findings"]
+        self.assertEqual((finding["input"], finding["base"], finding["head"]),
+                         (100, {"returned": 0}, {"returned": 5}))
+        plan = json.loads((evidence / "plan.json").read_bytes())
+        group, = plan["plan"]["groups"]
+        self.assertEqual(group["target"], "payment.py::fee")
+        self.assertEqual([case["input"] for case in group["cases"]], [99, 100, 101])
+        self.assertEqual(group["repeats"], 2)
+        self.check_pr_tests(report, "test_undertow_regression.py")
 
     def test_threshold(self):
         self.history(before="def ships(n: int): return n >= 50", after="def ships(n: int): return n > 50")

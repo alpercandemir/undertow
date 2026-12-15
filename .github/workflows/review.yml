@@ -36,7 +36,8 @@ jobs:
       - name: Install Undertow in its own environment
         id: install
         env:
-          REVISION: 90bd93d265d61bb5959c32e2f100e054b17ab5bb
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REVISION: 606973e7aff1935df298aefb06e8847780316992
         run: |
           python3 -Im venv "$RUNNER_TEMP/undertow-env"
           source "$RUNNER_TEMP/undertow-env/bin/activate"
@@ -47,15 +48,16 @@ jobs:
           echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
 
           python -I - >> "$GITHUB_OUTPUT" <<'PYTHON'
-          from pathlib import Path
-          from undertow.command.config import load
+          import os
+          from undertow import planning, project
+          from undertow.preparation import Gap
 
+          target, left, right = project.context(os.environ["HEAD_SHA"])
           try:
-              config = load(Path("undertow.yml"), adapter=None)
-          except (OSError, ValueError, RecursionError):
-              # The review step reports setup errors in the job summary.
+              config = project.reviewed(target) or {}
+          except (Gap, OSError, ValueError, SyntaxError, RecursionError):
               config = {}
-          if "javascript" in config:
+          if "javascript" in config or any(p.suffix != ".py" for p in planning.changes(left, right)):
               print("native=true")
           PYTHON
 
@@ -81,32 +83,7 @@ jobs:
         env:
           REQUIREMENTS: ${{ inputs.requirements }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          export UNDERTOW_SETUP="$RUNNER_TEMP/undertow-setup"
-          if ! python -Im undertow.project; then
-            if [[ -s "$UNDERTOW_SETUP/summary.md" ]]; then
-              cat "$UNDERTOW_SETUP/summary.md" >> "$GITHUB_STEP_SUMMARY"
-              echo "setup_failed=true" >> "$GITHUB_OUTPUT"
-            else
-              echo '### Review incomplete. Check the target scenario, setup and history.' >> "$GITHUB_STEP_SUMMARY"
-            fi
-            exit 1
-          fi
-          directory="$RUNNER_TEMP/undertow-review"
-          result=0
-          undertow review --against HEAD --head "$HEAD_SHA" --output "$directory" || result=$?
-          for file in summary.md report.json review.json; do
-            if [[ ! -s "$directory/$file" ]]; then
-              echo '### Review incomplete. Check the setup and step log.' >> "$GITHUB_STEP_SUMMARY"
-              exit 1
-            fi
-          done
-          cp "$UNDERTOW_SETUP/environment.json" "$directory/"
-          printf '\n' >> "$directory/summary.md"
-          cat "$UNDERTOW_SETUP/summary.md" >> "$directory/summary.md"
-          cat "$directory/summary.md" >> "$GITHUB_STEP_SUMMARY"
-          echo "complete=true" >> "$GITHUB_OUTPUT"
-          exit "$result"
+        run: python -Im undertow.actions review
 
       - name: Save the comparison and receipt
         if: ${{ !cancelled() && steps.review.outputs.complete == 'true' }}
@@ -114,6 +91,10 @@ jobs:
         with:
           name: undertow-review-${{ github.run_attempt }}
           path: |
+            ${{ runner.temp }}/undertow-review/plan.json
+            ${{ runner.temp }}/undertow-review/additional/*/report.json
+            ${{ runner.temp }}/undertow-review/additional/*/review.json
+            ${{ runner.temp }}/undertow-review/additional/*/environment.json
             ${{ runner.temp }}/undertow-review/summary.md
             ${{ runner.temp }}/undertow-review/report.json
             ${{ runner.temp }}/undertow-review/review.json
@@ -136,48 +117,7 @@ jobs:
         id: verify
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          export UNDERTOW_SETUP="$RUNNER_TEMP/undertow-setup"
-          python -I - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          import subprocess
-
-          root = Path(os.environ["RUNNER_TEMP"])
-          review = root / "undertow-review"
-          report = json.loads((review / "report.json").read_bytes())
-          if report["kind"] not in ("behavior", "javascript") or not report["findings"]:
-              raise SystemExit(0)
-
-          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              print("### Choose a regression test", file=summary)
-              print("Keep at most one option per finding. Base preserves the original behavior. Head keeps the change.", file=summary)
-              print("\n| Finding | Base | Head |\n| --- | --- | --- |", file=summary)
-              saved = False
-              for number, finding in enumerate(report["findings"], 1):
-                  options = []
-                  for side in ("base", "head"):
-                      folder = f"{number}/{side}"
-                      output = root / "undertow-exports" / folder
-                      result = subprocess.run([
-                          "undertow", "export", "--against", "HEAD", "--head", os.environ["HEAD_SHA"],
-                          "--evidence", review, "--finding", finding["evidence_id"], "--expect", side,
-                          "--output", output,
-                      ])
-                      if result.returncode == 0:
-                          destination = root / "undertow-tests" / folder
-                          destination.parent.mkdir(parents=True, exist_ok=True)
-                          output.rename(destination)
-                          saved = True
-                          options.append(f"Verified · `{folder}`")
-                      else:
-                          options.append("Unavailable · check the verification log")
-                  print(f"| {number} · `{finding['evidence_id'][:12]}` | {options[0]} | {options[1]} |", file=summary)
-              if saved:
-                  with open(os.environ["GITHUB_OUTPUT"], "a") as outputs:
-                      print("tests=true", file=outputs)
-          PY
+        run: python -Im undertow.actions verify
 
       - name: Save verified tests and their proofs
         id: tests
