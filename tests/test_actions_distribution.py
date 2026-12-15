@@ -85,17 +85,37 @@ class Distribution(unittest.TestCase):
         job = caller["jobs"]["adopt"]
         adopt = workflow(WORKFLOWS / "adopt.yml")
         reads = {"actions": "read", "contents": "read", "pull-requests": "read"}
-        self.assertEqual(job["permissions"], reads)
+        self.assertIn("commit one test", dispatch["choice"]["description"])
+        self.assertEqual(job["permissions"], dict(reads, contents="write"))
         self.assertEqual(adopt["permissions"], {})
-        self.assertEqual(job["concurrency"], {
-            "group": "undertow-adopt-${{ github.repository }}", "cancel-in-progress": "false"})
-        self.assertEqual(set(adopt["jobs"]), {"preview", "refuse"})
-        preview = adopt["jobs"]["preview"]
+        self.assertNotIn("concurrency", job)
+        self.assertEqual(set(adopt["jobs"]), {"verify", "write", "refuse"})
+        writer = adopt["jobs"]["write"]
+        self.assertEqual(writer["permissions"], dict(reads, contents="write"))
+        self.assertEqual(writer["needs"], "verify")
+        self.assertEqual(writer["concurrency"], {
+            "group": "undertow-write-${{ github.repository }}-${{ needs.verify.outputs.pr }}",
+            "cancel-in-progress": "false"})
+        self.assertIn("needs.verify.outputs.artifact", writer["if"])
+        load, commit = writer["steps"]
+        self.assertEqual(load["with"]["repository"], "alpercandemir/undertow")
+        self.assertEqual(load["with"]["ref"], checkout["ref"])
+        self.assertEqual(load["with"]["persist-credentials"], "false")
+        self.assertIn("undertow.writer", commit["run"])
+        self.assertNotIn("${{", commit["run"])
+        self.assertEqual(commit["env"]["ENGINE"], checkout["ref"])
+        preview = adopt["jobs"]["verify"]
         self.assertEqual(job["if"], "github.event_name == 'workflow_dispatch'")
         self.assertIn("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)", preview["if"])
         self.assertEqual(preview["permissions"], reads)
         self.assertEqual(adopt["jobs"]["refuse"].get("permissions", {}), {})
-        load, decide = preview["steps"]
+        load, decide, *steps = preview["steps"]
+        for step in steps:
+            self.assertIn("steps.decision.outputs.pr", step["if"])
+            self.assertNotIn("GH_TOKEN", step.get("env", {}))
+        self.assertEqual(steps[0]["with"]["persist-credentials"], "false")
+        self.assertEqual(steps[0]["with"]["fetch-depth"], "0")
+        self.assertIn("undertow.adoption", next(s["run"] for s in steps if s.get("id") == "verify"))
         self.assertEqual(load["with"]["repository"], "alpercandemir/undertow")
         self.assertEqual(load["with"]["persist-credentials"], "false")
         self.assertEqual(load["with"]["ref"], checkout["ref"])

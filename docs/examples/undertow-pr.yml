@@ -9,7 +9,7 @@ on:
         type: string
         required: true
       choice:
-        description: Preview only (base keeps the original, head accepts the change)
+        description: Choosing base (original) or head (changed) can commit one test to the PR branch. Skip leaves it unchanged.
         type: choice
         options: [skip, base, head]
         default: skip
@@ -27,18 +27,15 @@ jobs:
     concurrency:
       group: undertow-review-${{ github.event.pull_request.number }}
       cancel-in-progress: true
-    uses: alpercandemir/undertow/.github/workflows/review.yml@b4acc2ffd7897ed91b59d51ae9af6bf3b20c8c2e
+    uses: alpercandemir/undertow/.github/workflows/review.yml@17d7811dab5700572c585a149ead189273af16da
 
   adopt:
     if: github.event_name == 'workflow_dispatch'
     permissions:
-      contents: read
+      contents: write
       actions: read
       pull-requests: read
-    concurrency:
-      group: undertow-adopt-${{ github.repository }}
-      cancel-in-progress: false
-    uses: alpercandemir/undertow/.github/workflows/adopt.yml@b4acc2ffd7897ed91b59d51ae9af6bf3b20c8c2e
+    uses: alpercandemir/undertow/.github/workflows/adopt.yml@17d7811dab5700572c585a149ead189273af16da
     with:
       finding: ${{ inputs.finding }}
       choice: ${{ inputs.choice }}

@@ -1,6 +1,8 @@
 """Copy from an actual publisher body and dispatch against a GitHub API fixture."""
 
+import base64
 import copy
+import hashlib
 import io
 import json
 import re
@@ -12,10 +14,12 @@ from undertow import publisher
 from undertow.feedback import digest
 
 
-class Decision(GitReviewTest):
+class DecisionFixture(GitReviewTest):
     history = test_automatic.Automatic.history
     job = test_automatic.Automatic.job
     repo = "example/store"
+    review_id = 101
+    dispatch_id = 202
     engine = "e" * 40
     revision = "f" * 40
 
@@ -47,17 +51,17 @@ class Decision(GitReviewTest):
         self.assertTrue(path.startswith(root))
         route = path[len(root):]
         return {
-            "/actions/runs/202": self.manual,
-            "/actions/runs/101/attempts/1": self.attempt,
-            "/actions/runs/101/attempts/1/jobs?per_page=100": self.jobs,
+            f"/actions/runs/{self.dispatch_id}": self.manual,
+            f"/actions/runs/{self.review_id}/attempts/1": self.attempt,
+            f"/actions/runs/{self.review_id}/attempts/1/jobs?per_page=100": self.jobs,
             f"/contents/{publisher.CALLER}?ref={self.run['head_sha']}": self.caller,
-            f"/contents/{publisher.CALLER}?ref={self.target}": dict(type="file", sha="d"*40),
+            f"/contents/{publisher.CALLER}?ref={self.target}": self.default_caller,
             "": self.project,
             "/git/ref/heads/main": {"ref": "refs/heads/main", "object": {"sha": self.target}},
             "/collaborators/reviewer/permission": self.grant,
             "/issues/3/comments?per_page=50&page=1": self.comments,
             "/pulls/3": self.pr,
-            "/actions/runs/101": self.run,
+            f"/actions/runs/{self.review_id}": self.run,
             f"/actions/workflows/11/runs?event=pull_request&head_sha={self.run['head_sha']}&per_page=100":
                 {"total_count": 1 + len(self.newer), "workflow_runs": [self.run, *self.newer]},
             f"/compare/{self.target}...{self.head}?per_page=1": {"merge_base_commit": {"sha": self.base}},
@@ -69,9 +73,9 @@ class Decision(GitReviewTest):
         self.pr = {"number": 3, "state": "open",
                    "base": {"repo": self.project, "ref": "main", "sha": self.target},
                    "head": {"repo": self.project, "ref": "fee", "sha": self.head}}
-        self.run.update(head_sha=self.head, pull_requests=[self.pr])
+        self.run.update(id=self.review_id, head_sha=self.head, pull_requests=[self.pr])
         event = dict(repository=self.project, number=3, action="opened", pull_request=self.pr)
-        ctx = publisher.Context(self.repo, 101, 1, event, self.api)
+        ctx = publisher.Context(self.repo, self.review_id, 1, event, self.api)
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w") as archive:
             for path in self.review.rglob("*"):
@@ -80,13 +84,17 @@ class Decision(GitReviewTest):
         self.data = buffer.getvalue()
         self.info = dict(id=51, name="undertow-review-1", expired=False, size_in_bytes=len(self.data),
                          digest="sha256:" + digest(self.data),
-                         workflow_run=dict(id=101, repository_id=8, head_repository_id=8, head_sha=self.head))
+                         workflow_run=dict(id=self.review_id, repository_id=8, head_repository_id=8, head_sha=self.head))
         self.newer = []
-        self.caller = dict(type="file", sha="d"*40)
-        self.manual = dict(self.run, id=202, event="workflow_dispatch", head_sha=self.target,
+        caller = (test_automatic.ROOT / "docs/examples/undertow-pr.yml").read_text()
+        data = re.sub(r"(?m)@\w{40}$", "@" + self.revision, caller).encode()
+        blob = hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
+        self.default_caller = dict(type="file", sha=blob, encoding="base64", content=base64.b64encode(data).decode())
+        self.caller = self.default_caller.copy()
+        self.manual = dict(self.run, id=self.dispatch_id, event="workflow_dispatch", head_sha=self.target,
                            head_branch="main", actor=self.actor, triggering_actor=self.actor, pull_requests=[])
         self.jobs = {"total_count": 1, "jobs": [
-            dict(name="review / review", run_attempt=1, run_id=101, head_sha=self.head,
+            dict(name="review / review", run_attempt=1, run_id=self.review_id, head_sha=self.head,
                  conclusion="success", steps=[dict(name="Save the comparison and receipt", conclusion="success"),
                  dict(name="undertow-review-1-51-" + digest(self.data), conclusion="success")])]}
         self.attempt = {}
@@ -110,6 +118,36 @@ class Decision(GitReviewTest):
         self.assertNotEqual(*references)
         return references[1]
 
+    def inputs(self, reference, choice, **changes):
+        env = dict(GITHUB_REPOSITORY=self.repo, GITHUB_REPOSITORY_ID="8", GITHUB_RUN_ID=str(self.dispatch_id),
+                   GITHUB_RUN_ATTEMPT="1", GITHUB_ACTOR="reviewer", GITHUB_ACTOR_ID="42",
+                   GITHUB_TRIGGERING_ACTOR="reviewer", GITHUB_EVENT_NAME="workflow_dispatch",
+                   GITHUB_REF="refs/heads/main", GITHUB_SHA=self.target, ENGINE=self.engine,
+                   FINDING=reference, CHOICE=choice)
+        env.update(changes)
+
+        def fetch(url):
+            prefix = f"https://raw.githubusercontent.com/alpercandemir/undertow/{self.revision}/"
+            self.assertTrue(url.startswith(prefix))
+            template = (test_automatic.ROOT / url.removeprefix(prefix)).read_text()
+            return re.sub(r"[a-f0-9]{40}", lambda m: self.engine if "ENGINE: " + m[0] in template else m[0],
+                          template).encode()
+
+        return env, fetch
+
+    def dispatch(self, reference, choice, expected=0, **changes):
+        from undertow.decision import decide
+        env, fetch = self.inputs(reference, choice, **changes)
+        code, summary, selected = decide(env, self.api, fetch)
+        if code or choice == "skip":
+            self.assertIsNone(selected)
+        self.assertEqual(code, expected, summary)
+        self.assertEqual(self.mutations, ["POST"])  # Only the advisory publisher.
+        self.assertEqual(len(self.comments), 1)
+        return summary
+
+
+class Decision(DecisionFixture):
     def test_second_reference_cannot_follow_recurring_python_id_to_new_head(self):
         reference = self.two_findings()
         before = json.loads((self.review / "report.json").read_bytes())["findings"][1]
@@ -125,36 +163,34 @@ class Decision(GitReviewTest):
         self.assertIn("PR head", rejection)
         self.assertIn("/actions/workflows/undertow.yml", rejection)
 
-    def dispatch(self, reference, choice, expected=0, **changes):
-        from undertow.decision import preview
-        env = dict(GITHUB_REPOSITORY=self.repo, GITHUB_REPOSITORY_ID="8", GITHUB_RUN_ID="202",
-                   GITHUB_RUN_ATTEMPT="1", GITHUB_ACTOR="reviewer", GITHUB_ACTOR_ID="42",
-                   GITHUB_TRIGGERING_ACTOR="reviewer", GITHUB_EVENT_NAME="workflow_dispatch",
-                   GITHUB_REF="refs/heads/main", GITHUB_SHA=self.target, ENGINE=self.engine,
-                   FINDING=reference, CHOICE=choice)
-        env.update(changes)
-
-        def fetch(url):
-            prefix = f"https://raw.githubusercontent.com/alpercandemir/undertow/{self.revision}/"
-            self.assertTrue(url.startswith(prefix))
-            template = (test_automatic.ROOT / url.removeprefix(prefix)).read_text()
-            return re.sub(r"[a-f0-9]{40}", lambda m: self.engine if "ENGINE: " + m[0] in template else m[0],
-                          template).encode()
-
-        code, summary = preview(env, self.api, fetch)
-        self.assertEqual(code, expected, summary)
-        self.assertEqual(self.mutations, ["POST"])  # Only the advisory publisher.
-        self.assertEqual(len(self.comments), 1)
-        return summary
+    def test_fresh_choice_binds_the_read_only_request(self):
+        from undertow.decision import decide
+        reference = self.two_findings()
+        self.assertIn("commit one test", self.comments[0]["body"])
+        for choice in ("base", "head", "skip", ""):
+            env, fetch = self.inputs(reference, choice)
+            code, body, selection = decide(env, self.api, fetch)
+            self.assertEqual(code, int(not choice), body)
+            if choice in ("base", "head"):
+                self.assertEqual(selection.binding["reference"], reference)
+                self.assertEqual(selection.binding["choice"], choice)
+                self.assertEqual(selection.binding["head"], self.head)
+                self.assertEqual(selection.binding["dispatch"], 202)
+                self.assertEqual(selection.archive, self.data)
+            else:
+                self.assertIsNone(selection)
+        self.pr["head"]["ref"] = "main"
+        self.run["head_branch"] = self.attempt["head_branch"] = "main"
+        self.dispatch(reference, "base", 1)
 
     def test_current_second_finding_both_choices_are_read_only(self):
         import html
         reference = self.two_findings()
         for side, result in (("base", "number 0"), ("head", "boolean false")):
             body = html.unescape(self.dispatch(reference, side))
-            for value in ("Decision preview", "reviewer", "fee", "auto_2", self.base, self.head, self.target,
+            for value in ("Selected expectation", "reviewer", "fee", "auto_2", self.base, self.head, self.target,
                           f"**{side}**", result, reference.split(".")[-1], "/runs/101/attempts/1",
-                          "No test", "no approval"):
+                          "guarded commit", "this dispatch"):
                 self.assertIn(value, body)
             self.assertRegex(body, r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
             self.assertLess(len(body.encode()), 8192)
@@ -167,6 +203,24 @@ class Decision(GitReviewTest):
             self.assertIn("choice", self.dispatch(reference, side, 1))
         for key in ("", reference[:-1], reference + "\n", "PRIVATE" * 5000, reference + reference):
             self.assertNotIn("PRIVATE", self.dispatch(key, "base", 1))
+
+    def test_changed_live_target_even_if_pull_metadata_lags(self):
+        reference = self.two_findings()
+        self.pr["base"]["ref"] = "release"
+        original = self.api
+
+        def moved(method, path, payload=None):
+            if path.endswith("/git/ref/heads/release"):
+                return {"ref": "refs/heads/release", "object": {"sha": self.head}}
+            return original(method, path, payload)
+        self.api = moved
+        self.dispatch(reference, "base", 1)
+
+    def test_same_untrusted_caller_on_both_tips_cannot_change_the_form(self):
+        key = self.two_findings()
+        for caller in (self.caller, self.default_caller):
+            caller.update(sha="d"*40, content="ZmFrZQ==")
+        self.dispatch(key, "head", 1)
 
     def test_fresh_default_branch_writer_only(self):
         reference = self.two_findings()

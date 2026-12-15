@@ -49,7 +49,7 @@ def hash_value(value):
     return value
 
 
-def read_archive(data):
+def read_archive(data, *, proposal=False):
     require(len(data) <= LIMIT)
     files = {}
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -60,6 +60,9 @@ def read_archive(data):
                     and stat.S_IFMT(item.external_attr >> 16) in (0, stat.S_IFREG)
                     and item.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED))
             files[name] = archive.read(item)
+    if proposal:
+        require(set(files) == {"test.txt", "proof.json"})
+        return files
     require(files.pop("summary.md"))  # Never interpret the supplied Markdown.
     return files
 

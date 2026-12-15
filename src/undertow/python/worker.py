@@ -31,7 +31,7 @@ def run(args, operation, params):
         cases = execute(params["scenario"], params["cases"], args.probe, args.request.parent)
         return {"revision": params["revision"], "scenario_id": params["scenario"]["id"], "cases": cases}
     if operation == "generate":
-        return generate(args.probe, params["expectation"])
+        return generate(args.probe, params["expectation"], adopt=args.adopt)
     if operation == "verify":
         definition = params["expectation"]["finding"]["scenario"]["definition"]
         if not args.module or definition.get("modules") != args.module:
@@ -42,6 +42,8 @@ def run(args, operation, params):
 
 def main(handler=run):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--adopt", action="store_true")
+    parser.add_argument("--placement", type=Path)
     parser.add_argument("--logs", type=Path)
     parser.add_argument("--probe", type=Path)
     parser.add_argument("--module", action="append", default=[])

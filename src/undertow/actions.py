@@ -1,4 +1,4 @@
-"""Read-only PR comparison and existing eager verification, run from the target checkout."""
+"""Read-only PR comparison, run from the target checkout."""
 
 from collections import Counter
 import json
@@ -9,7 +9,6 @@ import subprocess
 import sys
 import tempfile
 import time
-from types import SimpleNamespace
 
 from . import evidence, planning, project, workflow
 from .preparation import Gap, digest
@@ -137,51 +136,6 @@ def review(inputs, config, work):
     return int(status == "unavailable")
 
 
-def verify(inputs, config, work):
-    result = json.loads((OUTPUT / "plan.json").read_bytes())
-    plan, jobs = planning.make(inputs, work, config)
-    if (result["version"] != 1 or identity(plan) != result["plan_sha256"]
-            or identity(result["plan"]) != identity(plan) or len(jobs) != len(result["receipt_sha256"])):
-        raise Gap("Changed plan")
-    saved = False
-    number = 0
-    for index, ((settings, folder), runtime) in enumerate(zip(jobs, environments(plan), strict=True)):
-        os.environ["UNDERTOW_SETUP"] = str(runtime)
-        directory = location(index)
-        if digest((directory / "review.json").read_bytes()) != result["receipt_sha256"][index]:
-            raise Gap("Changed receipt")
-        _, _, report = evidence.read(directory)
-        if report["kind"] not in ("behavior", "javascript"):
-            continue
-        for finding in report["findings"]:
-            number += 1
-            if number == 1:
-                append("GITHUB_STEP_SUMMARY", "### Choose a regression test\nKeep at most one option per finding."
-                       "\n\n| Finding | Base | Head |\n| --- | --- | --- |")
-            options = []
-            for side in ("base", "head"):
-                relative = f"{number}/{side}"
-                output = ROOT / "undertow-exports" / relative
-                args = SimpleNamespace(repo=Path.cwd(), against="HEAD", head=plan["head"], evidence=directory,
-                                       finding=finding["evidence_id"], expect=side, output=output, draft_only=False)
-                try:
-                    verified = workflow.export(args, prepared=settings, probe_root=folder) == 0
-                except (ValueError, OSError, subprocess.SubprocessError):
-                    verified = False
-                if verified:
-                    destination = ROOT / "undertow-tests" / relative
-                    destination.parent.mkdir(parents=True, exist_ok=True)
-                    output.rename(destination)
-                    saved = True
-                    options.append(f"Verified · `{relative}`")
-                else:
-                    options.append("Unavailable")
-            append("GITHUB_STEP_SUMMARY", f"| {number} · `{finding['evidence_id'][:12]}` | {options[0]} | {options[1]} |")
-    if saved:
-        append("GITHUB_OUTPUT", "tests=true")
-    return 0
-
-
 def main():
     os.environ["UNDERTOW_SETUP"] = str(SETUP)
     try:
@@ -193,8 +147,8 @@ def main():
             append("GITHUB_STEP_SUMMARY", "### Invalid configuration. Check the committed target scenario and probe.")
             return 1
         with tempfile.TemporaryDirectory() as work:
-            if sys.argv[1:] == ["verify"]:
-                return verify(inputs, config, Path(work))
+            if sys.argv[1:] != ["review"]:
+                return 1
             return review(inputs, config, Path(work))
     except (Gap, OSError, ValueError, subprocess.SubprocessError, RecursionError, KeyError, TypeError):
         append("GITHUB_STEP_SUMMARY", "### Review unavailable. Check history, tool installation and evidence.")

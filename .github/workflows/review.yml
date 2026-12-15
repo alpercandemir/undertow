@@ -123,32 +123,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Verify test options for each finding
-        id: verify
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: python -Im undertow.actions verify
-
-      - name: Save verified tests and their proofs
-        id: tests
-        if: steps.verify.outputs.tests == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: undertow-tests-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/undertow-tests/*/*/test_undertow_regression.py
-            ${{ runner.temp }}/undertow-tests/*/*/regression.test.mjs
-            ${{ runner.temp }}/undertow-tests/*/*/verification.json
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Link verified options from the summary
-        if: steps.tests.outputs.artifact-url != ''
-        env:
-          TEST_URL: ${{ steps.tests.outputs.artifact-url }}
-        run: |
-          printf '[Download verified tests and proofs](%s). Inspect the selected file before adding it.\n' "$TEST_URL" >> "$GITHUB_STEP_SUMMARY"
-
   publish:
     needs: review
     continue-on-error: true

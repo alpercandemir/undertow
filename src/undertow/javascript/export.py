@@ -6,7 +6,6 @@ from pathlib import Path
 
 from undertow.command.process import Unavailable, run
 from undertow.domain import same_observation
-from undertow.protocol import read_response
 from undertow.reports import invocation_id
 
 TEST = "regression.test.mjs"
@@ -24,7 +23,7 @@ def runtime_target(target):
     return target
 
 
-def generate(expectation):
+def generate(expectation, *, adopt=False):
     finding, side = expectation["finding"], expectation["side"]
     if finding["evidence_id"] != invocation_id(finding):
         raise ValueError("The finding does not match its evidence ID")
@@ -36,7 +35,10 @@ def generate(expectation):
                 raise ValueError("Expected a native return, throw or rejection observation")
     target = finding["scenario"]["definition"]["javascript"]
     identity = f"{finding['scenario']['id']}.{finding['case']['id']} {side} {finding['evidence_id']}"
-    module = json.dumps(runtime_target(target), sort_keys=True)
+    runtime = runtime_target(target)
+    if adopt and target["module"].endswith(".ts"):
+        runtime = dict(runtime, module="./dist/" + runtime["module"].removeprefix("./"))
+    module = json.dumps(runtime, sort_keys=True)
     arguments = literal(finding["case"]["input"])
     source = f'''import test from "node:test";
 import assert from "node:assert/strict";
@@ -56,10 +58,14 @@ test("{identity}", async () => {{
     return {"evidence_id": finding["evidence_id"], "draft": {"assertion_id": identity, "source": source}}
 
 
-def run_test(project, env, deadline, revision, expectation, draft):
+def run_test(project, env, deadline, revision, expectation, draft, placement=None):
+    from undertow.protocol import read_response
+    from undertow.git import path_in_snapshot
     finding = expectation["finding"]
     data = draft["source"].encode("utf-8")
-    test = project / TEST
+    if placement and (placement.is_absolute() or ".." in placement.parts):
+        raise Unavailable("Invalid placement")
+    test = path_in_snapshot(project, placement or Path(TEST))
     try:
         with test.open("xb") as stream:
             stream.write(data)
@@ -67,7 +73,11 @@ def run_test(project, env, deadline, revision, expectation, draft):
         raise Unavailable(f"{TEST} already exists in the project") from None
     result = project.parent / "events.json"
     command = ["node", "--test", f"--test-reporter={(HERE / 'reporter.mjs').as_uri()}",
-               f"--test-reporter-destination={result}", TEST]
+               f"--test-reporter-destination={result}"]
+    if placement:
+        env["UNDERTOW_TEST_FILE"] = str(test.resolve())
+    else:
+        command.append(TEST)
     timeout = finding["scenario"]["definition"].get("timeout_ms", 2000)
     child = run(command, project, env, timeout, deadline)
     if test.is_symlink() or not test.is_file() or test.stat().st_size != len(data) or test.read_bytes() != data:

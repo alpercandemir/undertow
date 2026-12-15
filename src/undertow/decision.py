@@ -1,12 +1,16 @@
-"""Manual finding preview. Only GitHub reads and a bounded run summary."""
+"""Resolve one fresh manual choice using only GitHub reads."""
 
+import base64
+import hashlib
+from dataclasses import dataclass
+from pathlib import Path
 from datetime import datetime, timezone
 import os
 import re
 from urllib.parse import quote
 
 from .feedback import cell, outcome, row
-from .publication import read_archive, read_plan, require
+from .publication import encode, read_archive, read_plan, require
 from .publisher import (CALLER, Review, artifact, github, identifier, read, repository_name, sha,
                         verify_workflow, workflow_revision)
 
@@ -32,12 +36,12 @@ def summary(ctx, actor, branch, choice, index, match, upload):
     result = cell(outcome(report["kind"], selected))
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     link = f"{ctx.link}/attempts/{ctx.attempt}"
-    return (f"### Decision preview · PR #{ctx.number}\n\n"
+    return (f"### Selected expectation · PR #{ctx.number}\n\n"
             f"{cell(actor)} · {now} · PR branch {cell(branch)} · **{choice}** {result}\n\n"
             "| Scenario · case | Input | Base | PR head |\n| --- | --- | --- | --- |\n"
             + row(i + 1, report, finding, group) + "\n\n"
-            "Keeping base may require a fix on the PR. No test generated or verified, "
-            "no branch change and no approval for a future write.\n\n"
+            "Keeping base may require a fix on the PR. Verification and a guarded commit of one test "
+            "to this PR branch follow only for this dispatch.\n\n"
             f"[Review {ctx.run} · attempt {ctx.attempt}]({link}) · "
             f"[Evidence {upload}]({ctx.link}/artifacts/{upload})\n\n"
             f"- Target `{ctx.target}`\n- Base `{plan['base']}`\n- Head `{ctx.head}`\n"
@@ -65,6 +69,20 @@ def default_branch(env, api, root):
     return branch
 
 
+def caller_settings(caller, revision):
+    """Check the installed form, job grants and exact pin substitutions."""
+    require(caller["encoding"] == "base64")
+    data = base64.b64decode(caller["content"].replace("\n", ""), validate=True)
+    require(hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest() == caller["sha"])
+    template = Path("docs/examples/undertow-pr.yml").read_bytes()
+    expected = re.sub(rb"(?m)@[0-9a-f]{40}$", b"@" + revision.encode(), template)
+    legacy = re.search(rb"(?m)^    with: [{]requirements: ([a-zA-Z0-9_./-]+)[}]\n", data)
+    if legacy:
+        expected = expected.replace(b"  review:\n", b"  review:\n" + legacy[0])
+    require(data == expected)
+    return legacy[1].decode() if legacy else ""
+
+
 def check_origin(ctx, env, branch, default, attempt, fetch):
     dispatch_id = identifier(int(env["GITHUB_RUN_ID"]))
     dispatch = ctx.get(f"/actions/runs/{dispatch_id}")
@@ -80,7 +98,7 @@ def check_origin(ctx, env, branch, default, attempt, fetch):
     revision = workflow_revision(dispatch)
     for name in ("review", "adopt"):
         verify_workflow(revision, env["ENGINE"], name=name, fetch=fetch)
-    # Trust the consumer's default-branch caller. A PR cannot substitute another job.
+    # Both the consumer form and its PR copy must be the pinned caller.
     callers = [ctx.get(f"/contents/{CALLER}?ref={commit}") for commit in (dispatch["head_sha"], ctx.head)]
     require(all(c["type"] == "file" for c in callers) and sha(callers[0]["sha"]) == callers[1]["sha"])
     require(ctx.check_origin(attempt, ctx.run, ctx.attempt) == revision
@@ -88,6 +106,7 @@ def check_origin(ctx, env, branch, default, attempt, fetch):
             and attempt["head_sha"] == ctx.head and attempt["head_branch"] == branch
             and len(attempt["pull_requests"]) == 1
             and identifier(attempt["workflow_id"]) == identifier(dispatch["workflow_id"]))
+    return caller_settings(callers[0], revision)
 
 
 def current(ctx, attempt):
@@ -111,7 +130,14 @@ def check_upload(ctx, upload, checksum):
             and proof["name"] in (prefix + checksum, prefix + "sha256:" + checksum))
 
 
-def preview(env, api=github, fetch=read):
+@dataclass
+class Selection:
+    binding: dict
+    archive: bytes
+    context: Review
+
+
+def decide(env, api=github, fetch=read):
     phase = "fresh manual dispatch on the default branch"
     help_link = ""
     try:
@@ -125,12 +151,13 @@ def preview(env, api=github, fetch=read):
         phase = "choice (skip, base or head)"
         choice = env["CHOICE"]
         if choice == "skip":
-            return 0, "### Skipped · No decision, test or branch change."
+            return 0, "### Skipped · No decision, test or branch change.", None
         require(choice in ("base", "head"))
         phase = "finding reference"
         ref = REFERENCE.fullmatch(env["FINDING"])
         require(ref)
         number, run, attempt, upload = (identifier(int(n)) for n in ref.groups()[:4])
+        require(attempt == 1)
         phase = "current PR head"
         pull = api("GET", f"{root}/pulls/{number}")
         source = api("GET", f"{root}/actions/runs/{run}/attempts/{attempt}")
@@ -139,11 +166,14 @@ def preview(env, api=github, fetch=read):
                      pull["base"]["sha"], pull["head"]["sha"], api)
         ctx.check_pull(pull)
         branch = pull["head"]["ref"]
-        require(isinstance(branch, str) and branch)
+        require(isinstance(branch, str) and branch and branch != default and branch != pull["base"]["ref"])
         phase = "trusted workflow and review attempt"
-        check_origin(ctx, env, branch, default, source, fetch)
+        requirements = check_origin(ctx, env, branch, default, source, fetch)
         current(ctx, source)
         phase = "target and merge base"
+        target_branch = pull["base"]["ref"]
+        tip = ctx.get("/git/ref/heads/" + quote(target_branch, safe=""))
+        require(tip["ref"] == "refs/heads/" + target_branch and tip["object"]["sha"] == ctx.target)
         pair = ctx.get(f"/compare/{ctx.target}...{ctx.head}?per_page=1")
         base = sha(pair["merge_base_commit"]["sha"])
         phase = "review artifact"
@@ -160,15 +190,28 @@ def preview(env, api=github, fetch=read):
         authority(env, api, root)
         body = summary(ctx, actor, branch, choice, index, match, upload)
         require(len(body.encode()) <= 8192)
-        return 0, body
+        binding = dict(repository=repo, repository_id=ctx.repository, pr=number, branch=branch,
+                       target=ctx.target, target_branch=target_branch, base=base, head=ctx.head,
+                       dispatch=int(env["GITHUB_RUN_ID"]), default_tip=env["GITHUB_SHA"],
+                       actor=actor, actor_id=int(env["GITHUB_ACTOR_ID"]), engine=env["ENGINE"],
+                       requirements=requirements, workflows=workflow_revision(source), reference=env["FINDING"], choice=choice,
+                       plan=index["plan_sha256"], receipt=index["receipt_sha256"][match[0]])
+        return 0, body, Selection(binding, data, ctx)
     except Exception:
         # Never expose API errors, signed links, submitted text or archive bytes.
-        return 1, (f"### Preview refused\n\nCheck {phase}. Use a fresh dispatch with the latest "
-                   f"review of the open PR. No decision recorded.{help_link}")
+        return 1, (f"### Decision refused\n\nCheck {phase}. Use a fresh dispatch with the latest "
+                   f"review of the open PR. No decision recorded.{help_link}"), None
 
 
 def main():
-    code, body = preview(os.environ)
+    code, body, selected = decide(os.environ)
+    if selected:
+        root = Path(os.environ["RUNNER_TEMP"])
+        (root / "review.zip").write_bytes(selected.archive)
+        (root / "request.json").write_bytes(encode(selected.binding))
+        with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
+            for field in ("pr", "target", "head"):
+                print(f"{field}={selected.binding[field]}", file=stream)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
         print(body, file=stream)
     return code

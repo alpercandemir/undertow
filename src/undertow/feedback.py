@@ -118,8 +118,8 @@ def render(reports, plan=None, *, summary=False, references=None):
         lines.append("A difference may be intentional. Reviewers choose the contract.")
         if references:
             lines.append("Copy one reference into [Run workflow](" + references[0] + ") on the default branch. "
-                         "Preview only for this PR branch. Choose skip, base (original, which may fail on this PR) "
-                         "or head (changed). No commit or future approval.")
+                         "Leave skip selected for no change. A fresh base (original, which may fail on this PR) "
+                         "or head (changed) choice can commit one test to this PR branch.")
         columns = ["Scenario · case", "Input", "Base", "PR head"]
         if references:
             columns.append("Finding reference")

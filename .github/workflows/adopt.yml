@@ -1,4 +1,4 @@
-name: Undertow decision preview
+name: Undertow selected test
 on:
   workflow_call:
     inputs:
@@ -18,17 +18,21 @@ jobs:
     timeout-minutes: 1
     steps:
       - run: |
-          echo '### Preview refused. Run the workflow on the default branch.' >> "$GITHUB_STEP_SUMMARY"
+          echo '### Decision refused. Run the workflow on the default branch.' >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
-  preview:
+  verify:
     if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     permissions:
       contents: read
       actions: read
       pull-requests: read
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 15
+    outputs:
+      pr: ${{ steps.decision.outputs.pr }}
+      artifact: ${{ steps.proof.outputs.artifact-id }}
+      digest: ${{ steps.proof.outputs.artifact-digest }}
     steps:
       - name: Load only the pinned decision reader
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,8 +44,10 @@ jobs:
           sparse-checkout: |
             /.github/workflows/review.yml
             /.github/workflows/adopt.yml
+            /docs/examples/undertow-pr.yml
             /src/undertow/*.py
-      - name: Preview one current finding
+      - name: Validate one fresh choice
+        id: decision
         env:
           GH_TOKEN: ${{ github.token }}
           ENGINE: 7637c99610a8469694fb19180fd6d06520240240
@@ -52,5 +58,103 @@ jobs:
           import sys
           sys.path.insert(0, "src")
           from undertow.decision import main
+          sys.exit(main())
+          PYTHON
+      - name: Get the reviewed target and full history
+        if: steps.decision.outputs.pr != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.decision.outputs.target }}
+          fetch-depth: 0
+          path: project
+          persist-credentials: false
+
+      - if: steps.decision.outputs.pr != ''
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.16'
+
+      - if: steps.decision.outputs.pr != ''
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+
+      - name: Verify the selected test
+        if: steps.decision.outputs.pr != ''
+        id: verify
+        env:
+          UNDERTOW_ENGINE: 7637c99610a8469694fb19180fd6d06520240240
+        run: |
+          cd "$RUNNER_TEMP"
+          python3 -Im venv undertow-env
+          source undertow-env/bin/activate
+          python -Im pip install --disable-pip-version-check "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git@$UNDERTOW_ENGINE" >/dev/null 2>&1
+          cd "$(python -IB -c 'import undertow.javascript as js; print(js.__path__[0])')"
+          npm ci --ignore-scripts --no-audit --no-fund >/dev/null 2>&1
+          cd "$GITHUB_WORKSPACE/project"
+          python -IBm undertow.adoption
+
+      - name: Save the test and proof
+        if: steps.decision.outputs.pr != '' && steps.verify.outcome == 'success'
+        id: proof
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: undertow-proof-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/proposal/test.txt
+            ${{ runner.temp }}/proposal/proof.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: undertow-proof-${{ github.run_attempt }}-${{ steps.proof.outputs.artifact-id }}-${{ steps.proof.outputs.artifact-digest }}
+        if: steps.decision.outputs.pr != '' && steps.proof.outcome == 'success'
+        run: echo 'Recorded the verification upload for this dispatch.'
+
+  write:
+    needs: verify
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      needs.verify.outputs.pr != '' && needs.verify.outputs.artifact != ''
+    concurrency:
+      group: undertow-write-${{ github.repository }}-${{ needs.verify.outputs.pr }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Load only the pinned writer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: alpercandemir/undertow
+          ref: 7637c99610a8469694fb19180fd6d06520240240
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/review.yml
+            /.github/workflows/adopt.yml
+            /docs/examples/undertow-pr.yml
+            /src/undertow/*.py
+            /src/undertow/python/*.py
+            /src/undertow/command/*.py
+            /src/undertow/javascript/*.py
+            /src/undertow/javascript/values.mjs
+      - name: Commit only the verified test at the reviewed head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENGINE: 7637c99610a8469694fb19180fd6d06520240240
+          FINDING: ${{ inputs.finding }}
+          CHOICE: ${{ inputs.choice }}
+          PROOF_ID: ${{ needs.verify.outputs.artifact }}
+          PROOF_DIGEST: ${{ needs.verify.outputs.digest }}
+        run: |
+          python3 -ISB - <<'PYTHON'
+          import sys
+          sys.path.insert(0, "src")
+          from undertow.writer import main
           sys.exit(main())
           PYTHON

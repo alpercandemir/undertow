@@ -240,8 +240,8 @@ def verify_workflow(revision, engine, *, name="review", fetch=read):
     # with the template in the trusted code checkout, substituting only its pins.
     path = f".github/workflows/{name}.yml"
     template = Path(path).read_bytes()
-    old, = re.findall(rb"ENGINE: ([a-f0-9]{40})", template)
-    require(template.count(old) == (3 if name == "review" else 2))
+    old, = set(re.findall(rb"ENGINE: ([a-f0-9]{40})", template))
+    require(template.count(old) == (3 if name == "review" else 5))
     remote = fetch(f"https://raw.githubusercontent.com/alpercandemir/undertow/{revision}/{path}")
     require(remote == template.replace(old, sha(engine).encode()))
 

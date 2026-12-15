@@ -537,36 +537,37 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         environment = (evidence / "environment.json").read_bytes()
         self.assertEqual(receipt["environment_sha256"], hashlib.sha256(environment).hexdigest())
         self.env["UNDERTOW_SETUP"] = str(self.work / "undertow-setup")
-        if run.returncode == 0:
-            verify = next(s for s in job["steps"] if s.get("id") == "verify")
-            self.assertEqual(verify["env"]["HEAD_SHA"], step["env"]["HEAD_SHA"])
-            result = subprocess.run(["bash", "-eo", "pipefail", "-c", verify["run"]],
-                                    cwd=self.repo, env=env, capture_output=True, text=True, timeout=90)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            tests = next(s for s in job["steps"] if s.get("id") == "tests")
-            self.assertEqual(tests["if"], "steps.verify.outputs.tests == 'true'")
-            if "tests=true" in outputs.read_text():
-                link = next(s for s in job["steps"] if "TEST_URL" in s.get("env", {}))
-                self.assertEqual(link["env"]["TEST_URL"], "${{ steps.tests.outputs.artifact-url }}")
-                url = "https://example.invalid/artifacts/1"
-                subprocess.run(["bash", "-ec", link["run"]], cwd=self.repo, env=dict(env, TEST_URL=url), check=True)
-                self.assertIn(f"]({url})", summary.read_text())
+        self.assertFalse({"verify", "tests"} & {s.get("id") for s in job["steps"]})
+        self.assertFalse(list(self.work.rglob("verification.json")))
+        self.assertFalse((self.work / "undertow-tests").exists())
+        self.assertFalse((self.work / "undertow-exports").exists())
         return run, evidence, report
 
-    def check_pr_tests(self, report, filename):
-        summary = (self.work / "summary").read_text()
-        tests = self.work / "undertow-tests"
-        for index, finding in enumerate(report["findings"], 1):
-            for side, other in (("base", "head"), ("head", "base")):
-                directory = tests / str(index) / side
-                self.assertIn(f"{index}/{side}", summary)
-                self.assertTrue((directory / filename).is_file())
-                proof = json.loads((directory / "verification.json").read_bytes())
-                self.assertIs(proof["verified"], True)
-                self.assertEqual(proof["evidence_id"], finding["evidence_id"])
-                self.assertEqual((proof["base_sha"], proof["head_sha"]), (self.base, self.head))
-                self.assertEqual((proof[side], proof[other]), ("pass", "fail"))
-        self.assertIn("tests=true", (self.work / "outputs").read_text())
+    def verify_pr_choice(self, evidence, finding, choice):
+        import hashlib
+        import zipfile
+        root = self.work / "fresh"
+        root.mkdir()
+        archive = root / "review.zip"
+        with zipfile.ZipFile(archive, "w") as output:
+            for path in evidence.rglob("*"):
+                if path.is_file() and (path.name != "summary.md" or path.parent == evidence):
+                    output.write(path, path.relative_to(evidence))
+        index = json.loads((evidence / "plan.json").read_bytes())
+        checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
+        binding = dict(reference=f"ut1.3.101.1.51.{checksum}.{finding['evidence_id']}",
+                       target=self.git("rev-parse", "HEAD"), base=self.base, head=self.head, engine="local",
+                       choice=choice, requirements="", plan=index["plan_sha256"], receipt=index["receipt_sha256"][0])
+        (root / "request.json").write_text(json.dumps(binding))
+        env = dict(self.env, RUNNER_TEMP=str(root), GITHUB_STEP_SUMMARY=str(root / "summary"),
+                   GITHUB_OUTPUT=str(root / "outputs"))
+        env.pop("UNDERTOW_SETUP")
+        run = subprocess.run([sys.executable, "-IBm", "undertow.adoption"], cwd=self.repo,
+                             env=env, capture_output=True, text=True, timeout=90)
+        self.assertEqual(run.returncode, 0, run.stderr + (root / "summary").read_text())
+        proof = json.loads((root / "proposal/proof.json").read_bytes())
+        self.assertEqual(proof["placement"][choice]["status"], "pass")
+        self.assertEqual(proof["sha256"], hashlib.sha256((root / "proposal/test.txt").read_bytes()).hexdigest())
 
     def test_pr_example_failed_install_cannot_be_a_finding(self):
         (self.repo / "requirements.txt").write_text("six==0.0.0")
@@ -582,6 +583,8 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
 
     def test_pr_example_installs_pinned_fee_dependency_without_input(self):
         (self.repo / "requirements.txt").write_text("six==1.17.0\n")
+        (self.repo / "tests").mkdir()
+        (self.repo / "tests/test_existing.py").write_text("def test_existing(): assert True")
         fee = "import six\ndef calculate_fee(amount: int) -> int: return int(six.PY3) * "
         self.history("payment.py", fee + "(0 if amount >= 100 else 5)",
                      fee + "(0 if amount > 100 else 5)")
@@ -590,8 +593,7 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         run, evidence, report = self.run_pr_example()
         self.assertEqual(run.returncode, 0, (run.stdout, report.get("notes")))
         self.assertEqual(report["coverage"]["comparable"], 6)
-
-        self.check_pr_tests(report, "test_undertow_regression.py")
+        self.verify_pr_choice(evidence, report["findings"][0], "base")
 
         (self.work / "undertow-setup" / self.head / "packages/six.py").write_text("PY3 = True")
         self.assertIn("environment", self.cli("export", "--against", self.base, "--head", self.head,
@@ -612,7 +614,6 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         for side in ("base", "head"):
             self.assertEqual({item["name"] for item in environment[side]["packages"]},
                              {"python-dateutil", "six"})
-        self.check_pr_tests(report, "test_undertow_regression.py")
 
     def test_pr_example_uses_each_projects_version_without_engine_imports(self):
         api = self.repo / "api"
@@ -637,7 +638,6 @@ def calculate_fee(amount: int):
         finding, = report["findings"]
         self.assertEqual(finding["base"], {"returned": "1.16.0"})
         self.assertEqual(finding["head"], {"returned": "1.17.0"})
-        self.check_pr_tests(report, "test_undertow_regression.py")
 
     def test_pr_example_reproduces_hosted_payment_review(self):
         fixture = ROOT / "tests/data/payment"
@@ -651,7 +651,7 @@ def calculate_fee(amount: int):
         for key in ("coverage", "cases", "findings"):
             self.assertEqual(json.dumps(report[key], sort_keys=True),
                              json.dumps(expected[key], sort_keys=True))
-        self.check_pr_tests(report, "test_undertow_regression.py")
+        self.assertEqual(len(list(self.work.rglob("verification.json"))), 0)
 
     def test_pr_example_unrelated_failure_offers_no_tests(self):
         # Keep this a configured-only proof. A separate automatic probe would
@@ -666,7 +666,6 @@ def calculate_fee(amount: int):
         run, _, report = self.run_pr_example()
         self.assertEqual(run.returncode, 0)
         self.assertEqual(report["status"], "observed_difference")
-        self.assertIn("Unavailable", (self.work / "summary").read_text())
         self.assertNotIn("tests=true", (self.work / "outputs").read_text())
         self.assertFalse(list(self.work.rglob("test_undertow_regression.py")))
 
@@ -699,7 +698,6 @@ cases: {price: [100]}
         finding, = report["findings"]
         self.assertEqual(finding["base"]["observation"], {"returned": 5})
         self.assertEqual(finding["head"]["observation"], {"returned": 10})
-        self.check_pr_tests(report, "regression.test.mjs")
 
     def test_pr_example_keeps_native_findings_separate(self):
         self.history("api.mjs", "export function price(x) { return x }", "export function price(x) { return null }")
@@ -711,7 +709,6 @@ cases: {zero: [0], boolean: [false]}
         run, _, report = self.run_pr_example()
         self.assertEqual(run.returncode, 0)
         self.assertEqual(len(report["findings"]), 2)
-        self.check_pr_tests(report, "regression.test.mjs")
 
     def test_pr_example_compares_the_branch_and_keeps_exportable_evidence(self):
         self.history()
@@ -720,7 +717,6 @@ cases: {zero: [0], boolean: [false]}
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertEqual((report["base"]["sha"], report["head"]["sha"]), (self.base, self.head))
         self.assertEqual(len(report["findings"]), 1)
-        self.check_pr_tests(report, "test_undertow_regression.py")
         self.assertEqual(report["status"], "observed_difference")
         self.assertIn("base pass · head fail", self.cli(
             "export", "--against", self.base, "--head", self.head,
@@ -752,7 +748,6 @@ cases: {zero: [0], boolean: [false]}
         self.assertEqual(group["target"], "payment.py::fee")
         self.assertEqual([case["input"] for case in group["cases"]], [99, 100, 101])
         self.assertEqual(group["repeats"], 2)
-        self.check_pr_tests(report, "test_undertow_regression.py")
 
     def test_threshold(self):
         self.history(before="def ships(n: int): return n >= 50", after="def ships(n: int): return n > 50")

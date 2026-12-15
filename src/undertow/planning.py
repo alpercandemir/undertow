@@ -69,6 +69,9 @@ def group(config, folder, source, target):
         value = config["python"]
         flow, = discover(folder / value["probe"], value["modules"], None, None)
         info["definition"] = flow["scenario"]["definition"]
+        call = python.forwarded_call(folder / value["probe"], value["modules"])
+        if call:
+            info["call"] = call
         cases = flow["cases"]
     else:
         info["timeout_ms"] = config.get("timeout_ms", 2000)
