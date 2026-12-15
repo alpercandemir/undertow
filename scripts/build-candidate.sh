@@ -13,10 +13,21 @@ test "$(grep -c "@$GITHUB_SHA$" "$output/undertow.yml")" = 2
 {
   echo "## Undertow candidate $GITHUB_SHA (dry run)"
   echo
-  echo "Install undertow.yml under .github/workflows/ in place of the previous caller and copied job."
-  echo "Discover supported changes automatically. Reviewed root scenarios are optional. Trusted internal PRs only. Review reads contents. The separate publisher needs Actions read and pull requests write."
-  echo "Isolated project dependencies, Python 3.12.16 and optional Node 24.24.0 with the locked compiler."
-  echo "Skip is safe. A fresh base or head choice can commit one verified test to the PR branch. Verification reads Actions, contents and pull requests. Only the isolated writer needs contents write. No release publication. Restore the previous files together to roll back."
+  version=$(python -Ic 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+  echo "Python package $version. Proposed prerelease name v0.10.0-rc.1. No publication or stable approval."
+  echo "Trusted internal PRs only. Real fork exclusion remains unverified until after release under ADR 0017."
+  echo "Install the standalone undertow.yml from this build as .github/workflows/undertow.yml on the default branch."
+  echo "Check both pins against the candidate SHA above. The source example may pin an earlier preview."
+  echo
+  echo "Use Ubuntu 24.04, Python 3.12.16 and public wheels. Native review and selected verification use Node 24.24.0 and TypeScript 5.9.3."
+  echo "Review supported Python and JS/TS changes automatically. Reviewed target scenarios are optional. Command and HTTP are report-only."
+  echo "Review reads contents. The separate publisher reads contents and Actions and needs pull requests write."
+  echo "Automatic review generates zero tests. Skip leaves the branch unchanged. A fresh base or head choice can add one verified test."
+  echo "Verification reads Actions, contents and pull requests. Only the isolated writer receives contents write, with Actions and pull requests read."
+  echo "Check project CI separately. Approval or a separate run may be necessary. Keeping base may require an author fix."
+  echo
+  echo "Replace the previous trigger and copied job together. For rollback restore all saved files, pins and grants and request a fresh review."
+  echo "[Compatibility and setup](https://github.com/alpercandemir/undertow/blob/$GITHUB_SHA/docs/pull-requests.md) · [Migration](https://github.com/alpercandemir/undertow/blob/$GITHUB_SHA/docs/actions-migration.md)"
   echo
   echo "### Changes since $previous"
   git log --format='- %h %s' "$previous..$GITHUB_SHA"

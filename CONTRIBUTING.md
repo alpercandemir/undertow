@@ -1,5 +1,38 @@
 # Contributing
 
+Start with the [PR experience](docs/pull-requests.md) and [delivery queue](docs/roadmap.md#implementation-queue). The commands here exercise the engine for development and historical reproduction. Keep user onboarding in GitHub Actions.
+
+## GitHub Actions changes
+
+Follow the [session checks](docs/sessions.md#actions-sessions) and the selected plan's hosted test. Include caller and callee revisions, permissions and the result seen by a reviewer. Cover stale evidence and an unavailable comparison before expanding write access. Keep ZIP handling and local setup out of the planned reviewer journey. See [the migration inventory](docs/plans/15-actions-transition.md#entry-points).
+
+The [caller source](docs/examples/undertow-pr.yml) installs at
+`.github/workflows/undertow.yml` in the **consumer**. The same path in
+Undertow retains the original Session 14 callee for compatibility. Keep
+the old input contract and the [payment reference](tests/data/payment/session14.json)
+under test. The [candidate workflow](docs/release-notes.md#current-dry-run)
+generates a caller pinned to its own commit for external validation.
+
+```sh
+python3 -B -m unittest discover -s tests -p test_actions_distribution.py -v
+python3 -B -m unittest discover -s tests -p test_replay_comment.py -v
+python3 -B -m unittest discover -s tests -p test_decision.py -v
+python3 -B -m unittest discover -s tests -p test_adoption.py -v
+python3 -B -m unittest discover -s tests -p test_writer.py -v
+python3 -B -m unittest discover -s tests -p test_actions_reliability.py -v
+python3 -B -m unittest discover -s tests -p test_project_setup.py -v
+python3 -B -m unittest discover -s tests -p test_automatic.py -v
+actionlint .github/workflows/{ci,review,adopt,release,undertow}.yml docs/examples/undertow-pr.yml
+```
+
+The [selected test checks](docs/adr/0019-selected-test-commit.md) use disposable
+histories and a local GitHub transport. Verify normal project discovery,
+the exact single-file diff and the expected-head race. Repeat the native
+placement tests on both Node majors. Hosted acceptance requires separate
+authorization and evidence.
+
+## Development setup
+
 Use Linux or macOS, Bash, Git with repository history, Python 3.11+ and IANA time-zone data. Start at the repository root. Follow the [environment setup and common checks](AGENTS.md#checks-from-the-repository-root) to install pytest 8.3.5, jsonschema 4.25.1 and PyYAML 6.0.3 in a temporary environment. The evaluation suite reads a pinned Git object. [CI](.github/workflows/ci.yml) runs unittest discovery, including the contract suite and matrix below, and the five replay examples.
 
 ## Installed command
@@ -10,9 +43,9 @@ Use a temporary Python environment with `python3 -m pip install build`, Git, cp,
 bash scripts/check-install.sh
 ```
 
-The [check](scripts/check-install.sh) builds a local source archive and a wheel from it, installs the wheel with the pytest extra, checks requirements and installs the locked compiler inside that disposable environment. It runs [installed tests](tests/installed_cli.py) from the extracted archive outside the checkout with isolated Python. Tests temporarily remove dependencies and package files within that environment. Keep this separate from ordinary discovery. No upload is involved.
+The [check](scripts/check-install.sh) builds a local source archive and a wheel from it, installs the wheel with the pytest extra, checks requirements and installs the locked compiler inside that disposable environment. It runs [installed tests](tests/installed_cli.py) from the extracted archive outside the checkout with isolated Python. Tests temporarily remove dependencies and package files within that environment. Keep this separate from ordinary discovery. Installed workflow checks access public PyPI and npm with small synthetic projects. They include missing and conflicting dependency controls. No upload is involved.
 
-Check the [README demo](README.md#first-review) in a new environment. Record prerequisite time separately. Measure from the start of [installation](README.md#install-the-cli) through review and export. Record whether you used the pinned GitHub revision or the [local checkout](docs/installation.md#install-locally). Check the six inputs, numeric zero and boolean false, both commits and both proofs. Keep generated artifacts outside the checkout. See [the receipt decision](docs/adr/0009-installed-review.md).
+Check the [local demo](docs/installation.md#first-review) in a new environment. Record prerequisite time separately. Measure from the start of [installation](docs/installation.md#install-for-your-project) through review and export. Record whether you used the pinned GitHub revision or the [local checkout](docs/installation.md#install-locally). Check the six inputs, numeric zero and boolean false, both commits and both proofs. Keep generated artifacts outside the checkout. See [the receipt decision](docs/adr/0009-installed-review.md).
 
 ## Adapter contract
 
@@ -72,6 +105,11 @@ python3 -B -m unittest discover -s tests -p 'test_javascript_export.py' -v
 The [export suite](tests/test_javascript_export.py) starts with two commits. A head setup failure must leave the base choice unverified. With valid setup the exact same input must produce a head assertion failure with the recorded empty string. Check the proof hashes, chosen pass, actual value on the opposite side and absence of a saved test on refusals. The [protocol tests](tests/test_javascript_adapter.py) exercise late errors, draft edits, dependency failures, build provenance and cleanup.
 
 Expect TypeScript 5.9.3, six shared checks and no skips in the native suite. The [CI matrix](.github/workflows/ci.yml) runs both Node majors. Ordinary discovery skips native runtime tests without a supported Node and skips compiler fixtures when the adapter dependencies are absent. The schema and checkout diagnostics still run. For a new runtime, check source identity, imports, typed observations, unsupported values, timeouts, process cleanup, discovery and both committed sides before widening support.
+
+With the locked compiler installed, run the [synthetic discovery corpus](evaluation/automatic_discovery.py)
+using `python3 -B evaluation/automatic_discovery.py --output "$(mktemp -d)/cases"`.
+It records automatic results first, then adds one reviewed witness per pair.
+Report the two denominators separately. Keep historical runs in other directories.
 
 ## Replay reliability matrix
 

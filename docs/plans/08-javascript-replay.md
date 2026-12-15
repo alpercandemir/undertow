@@ -1,5 +1,7 @@
 # Session 08 · JavaScript and TypeScript replay
 
+> **Transition note · 2026-12-15** — [Session 18](18-automatic-discovery.md) will use native discovery inside Actions. This session records the original suggestion interface.
+
 **Requires 07.** [Queue and status](../roadmap.md#implementation-queue) · [Checks](../../AGENTS.md#checks-from-the-repository-root) · [Handoff procedure](../sessions.md#handoff)
 
 [Language order](../adr/0005-native-runtime-order.md) · [Protocol](../adr/0002-adapter-protocol.md) · [Monorepo](../adr/0004-monorepo.md) · [Configuration](07-command-replay.md)

@@ -1,5 +1,7 @@
 # Replay a local HTTP service
 
+> **Adapter reference.** Teams use the [GitHub Actions PR check](pull-requests.md). The commands below are for contributors reproducing or debugging a comparison.
+
 An order still returns 201 Created, but its discount changed from numeric zero to JSON null. Does the client treat those values differently? Replay the order against two commits, ignoring only the generated request ID. A reviewer decides which behavior to keep.
 
 Use Linux or macOS, Git with both revisions, Python 3.11+ and a trusted service that can accept a listening socket. The [order example](../examples/http-replay/) uses the Python standard library. No running server, database, credentials or external network is needed. Review the scenario and both revisions first. Use synthetic fixtures and public outputs in a disposable environment. Read [Security](../SECURITY.md) before running project code.

@@ -1,5 +1,7 @@
 # Session 07 · Configuration and universal command replay
 
+> **Transition note · 2026-12-15** — The root configuration remains the explicit scenario format. [Session 18](18-automatic-discovery.md) adds automatic discovery alongside it.
+
 **Requires 06.** [Queue and status](../roadmap.md#implementation-queue) · [Checks](../../AGENTS.md#checks-from-the-repository-root) · [Handoff procedure](../sessions.md#handoff)
 
 [Configuration](../adr/0003-project-configuration.md) · [Protocol](../adr/0002-adapter-protocol.md) · [Python extraction](06-python-adapter.md) · [Security guidance](../../SECURITY.md)

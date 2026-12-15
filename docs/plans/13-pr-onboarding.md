@@ -1,5 +1,7 @@
 # Session 13 · Local and pull request reviews
 
+> **Transition note · 2026-12-15** — The local adoption path below records the original showcase. [Session 15](15-actions-transition.md) makes GitHub Actions the single team experience.
+
 Use the [project configuration](../adr/0003-project-configuration.md) and
 [saved review](../adr/0009-installed-review.md) decisions. Keep the manual Action
 available. Leave runtime behavior, release status and pilot inputs unchanged.

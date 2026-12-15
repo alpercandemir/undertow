@@ -1,0 +1,63 @@
+{
+  "session": 20,
+  "date": "2026-12-15",
+  "scope": "Local rehearsal with synthetic Git history and GitHub API fixtures",
+  "candidate": {
+    "branch": "codex/release-candidate/session20",
+    "parent": "b4acc2ffd7897ed91b59d51ae9af6bf3b20c8c2e",
+    "engine": "7637c99610a8469694fb19180fd6d06520240240",
+    "workflows": "17d7811dab5700572c585a149ead189273af16da",
+    "generated_caller_sha256": "45c6c12fc2a3cc45bc33361148b77dae3ef601df3bf4869e81dd674caf78a209",
+    "local_build_manifest_sha256": "de6cb49d06bcfabbd282f1e7eaf655f283a98bed7f964b728c1f02cc47e29629",
+    "files_verified": 4,
+    "remote_push": false
+  },
+  "example": {
+    "test": "test_second_reference_cannot_follow_recurring_python_id_to_new_head",
+    "first_failure": "Expected two references in the published comment, got zero.",
+    "base": "27dd175cb5ed5353545134dc2220538d6c8e8b62",
+    "target": "19cc6f2146cf2919f0e8ae475470708c954d7dd2",
+    "head": "e4c838c84bbbec1d14bc01de9b1cc72cc821810b",
+    "new_head": "0635c753214a3ba06f95cda5d942b2f0e58ac102",
+    "case": "auto_2",
+    "input": true,
+    "original": {"returned": 0},
+    "changed": {"returned": false},
+    "recurring_finding_id": "f2a99ffc591144148aa0dd39d0c0e99acb44b3f85bd235c73cec14fe0c439f5d",
+    "plan_sha256": "9bb1e32b39ff0b685b942b48dd8af13a59317ff8d005e83272c2477087c1c84f",
+    "receipt_sha256": "f6f784ce3c3a18325c996bd06e2fa0a027cc301d904fe49a416c0fe96296f67b",
+    "archive_sha256": "5e74eac84df2ddb96a5cb04bdd9603c2d329e2092e5a747355f3530dbcc2dc1c"
+  },
+  "local_dispatch": {
+    "method": "Executed the preview step with isolated Python, candidate templates, recorded local fixture responses and a guarded transport. Only summary file writes were allowed.",
+    "actor_fixture": "reviewer",
+    "branch_fixture": "fee",
+    "time_utc": "2026-12-15T09:20:33Z",
+    "results": [
+      {"choice": "base", "exit": 0, "selected": "number 0", "api_gets": 21},
+      {"choice": "head", "exit": 0, "selected": "boolean false", "api_gets": 21},
+      {"choice": "skip", "exit": 0, "selected": null, "api_gets": 3},
+      {"choice": "base", "exit": 1, "denied": "non-default ref", "api_gets": 1},
+      {"choice": "base", "exit": 1, "denied": "PR head moved", "api_gets": 5}
+    ],
+    "github_writes": 0,
+    "generated_tests": 0,
+    "verification_calls": 0,
+    "future_approvals": 0
+  },
+  "hosted_preflight": {
+    "repository": "alpercandemir/undertow-showcase",
+    "default_branch": "main",
+    "tip": "cd80503d80d527272d74e19c7f227beec22fb520",
+    "workflow_files": ["behavior-replay.yml"],
+    "eligible_consumer": null,
+    "authorization": "No Session 20 remote writes authorized at preflight.",
+    "remote_mutations": 0,
+    "form_observed": false,
+    "runs": [],
+    "grants": null,
+    "conclusions": null,
+    "timings": null,
+    "decision_writes_observed": null
+  }
+}

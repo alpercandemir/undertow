@@ -1,0 +1,52 @@
+{
+  "session": 19,
+  "started_utc": "2026-12-15T08:48:03Z",
+  "completed_utc": "2026-12-15T08:48:04Z",
+  "repository": "alpercandemir/undertow-showcase",
+  "repository_id": 1444198390,
+  "inspection": {
+    "method": "Read all visible pages of the GitHub REST lists. Compare head.repo.id with base.repo.id for PRs and head_repository.id with repository.id for runs.",
+    "forks": {
+      "endpoint": "forks?per_page=100",
+      "listed": 0,
+      "network_count": 0
+    },
+    "pull_requests": {
+      "endpoint": "pulls?state=all&per_page=100",
+      "total": 27,
+      "same_repository": 27,
+      "different_repository": 0,
+      "unknown_repository": 0
+    },
+    "workflow_runs": {
+      "endpoint": "actions/runs?event=pull_request&per_page=100",
+      "total": 73,
+      "same_repository": 73,
+      "different_repository": 0,
+      "unknown_repository": 0
+    }
+  },
+  "verified_inputs": {
+    "source_repository": "alpercandemir/undertow",
+    "distribution_run": "https://github.com/alpercandemir/undertow/actions/runs/49498824049/attempts/1",
+    "artifact_id": 16858797691,
+    "artifact_sha256": "f972d9022f18d96f02e30059c9851f737168fbf63e00e963d761a509d1bd10dc",
+    "caller": ".github/workflows/undertow.yml",
+    "caller_sha256": "9b763a66efbbc08d3fbbdc6a954b4482cabf82aa294255248e570b28c59538b8",
+    "review_and_adopt_revision": "b4acc2ffd7897ed91b59d51ae9af6bf3b20c8c2e",
+    "engine_and_publisher_revision": "203f3670c294f215fce90afff9a01816b63616e5"
+  },
+  "fork_validation": {
+    "status": "not_exercised",
+    "reason": "No suitable fork owner, writable fixture or existing cross-repository PR was available.",
+    "remote_changes": false,
+    "fixture": null,
+    "target": null,
+    "merge_base": null,
+    "head": null,
+    "run": null,
+    "github_conclusion": null,
+    "guard_skip_observed": null,
+    "limitations": "No fork event to inspect. Attempt timing, checks, jobs, runner grants, checkout, publication, adoption, artifacts, comments and commits remain unobserved."
+  }
+}

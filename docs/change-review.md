@@ -1,5 +1,7 @@
 # Business change review
 
+> **Historical integration.** Retained for reproduction. Use the [GitHub Actions PR check](pull-requests.md) for new team integrations.
+
 Use source review on demand to inspect supported changes in committed rules, routes and callers. Each finding shows an input or precondition, the inferred result on each revision, and a review question. Source links identify the commit, path, and line range behind the finding. [Measured source-review coverage](../evaluation/benchmark.md#november-24-results)
 
 ## GitHub Actions

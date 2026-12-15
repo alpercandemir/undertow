@@ -16,6 +16,26 @@ Stop after this plan.
 
 For an explicit session, replace the selection sentence with “Execute only Session 01 after checking its prerequisites.” Use the actual number. The plan's acceptance checkboxes and handoff carry the detail. A session can span several small changes. If interrupted, resume the same number.
 
+## Actions sessions
+
+For Sessions 16–23 read [the lifecycle](adr/0012-actions-lifecycle.md),
+[the decision rules](adr/0013-test-adoption.md) and [permissions](../SECURITY.md#planned-github-actions-permissions).
+Start from the [current PR guide](pull-requests.md). The earlier session
+plans and evidence describe their original checkpoints.
+
+1. Reproduce the plan's first failure, then add the smallest change and run
+   the [common checks](../AGENTS.md#checks-from-the-repository-root). Run
+   [installed checks](../CONTRIBUTING.md#installed-command) for package or
+   workflow changes and actionlint on affected callers and callees.
+2. Use the plan's hosted check on an authorized disposable repository with
+   synthetic inputs and trusted branches. Record the caller and callee SHAs,
+   PR base and head, run and attempt, evidence, actual permission grants,
+   checks, visible output and remaining limitations. Avoid private identifiers
+   in public notes. Exercise writes only in an approved test branch.
+3. If the hosted check is outstanding, record the exact gap and next action.
+   Keep the session open. Dry runs and previous showcase runs provide supporting
+   evidence only. Publication and pilot enrollment require separate authorization.
+
 ## Independent review prompt
 
 ```text

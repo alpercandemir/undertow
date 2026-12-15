@@ -1,5 +1,7 @@
 # Replay a focused pytest test
 
+> **Historical integration.** Retained for reproduction. Use the [GitHub Actions PR check](pull-requests.md) for new team integrations.
+
 Test replay is a diagnostic for investigating one known assertion across revisions. Select one exact pytest node ID from head, including the parameter ID when applicable. Run your ordinary test suite in CI and use [behavior replay](behavior-replay.md) to look for additional inputs after it passes.
 
 ## Run locally

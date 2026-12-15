@@ -1,5 +1,7 @@
 # Replay a command from two commits
 
+> **Adapter reference.** Teams use the [GitHub Actions PR check](pull-requests.md). The commands below are for contributors reproducing or debugging a comparison.
+
 A store changes free shipping from `total >= 50` to `total > 50`. Does the change affect exactly 50? Check 49 and 51 as controls. Both controls should match, with one confirmed change from `free` to `paid` at 50. A reviewer decides which rule to keep.
 
 Use Linux or macOS, Git with both revisions available, Python 3.11+ and the trusted project toolchain. Keep the checkout scripts, package, protocol and configuration schema together. Review the configuration, tools and **both commits** before executing them. Temporary directories provide no sandbox. Use public inputs and outputs in a disposable environment without credentials. See [security guidance](../SECURITY.md).

@@ -1,0 +1,347 @@
+{
+  "session": 21,
+  "date": "2026-12-15",
+  "scope": "One new private synthetic consumer and three draft PRs. Consumer identifiers, exact revisions, run and attempt links, job records, archive digests, branch and comment snapshots stay in ignored storage.",
+  "candidate": {
+    "repository": "alpercandemir/undertow",
+    "branch": "codex/release-candidate/session21",
+    "engine": "daac046ae37e12f44f98379b2da057359e3929cc",
+    "workflow_revision": "b0029692ebaa0bb4863778f67df4ede65b2386d2",
+    "run": "https://github.com/alpercandemir/undertow/actions/runs/49525444785",
+    "attempt": "https://github.com/alpercandemir/undertow/actions/runs/49525444785/attempts/1",
+    "event": "push",
+    "conclusion": "success",
+    "created_at": "2026-12-15T11:05:06Z",
+    "updated_at": "2026-12-15T11:11:13Z",
+    "elapsed_s": 367,
+    "jobs": {
+      "ci / command-fixtures": "success",
+      "ci / native-replay (26)": "success",
+      "ci / action-source": "success",
+      "ci / public-content": "success",
+      "ci / native-replay (24)": "success",
+      "candidate": "success",
+      "publish": "skipped"
+    },
+    "active_job_permissions": {
+      "Contents": "read",
+      "Metadata": "read"
+    },
+    "artifact": {
+      "id": 16871536789,
+      "name": "undertow-candidate-b0029692ebaa0bb4863778f67df4ede65b2386d2-1",
+      "digest": "sha256:1fac992f298a7739e84da654d871cc922131902dc913f751d1c578547a10c964",
+      "size_in_bytes": 2267507,
+      "expires_at": "2026-12-29T11:11:06Z",
+      "files": {
+        "NOTES.md": "aef1e6f1f4ca6b9259afb6a46478ee3a521e9192702a1ec98312054043b9adb4",
+        "SHA256SUMS": "80369ae038fd1a9f79b4e5d75a6ca78127541295e218a947a8c0060e622bf0a1",
+        "undertow-0.10.0-py3-none-any.whl": "5ccc5442155b6389649b1ad612a3c94094779e59040aacaa52018a04cb1f6dbb",
+        "undertow-0.10.0.tar.gz": "88b3ec30e717d35fab7967be8f62533cc1408ef52a71c56f766db14fea2e3e9c",
+        "undertow.yml": "fe85932d00d9ad56565df40db7b0abfe11ff00cefa767d8f362985fedd506e9c"
+      }
+    },
+    "all_files_identical_to_clean_build": true,
+    "consumer_caller_matches": true,
+    "ci": {
+      "general_tests": 356,
+      "optional_node_skips": 50,
+      "expected_failures": 2,
+      "native_versions": [
+        "24.22.3",
+        "26.13.1"
+      ],
+      "per_version": {
+        "native": 42,
+        "shared": 6,
+        "planner": 9,
+        "installed": 40
+      },
+      "note": "The general job skipped optional Node cases. Both new native placement tests ran locally on both supported Node majors. The hosted Node matrix does not include those two cases."
+    }
+  },
+  "form": {
+    "workflow": "Undertow",
+    "trigger": "Run workflow",
+    "branch_picker": "Use workflow from",
+    "finding": "Copy one finding reference from the latest PR comment",
+    "choice": "Choosing base (original) or head (changed) can commit one test to the PR branch. Skip leaves it unchanged.",
+    "options": [
+      "skip",
+      "base",
+      "head"
+    ],
+    "default": "skip",
+    "method": "Five fresh GitHub UI submissions on the default branch from advisory comment references."
+  },
+  "permissions_from_consumer_job_logs": {
+    "adopt / verify": {
+      "Actions": "read",
+      "Contents": "read",
+      "Metadata": "read",
+      "PullRequests": "read"
+    },
+    "adopt / write": {
+      "Actions": "read",
+      "Contents": "write",
+      "Metadata": "read",
+      "PullRequests": "read"
+    },
+    "payments": {
+      "Contents": "read",
+      "Metadata": "read"
+    },
+    "review / review": {
+      "Contents": "read",
+      "Metadata": "read"
+    },
+    "review / publish": {
+      "Actions": "read",
+      "Contents": "read",
+      "Metadata": "read",
+      "PullRequests": "write"
+    }
+  },
+  "timing": "Seconds from creation to the first active job and to the completed run update. All attempts were 1. Four approval-required runs had zero jobs and are counted separately.",
+  "events": [
+    {
+      "stage": "Original PR, initial project suite",
+      "trigger": "pull_request",
+      "conclusion": "success",
+      "start_delay_s": 3,
+      "elapsed_s": 11,
+      "artifacts": []
+    },
+    {
+      "stage": "Original PR, review",
+      "trigger": "pull_request",
+      "conclusion": "success",
+      "start_delay_s": 2,
+      "elapsed_s": 32,
+      "artifacts": [
+        "undertow-review-1"
+      ]
+    },
+    {
+      "stage": "Changed PR, initial project suite",
+      "trigger": "pull_request",
+      "conclusion": "success",
+      "start_delay_s": 2,
+      "elapsed_s": 10,
+      "artifacts": []
+    },
+    {
+      "stage": "Changed PR, review",
+      "trigger": "pull_request",
+      "conclusion": "success",
+      "start_delay_s": 2,
+      "elapsed_s": 40,
+      "artifacts": [
+        "undertow-review-1"
+      ]
+    },
+    {
+      "stage": "Default-source PR, initial project suite",
+      "trigger": "pull_request",
+      "conclusion": "success",
+      "start_delay_s": 2,
+      "elapsed_s": 11,
+      "artifacts": []
+    },
+    {
+      "stage": "Default-source PR, review",
+      "trigger": "pull_request",
+      "conclusion": "success",
+      "start_delay_s": 3,
+      "elapsed_s": 42,
+      "artifacts": [
+        "undertow-review-1"
+      ]
+    },
+    {
+      "stage": "Skip",
+      "trigger": "workflow_dispatch",
+      "conclusion": "success",
+      "start_delay_s": 4,
+      "elapsed_s": 11,
+      "artifacts": []
+    },
+    {
+      "stage": "Default branch write refused",
+      "trigger": "workflow_dispatch",
+      "conclusion": "failure",
+      "start_delay_s": 4,
+      "elapsed_s": 14,
+      "artifacts": []
+    },
+    {
+      "stage": "Keep base",
+      "trigger": "workflow_dispatch",
+      "conclusion": "success",
+      "start_delay_s": 4,
+      "elapsed_s": 79,
+      "artifacts": [
+        "undertow-proof-1"
+      ]
+    },
+    {
+      "stage": "Keep head",
+      "trigger": "workflow_dispatch",
+      "conclusion": "success",
+      "start_delay_s": 4,
+      "elapsed_s": 77,
+      "artifacts": [
+        "undertow-proof-1"
+      ]
+    },
+    {
+      "stage": "Stale base reference refused",
+      "trigger": "workflow_dispatch",
+      "conclusion": "failure",
+      "start_delay_s": 5,
+      "elapsed_s": 19,
+      "artifacts": []
+    },
+    {
+      "stage": "Project suite on base-preserving commit",
+      "trigger": "workflow_dispatch",
+      "conclusion": "failure",
+      "start_delay_s": 3,
+      "elapsed_s": 11,
+      "artifacts": []
+    },
+    {
+      "stage": "Project suite on head-preserving commit",
+      "trigger": "workflow_dispatch",
+      "conclusion": "success",
+      "start_delay_s": 4,
+      "elapsed_s": 12,
+      "artifacts": []
+    },
+    {
+      "stage": "Project suite after author fix",
+      "trigger": "pull_request",
+      "conclusion": "success",
+      "start_delay_s": 3,
+      "elapsed_s": 22,
+      "artifacts": []
+    },
+    {
+      "stage": "Review after author fix",
+      "trigger": "pull_request",
+      "conclusion": "success",
+      "start_delay_s": 3,
+      "elapsed_s": 39,
+      "artifacts": [
+        "undertow-review-1"
+      ]
+    }
+  ],
+  "comparison": {
+    "opening_reviews": 3,
+    "inputs": [
+      99,
+      100,
+      101
+    ],
+    "comparable_per_review": 3,
+    "confirmed_per_review": 1,
+    "comments_created": 3,
+    "automatic_test_exports": 0,
+    "after_fix": {
+      "status": "no_eligible_targets",
+      "coverage_percent": null,
+      "reason": "Only the new test differed from the target. No eligible declaration remained.",
+      "feedback": "cleared"
+    }
+  },
+  "commits": {
+    "base": {
+      "files_added": 1,
+      "files_changed_or_removed": 0,
+      "mode": "100644",
+      "lines": 11,
+      "test_sha256": "ed22909d580c8b0b3db4ed29a84b94ceefde643ea1c4b50f48e82a7a16150a51",
+      "same_bytes_as_local": true,
+      "original_parent_verified": true,
+      "isolated_and_placement": {
+        "base": {
+          "status": "pass"
+        },
+        "head": {
+          "status": "assertion_failed",
+          "actual": {
+            "returned": 5
+          }
+        }
+      },
+      "initial_suite": {
+        "collected": 2,
+        "passed": 2
+      },
+      "suite_on_test_commit": {
+        "collected": 3,
+        "passed": 2,
+        "failed": 1
+      }
+    },
+    "head": {
+      "files_added": 1,
+      "files_changed_or_removed": 0,
+      "mode": "100644",
+      "lines": 11,
+      "test_sha256": "5dbc7bf7e7ac75bdc361ae9bfeb5e4c641960baa621f255330f0e2c255723d59",
+      "same_bytes_as_local": true,
+      "original_parent_verified": true,
+      "isolated_and_placement": {
+        "base": {
+          "status": "assertion_failed",
+          "actual": {
+            "returned": 0
+          }
+        },
+        "head": {
+          "status": "pass"
+        }
+      },
+      "initial_suite": {
+        "collected": 2,
+        "passed": 2
+      },
+      "suite_on_test_commit": {
+        "collected": 3,
+        "passed": 3,
+        "failed": 0
+      }
+    }
+  },
+  "author_fix": {
+    "branch_choice": "base",
+    "application_files_changed": 1,
+    "test_files_changed": 0,
+    "parent_is_verified_test_commit": true,
+    "project_tests_collected": 3,
+    "project_tests_passed": 3
+  },
+  "controls": {
+    "skip": "Default unchanged. No verification or writer.",
+    "denied": "The PR source was the default branch. The current-head guard refused before consumer checkout. This was a policy refusal. API permission denial was exercised locally.",
+    "stale": "Resubmitted the original base reference after its test landed. Refused at the current head check.",
+    "states": "Before and after each control the branch tips, PRs, comments and artifact sets were identical."
+  },
+  "project_ci": {
+    "writer_snapshot": "No project Actions run observed yet on either new commit.",
+    "approval_prompt": "2 workflows awaiting approval",
+    "approval_button": "Approve workflows to run",
+    "action_required": 4,
+    "automatic_jobs_started": 0,
+    "approvals_submitted": 0,
+    "separate_dispatches": 2,
+    "description": "Manually dispatched only the payment workflow on each exact tip. The separate author fix triggered both PR jobs automatically."
+  },
+  "limits": [
+    "One trusted Python project on GitHub. Native placement and adversarial controls also have separate local evidence.",
+    "The existing Node 20 deprecation warning appeared in the candidate CI.",
+    "No real fork validation before release under ADR 0017."
+  ]
+}

@@ -1,10 +1,12 @@
 # Replay a Python workflow on two Git revisions
 
+> **Adapter reference.** Teams use the [GitHub Actions PR check](pull-requests.md). The commands below are for contributors reproducing or debugging a comparison.
+
 Behavior replay compares named cases or generated inputs on two Git revisions. After CI passes, choose a public API scenario to investigate. The report accounts for each planned case and records both outcomes for every confirmed difference. A reviewer decides which behavior the contract calls for. [Click stdin regression](../evaluation/click-replay.md)
 
 ## Use the installed command
 
-Start with the [quickstart](../README.md#first-review) or follow the [installation guide](installation.md). Run `undertow init --against main` in your project. Inspect the generated probe and configuration. For an existing trusted probe, create this [version 1 configuration](../schema/undertow-v1.schema.json) and adjust the project-relative file and declared imports.
+Start with the [quickstart](installation.md#first-review) or follow the [installation guide](installation.md). Run `undertow init --against main` in your project. Inspect the generated probe and configuration. For an existing trusted probe, create this [version 1 configuration](../schema/undertow-v1.schema.json) and adjust the project-relative file and declared imports.
 
 ```yaml
 version: 1
@@ -99,9 +101,11 @@ The evidence ID is the lowercase SHA-256 hex digest of the finding without `evid
 
 ## Dispatch from GitHub Actions
 
-For automatic reviews on trusted internal PRs, use the [CLI workflow](pull-requests.md).
-It uses your project's `undertow.yml` and saves the receipt needed by `undertow export`.
-The manual Python Action below accepts explicit commits, probe and modules.
+For automatic reviews on trusted internal PRs, use the [PR check](pull-requests.md).
+The automatic job supports an optional project `undertow.yml` and stops
+at comparison. The [manual choice](pull-requests.md#select-one-finding) can
+verify and commit one test on the PR branch. Leave `skip` for no action.
+The older manual Python Action below is retained for historical reproduction. It accepts explicit commits, a probe and modules.
 
 Copy the example to `.github/workflows/behavior-replay.yml` on the default branch. Add the dependencies needed by the scenario. When the candidate's CI has passed, dispatch the workflow from a reviewed branch containing the probe. Enter the full base and candidate SHAs, the path to the probe on the reviewed branch, and the project modules it uses. The candidate checkout must contain both commits. Use the local CLI if the necessary commits are in different repositories. [Manual workflow](examples/behavior-replay.yml)
 
@@ -127,7 +131,7 @@ The terminal and `summary.md` show how much of the plan replay compared. In `rep
 | `unavailable` | A required batch failed or an adapter could not observe this case. Some inputs may already have run. | Planned only |
 | `not_evaluated` | The coordinator reached the target's finding limit or ran out of time. A worker may already have executed these inputs in a batch. | Planned only |
 
-All targets share a 45-second comparison budget. Each discovery, batch execution or single-case confirmation gets at most eight seconds within that budget, including the snapshot copy. A confirmation that times out leaves the current input unconfirmed. Replay retains earlier findings and tries later inputs while time remains.
+In one local replay all targets share a 45-second comparison budget. The [Actions candidate](adr/0020-actions-deadlines.md) also limits the complete invocation across groups. Each discovery, batch execution or single-case confirmation gets at most eight seconds within that budget, including the snapshot copy. A confirmation that times out leaves the current input unconfirmed. Replay retains earlier findings and tries later inputs while time remains.
 
 If one case returns the same value and another consistently changes from `ValueError` to `TypeError` even when run alone, replay reports 2 of 2 comparable with one finding. Check the planned total even at 100%. If the first of six inputs produces a finding, replay compares one of one attempted and leaves five unevaluated. Coverage is partial whenever any planned case lacks a comparison.
 

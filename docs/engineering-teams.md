@@ -1,20 +1,14 @@
 # Undertow for engineering teams
 
-After CI passes, pick one question a caller would ask about the pull request. Will a shopper still see “Sold out” when the last unit is reserved? Will a payment of exactly 100 still qualify for a fee waiver?
+**Team workflow.** A maintainer adds the versioned caller. Authors open PRs as usual. Reviewers inspect the [check and comment](pull-requests.md#planned-pr-feedback). With the [current preview](pull-requests.md#set-up-once) a repository writer can [select one behavior](pull-requests.md#select-one-finding) and commit one verified test to the PR branch. Keep `skip` for no change. Cases specific to your business can supplement discovery.
 
-Undertow runs the same inputs on two Git commits. It reports a **finding** when each commit gives a stable result and the difference persists when the case runs alone. The reviewer decides whether the change is a bug, a fix or an intentional change to the contract.
+**Current example.** Follow the [one-file setup](pull-requests.md#set-up-once). [Automatic comparison](pull-requests.md#automatic-cases) needs no root scenario. The payment team can add one to exercise more amounts. The [hosted comparison](https://github.com/alpercandemir/undertow-showcase/actions/runs/49491023089#summary-152357450106) shows the earlier download flow. The runner [prepares each revision](pull-requests.md#project-dependencies) from its committed manifests. Review version changes alongside the two observations. Automated comparison alone never generates a test.
 
-```mermaid
-flowchart LR
-    accTitle: From caller inputs to a verified regression test
-    accDescr: Run the same cases on both commits, reproduce differences, then decide which behavior to keep and test where supported.
-    scenario["Pick inputs"] --> replay["Run both commits"]
-    replay --> confirm["Confirm differences"]
-    confirm --> decide["Choose a side"]
-    decide --> test["Verify a test"]
-```
+Pick one question a caller would ask about a pull request. Will a shopper still see “Sold out” when the last unit is reserved? Will a payment of exactly 100 still qualify for a fee waiver?
 
-[Try a PR review](#review-a-payment-change) · [Choose a workflow](#choose-a-workflow) · [Automatic PR check](pull-requests.md) · [Manual Action](#run-a-manual-github-actions-review) · [Plan a pilot](#try-it-with-one-team)
+[Set up the current GitHub Actions job](pull-requests.md#set-up-once) once. On every trusted internal PR the job runs the planned inputs on both commits. A **finding** means the difference was stable and repeated with that input alone. Reviewers decide whether it is a bug, a fix or an intentional change to the contract.
+
+[Review a payment change](#review-a-payment-change) · [Supported projects](#supported-projects) · [Plan a pilot](#try-it-with-one-team)
 
 ## What passing tests can miss
 
@@ -38,25 +32,7 @@ Python considers `False == 0` true. The [listing test](../evaluation/replay-exam
 
 Suppose a PR simplifies a fee calculation. The published rule waives the fee for payments **of 100 or more**. The reviewer wants to know whether the threshold moved.
 
-[Install the CLI with pytest](../README.md#install-the-cli) and activate its environment. Use trusted commits, reviewed scenarios and synthetic inputs in a [disposable environment without credentials](../SECURITY.md). Replay executes project code with your permissions. Temporary copies cannot prevent writes to external files or services.
-
-### Create a practice branch
-
-Run these commands in one shell to create a temporary Git repository. For your own PR, start at the project root with both revisions available locally, commit your changes and install the dependencies needed by both commits.
-
-```sh
-demo=$(mktemp -d)
-git init -q -b main --template= "$demo/payments"
-cd "$demo/payments"
-git config user.name Demo
-git config user.email demo@example.invalid
-echo 'def calculate_fee(amount: int): return 0 if amount >= 100 else 5' > payment.py
-git add payment.py
-git commit -qm "Waive the fee from 100"
-git switch -qc simplify-fees
-echo 'def calculate_fee(amount: int): return 5 if amount <= 100 else 0' > payment.py
-git commit -qam "Simplify the fee calculation"
-```
+The [sample PR](https://github.com/alpercandemir/undertow-showcase/pull/9) changes `calculate_fee(amount)` in `payment.py` from `return 0 if amount >= 100 else 5` to `return 5 if amount <= 100 else 0`. Both existing tests passed.
 
 ### Choose the cases together
 
@@ -92,19 +68,11 @@ def probe(amount):
     return calculate_fee(amount)
 ```
 
-For your own project, [`undertow init --against main`](installation.md#ask-for-a-suggestion) can suggest cases for a supported Python, JavaScript or TypeScript function. Review those suggestions and commit the configuration and any probe the team wants to reuse. Add `.undertow/` to `.gitignore` so reports stay local.
+Merge both files into the target branch and [connect the workflow](pull-requests.md#set-up-once). The probe calls the same function on both commits and returns the fee.
 
 ### Compare the branch
 
-```sh
-undertow doctor --against main
-undertow review --against main --output .undertow/payment-review
-cat .undertow/payment-review/summary.md
-```
-
-`doctor` checks prerequisites without running the project. `review` compares the merge base of `main` and `HEAD` (**base**) with the committed branch tip (**head**). It reads the same reviewed configuration and probe for both commits. A warning about uncommitted files is expected in this demo.
-
-All six inputs are comparable. Five match. The CLI shows one finding.
+Open the PR and read the Actions summary. All six inputs are comparable. Five match. One differs.
 
 ```text
 Case: At threshold
@@ -119,7 +87,7 @@ head: {"returned": 5}
 flowchart TD
     accTitle: Review each planned case after CI passes
     accDescr: Investigate missing results, record matches and ask which behavior to preserve for each finding. Consult the API owner if the contract is unclear.
-    run["After CI, replay the PR"] --> results["Check each planned case"]
+    run["Open or update the PR"] --> results["Check each planned case"]
     results -->|Missing comparison| gap["Investigate the gap"]
     results -->|Unchanged| record["Record what matched"]
     results -->|Finding| contract{"Which behavior<br/>should callers expect?"}
@@ -128,7 +96,7 @@ flowchart TD
     contract -->|Undecided| ask["Ask the API owner"]
 ```
 
-Read the status **and** the planned, attempted and comparable counts in `summary.md`. A finding can coexist with missing comparisons.
+Read the status **and** the planned, attempted and comparable counts in the Actions summary. A finding can coexist with missing comparisons.
 
 | Status | Review action |
 | --- | --- |
@@ -140,44 +108,28 @@ Python normally stops at the first confirmed difference. The stock example can s
 
 ### Keep a regression test
 
-The fee waiver includes 100, so choose `base` at the prompt. Export before changing the branch or the scenario.
-
-```sh
-undertow export --against main --evidence .undertow/payment-review \
-  --expect ask --output .undertow/payment-test
-```
-
-| Choice | When to use it | Expected verification |
-| --- | --- | --- |
-| `base` | Callers still rely on the old behavior. | Base passes, head fails. |
-| `head` | The new behavior implements the intended change. | Base fails, head passes. |
-| `skip` | The team wants to keep only the report. | No test requested. |
-
-For this PR, look for `base pass · head fail`. Undertow saves the verified test only if it passes on base and fails at the generated assertion on head with the recorded fee of 5. A missing module or unrelated failure cannot verify the test. Check `verification.json` and `test_undertow_regression.py` in `.undertow/payment-test/`. A [draft-only export](installation.md#keep-one-finding) skips verification.
+The fee waiver includes 100. Select `base` in the [Actions form](pull-requests.md#choose-a-test) for this finding to commit a test. The test passes on base and fails on head at the assertion with the recorded fee of 5. Inspect the test and its proof. If the change was intentional instead, the `head` option protects the new rule. You can also leave the decision open.
 
 Here is how a reviewer could explain the decision on the PR.
 
-> Payments of 100 now incur a fee of 5. We compared all six cases, and the other five matched, including 99 and 101. Our rule includes 100, so please restore the waiver and add the verified test with the fix.
+> Payments of 100 now incur a fee of 5. We compared all six cases, and the other five matched, including 99 and 101. Our rule includes 100, so please restore the waiver in a separate commit after the test lands.
 
 ### Check the fix
 
-Inspect the test before adopting it. In the **temporary payments repository only**, restore the waiver, run the test and commit the fix before replaying the branch.
+Check the exact test commit in project CI. In the [hosted exercise](plans/21-test-commit.md#hosted-acceptance),
+both PR workflows required approval, so the reviewer ran only the project's
+payment suite. The new test expected 0 and observed 5. Both earlier tests
+passed. After a separate author fix, all three passed. Only the new test
+differed from the target, so automatic discovery found no eligible change.
 
-```sh
-mkdir tests
-cp .undertow/payment-test/test_undertow_regression.py tests/
-echo 'def calculate_fee(amount: int): return 5 if amount < 100 else 0' > payment.py
-python3 -m pytest -q
-git add tests/test_undertow_regression.py payment.py
-git commit -qm "Restore the waiver at 100"
-undertow review --against main
-```
+For the configured six-case scenario above, restore the waiver in a separate
+commit and check the new head. Expect all six reviewed cases to match.
 
-Expect one passing test and six unchanged cases. Reuse the last command on later PRs that touch this rule. Omitting `--output` gives each review a fresh directory.
+<a id="choose-a-workflow"></a>
 
-## Choose a workflow
+## Supported projects
 
-Choose the interface your callers use. Each configuration describes one scenario. Use `--config` to select a different file for another workflow and repeat that option through export. Only Python, JavaScript and TypeScript support verified test export.
+Each current configuration describes one scenario. Choose the interface your callers use.
 
 | What the team maintains | What to compare | What you can keep |
 | --- | --- | --- |
@@ -229,20 +181,22 @@ sequenceDiagram
     Author->>Assistant: Simplify the fee calculation
     Assistant-->>Author: Propose a patch
     Author->>Author: Inspect, commit and run tests
-    Author->>Undertow: Replay the agreed cases
+    Author->>Undertow: Open the pull request
     Undertow-->>Reviewer: Show both results and coverage
     Reviewer-->>Author: Request a fix or document the decision
 ```
 
-This workflow uses the ordinary CLI. Replay requires no model calls or API keys.
+GitHub Actions runs replay without model calls or API keys.
 
 ## How replay produces evidence
+
+Only an explicit choice starts verification.
 
 ```mermaid
 flowchart TD
     accTitle: How the coordinator compares snapshots
     accDescr: The coordinator uses one adapter for both revisions. All adapters produce evidence. Python, JavaScript and TypeScript also support verified tests.
-    cli["CLI and reviewed scenario"] --> core["Python coordinator"]
+    cli["PR and optional scenarios"] --> core["Python coordinator"]
     git["Base and head snapshots"] --> core
     core --> py["Python"]
     core --> js["JavaScript or TypeScript"]
@@ -259,50 +213,17 @@ flowchart TD
 
 The [coordinator](architecture.md#components-and-entry-points) handles Git snapshots, time limits and comparisons. Adapters run the selected scenario. By default, each side runs twice, with a fresh copy for each batch. A difference that disappears when the case runs alone stays unconfirmed.
 
-Keep the three files from the installed CLI together. If a branch moved or the probe changed, run a fresh review. With multiple findings, `--expect ask` lets you pick one before choosing a side.
-
-| File | When to use it |
-| --- | --- |
-| `summary.md` | Read both outcomes and check coverage during review. |
-| `report.json` | Identify the exact commits, cases, observations and finding IDs. |
-| `review.json` | Let export check that the report, settings and commit pair still match. |
-
-## Run a manual GitHub Actions review
-
-If you trust all internal branches and want to reuse the payment scenario on each PR, follow the [automatic PR setup](pull-requests.md). That workflow runs the installed CLI and keeps all three files for export. The manual steps below apply to the Python Action.
-
-Use the [Python workflow example](examples/behavior-replay.yml) for a trusted PR after normal CI passes. A platform engineer can add the workflow to the default branch and install the dependencies needed on both revisions. Keep the runner ephemeral and read-only, without secrets or persisted checkout credentials. Only use inputs and outputs suitable for the job summary and artifact.
-
-```mermaid
-sequenceDiagram
-    accTitle: Manually dispatch a Python comparison after CI
-    accDescr: A maintainer supplies both commit IDs and a reviewed probe. The reviewer checks the job summary and available artifacts before recording a decision.
-    actor Maintainer
-    participant CI as Normal CI
-    participant Action as Python replay Action
-    participant Reviewer
-    CI-->>Maintainer: Candidate commit passed
-    Maintainer->>Action: Dispatch with both SHAs and reviewed probe
-    Action-->>Reviewer: Publish status and job summary
-    opt Both report files exist
-        Action-->>Reviewer: Attach JSON and Markdown evidence
-    end
-    Reviewer-->>Maintainer: Record the decision on the PR
-```
-
-1. Supply the full merge-base and candidate SHAs, the path to the reviewed probe on the workflow branch and the project modules it imports. Both commits must be available in the candidate checkout.
-2. Inspect `steps.replay.outputs.status` and the summary even when the job succeeds. The [example pins a v1 producer](behavior-replay.md#dispatch-from-github-actions). Treat missing case counts as unknown. Pin a reviewed revision with v2 support for case accounting.
-3. For a verified test, repeat the review locally with the same probe and modules. Supply the recorded commits with `undertow review --against "$BASE_SHA" --head "$HEAD_SHA"`. Use the export command it prints. The Action artifact lacks the installed CLI's `review.json` receipt.
+The [workflow artifacts](pull-requests.md#choose-a-test) record both commits, the cases, the comparison and any verified tests. When a branch moves, use the new run for that commit.
 
 ## Try it with one team
 
-Start with one API that changes often and a reviewer who knows its callers. Keep replay on demand while the team measures its value. The [roadmap](roadmap.md#readiness-decision) leaves broader adoption open.
+Start with one API that changes often and a reviewer who knows its callers. Keep the check optional while the team measures its value. The [roadmap](roadmap.md#readiness-decision) leaves broader adoption open.
 
 | Suggested timing | Who | What to do |
 | --- | --- | --- |
 | Week 1 | API owner and QA engineer | Choose the paths that qualify for review. Agree on a reusable scenario and record setup time. |
-| Week 2 | PR authors and reviewers | Run the probe locally on qualifying PRs after CI. Write down the planned decision before reading the report. |
-| Week 3 | Platform engineer | Try the manual workflow on a trusted Python PR. Check access, artifact contents and how reviewers handle gaps. |
+| Week 2 | PR authors and reviewers | Record the planned decision before opening the Actions summary for each qualifying PR. |
+| Week 3 | Platform engineer | Check access, artifact contents and how reviewers handle gaps. |
 | Week 4 | Engineering lead and reviewers | Compare decisions before and after replay. Review follow-up work, time spent and voluntary reuse. |
 
 Keep one entry per qualifying PR, including missed and unavailable runs. Record the commit pair, coverage, planned action, final decision, link to a fix or test, minutes spent and who requested the run. Keep private details with your team.

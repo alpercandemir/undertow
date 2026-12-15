@@ -1,20 +1,53 @@
 # Undertow roadmap
 
-**Session 13 completed on 2026-12-15.** [PR workflow](pull-requests.md) · [Hosted example](plans/13-pr-onboarding.md#hosted-follow-up) · [Handoff](plans/13-pr-onboarding.md#handoff) · [Readiness report](../evaluation/readiness-2026-12-14.md) · [Installed CLI](installation.md) · [HTTP guide](http-replay.md) · [JavaScript and TypeScript guide](javascript-replay.md) · [Command guide](command-replay.md) · [Adapter guide](adapters.md) · [Reliability matrix](../CONTRIBUTING.md#replay-reliability-matrix) · [Start a session](sessions.md) · [Project instructions](../AGENTS.md) · [Current architecture](architecture.md) · [Glossary](../GLOSSARY.md)
+**2026-12-15 · Session 23 in progress.** [Release validation](plans/23-release-validation.md) · [Current PR guide](pull-requests.md) · [Actions design](adr/0012-actions-lifecycle.md) · [Migration](plans/15-actions-transition.md) · [Sessions](sessions.md) · [Architecture](architecture.md) · [Glossary](../GLOSSARY.md)
 
-Help maintainers of libraries, command-line tools and backend services see what changed for callers after tests pass. Let them keep the behavior they choose through a verified regression test wherever the adapter supports it.
+Help reviewers answer two questions on a pull request. What changed for callers? Which behavior should the project protect with a test?
+
+## The planned review
+
+| Stage | What a team does | What Undertow must demonstrate |
+| --- | --- | --- |
+| Install | Add one versioned workflow file | GitHub prepares tools and isolates dependencies without a local install. |
+| Discover | Open a trusted internal PR | Find supported changes without configuration and add reviewed cases when present. |
+| Compare | Inspect the inputs and coverage | Reproduce each difference on both exact revisions and in isolation. |
+| Review | Read the PR check and one updated comment when needed | Distinguish a finding, a match, a gap and no eligible target. |
+| Decide | Copy a finding reference into the Actions form and choose original or changed behavior | Bind the decision to a current PR and exact evidence. Without a choice, stop at the report. |
+| Protect | Review the new test commit on the same branch | Verify just the chosen expectation. Leave application code and existing files alone. |
+| Release | Approve a candidate in GitHub | Produce versioned workflows, compatibility evidence and generated release notes. |
+| Validate | Review the showcase and external pilot | Measure usefulness, coverage, latency and manual effort separately. |
+
+**Current boundary.** The [one-file preview](pull-requests.md#set-up-once) discovers supported changes and accepts an optional reviewed target scenario. [Showcase #10](plans/16-actions-distribution.md#hosted-evidence) exercised the original review, the external workflows and rollback. [Showcase #11–15](plans/17-project-setup.md#hosted-evidence) exercised isolated dependency setup and two unavailable environments. Those historical jobs prepared both downloads. [Showcase #16–23](plans/18-automatic-discovery.md#hosted-evidence) exercised automatic and mixed plans. [Session 19](plans/19-pr-feedback.md) adds advisory feedback.
+
+[Session 20](plans/20-review-decision.md#hosted-evidence) validated the decision form on a private synthetic PR. Both choices and skip worked in GitHub. A non-default ref and a stale reference were refused. That preview ends at the summary. [Session 21](plans/21-test-commit.md#hosted-acceptance) verified one test per fresh choice on GitHub. The writer added only that file to each PR branch. The project suite needed a separate run on both commits. Keeping base required an author fix.
 
 ## Readiness decision
 
-The [independent audit](../evaluation/audit-2026-12-14.md) led to [three high-severity fixes](../evaluation/audit-fixes-2026-12-14.md), [four medium-severity fixes](../evaluation/audit-medium-2026-12-14.md) and [three low-severity fixes](../evaluation/audit-low-2026-12-14.md). Hosted validation of the revised candidate and the adoption decision remain open.
+The [independent audit](../evaluation/audit-2026-12-14.md) led to [three high-severity fixes](../evaluation/audit-fixes-2026-12-14.md), [four medium-severity fixes](../evaluation/audit-medium-2026-12-14.md) and [three low-severity fixes](../evaluation/audit-low-2026-12-14.md). The configured rehearsals use synthetic projects. Broader validation and the adoption decision remain open.
 
-**Delay v1.0.** The [local assessment](../evaluation/readiness-2026-12-14.md) supports trusted, on-demand review on the tested macOS and Linux systems. Both full suites ran 242 tests with two expected historical failures each. Nine selected exports reproduced both outcomes independently. The candidate includes uncommitted code. Check the manifest and hosted CI on a reviewed commit before reconsidering release. A completed assessment grants no release approval.
+**Delay v1.0.** The [local assessment](../evaluation/readiness-2026-12-14.md) supports trusted, on-demand review on the tested macOS and Linux systems. Both full suites ran 242 tests with two expected historical failures each. Nine selected exports reproduced both outcomes independently. That assessment included uncommitted code. Check the manifest and hosted CI on a reviewed commit before reconsidering release. A completed assessment grants no release approval.
 
-Adoption remains open with 0/2 external projects and 0/10 external reviews recorded. Enroll two maintainers before their next five qualifying reviews each. Reassess linked actions, voluntary requests and effort after those ten slots. Keep internal exporter decisions, recurring automation and Java/Kotlin demand separate.
+Adoption remains open with 0/2 external projects and 0/10 external reviews recorded. Enroll two maintainers before their next five qualifying reviews each. Reassess linked actions, voluntary requests and effort after those ten slots. The Actions product direction is accepted. Keep the original pilot enrollment, fixed inputs and scoring separate from automatic runs, internal exporter decisions and Java/Kotlin demand.
 
 ## Implementation queue
 
-The status column is the single source of progress. Session 00 covers planning. Versions group deliverables and do not imply releases or dates.
+Session 19 is complete under the [revised scope](adr/0017-hosted-fork-validation.md). Keep the [real fork PR check](release-notes.md#post-release-fork-validation) open until after merge, push and release. A completed plan does not authorize publication.
+
+| Session | Milestone | Plan | Requires | Status |
+| --- | --- | --- | --- | --- |
+| 15 | Plan | [Actions architecture and migration](plans/15-actions-transition.md) | 14 | Done |
+| 16 | Install | [One caller and versioned distribution](plans/16-actions-distribution.md) | 15 | Done |
+| 17 | Install | [Detect projects and prepare dependencies](plans/17-project-setup.md) | 16 | Done |
+| 18 | Discover and compare | [Automatic and configured cases](plans/18-automatic-discovery.md) | 17 | Done |
+| 19 | Review | [PR feedback and coverage](plans/19-pr-feedback.md) | 18 | Done |
+| 20 | Decide | [Choose a finding in Actions](plans/20-review-decision.md) | 19 | Done |
+| 21 | Protect | [Verify and commit one test](plans/21-test-commit.md) | 20 | Done |
+| 22 | Validate | [Performance, security and recovery](plans/22-actions-reliability.md) | 21 | Done |
+| 23 | Release and validate | [Showcase, pilot and release decision](plans/23-release-validation.md) | 22 | In progress |
+
+Session 22 is complete. Resume [Session 23](plans/23-release-validation.md#handoff) from the first unmet check. No release or pilot authorization carries forward. The [decision preview](adr/0018-decision-preview.md) grants no future approval.
+
+### Completed foundations
 
 | Session | Milestone | Plan | Requires | Status |
 | --- | --- | --- | --- | --- |
@@ -32,14 +65,15 @@ The status column is the single source of progress. Session 00 covers planning. 
 | 11 | Onboarding | [Installable CLI and first review](plans/11-developer-experience.md) | 09, 10 | Done |
 | 12 | v1.0 readiness | [Validation and stabilization](plans/12-stabilization.md) | 11 | Done |
 | 13 | Onboarding | [Local and pull request reviews](plans/13-pr-onboarding.md) | 11 | Done |
+| 14 | Onboarding | [One GitHub Actions review](plans/14-actions-review.md) | 13 | Done |
 
 UT numbers are planning references. Use session numbers even when issue trackers differ.
 
 ### Selecting work
 
-Resume the lowest numbered **In progress** session first. Otherwise take the lowest numbered **Ready** row. A **Pending** row becomes Ready when all prerequisites are Done and present here. Refresh stale statuses from the checked-out evidence. Session 10 can proceed after 07 even if 08 or 09 is blocked. The default order is numeric.
+Resume the lowest numbered **In progress** session first. Otherwise take the lowest numbered **Ready** row. A **Pending** row becomes Ready when all prerequisites are Done and present here. Refresh stale statuses from the checked-out evidence. Follow the dependency column and the [Actions checks](sessions.md#actions-sessions). The default order is numeric.
 
-A **Blocked** row needs a specific reason and resume condition in its plan. A **Done** row has satisfied the plan's acceptance checks with evidence. Completion records local implementation, independent of publication or merge. If the checkout lacks required changes, identify the missing prerequisite rather than duplicating work.
+A **Blocked** row needs a specific reason and resume condition in its plan. A **Done** row has satisfied the plan's acceptance checks with evidence. Sessions 00–14 recorded local completion. For 16–23 retain the hosted evidence required by each plan before marking it Done. If the checkout lacks required changes, identify the missing prerequisite rather than duplicating work.
 
 ## Decisions in force
 
@@ -47,24 +81,41 @@ A **Blocked** row needs a specific reason and resume condition in its plan. A **
 | --- | --- |
 | [0001 · Core](adr/0001-language-independent-core.md) | Retain Python, separate shared behavior from adapters, add universal command replay. |
 | [0002 · Protocol](adr/0002-adapter-protocol.md) | Versioned JSON, third-party integrations and explicit levels of capability. |
-| [0003 · Configuration](adr/0003-project-configuration.md) | Use `undertow.yml` with JSON Schema. |
+| [0003 · Configuration](adr/0003-project-configuration.md) | Use the schema for explicit scenarios. The Actions plan also works without this file. |
 | [0004 · Repository](adr/0004-monorepo.md) | Develop official adapters and shared contracts together. |
-| [0005 · Languages](adr/0005-native-runtime-order.md) | Add JavaScript and TypeScript next. Evaluate Java and Kotlin after adoption evidence. |
+| [0005 · Languages](adr/0005-native-runtime-order.md) | Keep JavaScript and TypeScript alongside Python. Evaluate Java and Kotlin after adoption evidence. |
 | [0006 · Adapter messages](adr/0006-adapter-frames.md) | Use one request and response file per call, correlate ordered outcomes and bind proofs to the draft. |
 | [0007 · Native tests](adr/0007-native-test-runner.md) | Verify standalone node:test files on Node 24 and 26 against source or clean TypeScript builds. |
 | [0008 · Local HTTP](adr/0008-local-http-listener.md) | Pass a bound loopback listener and fresh storage to each service. Compare complete request sequences. |
 | [0009 · Installed review](adr/0009-installed-review.md) | Bind saved reports to the effective settings and commit pair before verified export. |
 | [0010 · Input identity](adr/0010-ordered-input-identity.md) | Bind nested key order for native arguments and HTTP JSON payloads. |
+| [0011 · Historical baseline](adr/0011-actions-review.md) | The legacy callee retains eager export. |
+| [0012 · GitHub Actions](adr/0012-actions-lifecycle.md) | One versioned caller, automatic comparison, optional scenarios and PR feedback. |
+| [0013 · Test adoption](adr/0013-test-adoption.md) | Explicit choice, read-only verification and a separate guarded test commit. |
+| [0014 · Revision environments](adr/0014-revision-environments.md) | Inspect committed manifests, isolate package trees and bind preparation evidence to the comparison. |
+| [0015 · Automatic plans](adr/0015-automatic-plans.md) | Index ordered scenarios, settings, provenance and receipts independently of report versions. |
+| [0016 · PR feedback](adr/0016-pr-feedback.md) | Check the current run and reconcile a single comment using publisher job records. |
+| [0017 · Hosted fork validation](adr/0017-hosted-fork-validation.md) | Exercise a real fork PR after release. Keep the guards and local tests in place. |
+| [0018 · Decision preview](adr/0018-decision-preview.md) | Require an authorized dispatch and one current finding from the original upload. Earlier previews confer no approval. |
+| [0019 · Selected test](adr/0019-selected-test-commit.md) | Check the proposed location and both proofs before one conditional addition. |
+| [0020 · Actions deadlines](adr/0020-actions-deadlines.md) | Budget both jobs together and retain explicit gaps without authorizing a write. |
 
 Use test-driven development, small PRs and independent reviews. Prefer deterministic, editable suggestions during onboarding. Postpone browser and mobile testing, model-generated probes, a hosted dashboard, blocking every PR and a coordinator rewrite.
 
 ## First comparison
 
-The README follows [an HTTPX pull request](../README.md#what-changed-in-httpx) and separates [local review](../README.md#review-your-branch), an opt-in [PR workflow](pull-requests.md) for trusted internal branches and the [manual Python Action](behavior-replay.md#dispatch-from-github-actions). The timings below cover the earlier local installation path. They exclude downloading Undertow from GitHub.
+The [Session 22 trial](../evaluation/actions-reliability-2026-12-15.md#github-timing)
+measured 20 hosted reviews. All 12 normal runs had visible feedback within
+43 seconds and completed within 45 seconds of runner start. The longest
+normal wait from PR creation was 52 seconds. All four slow batches left
+three inputs unavailable each. See the [measurement rules](plans/22-actions-reliability.md)
+and [limits across jobs](adr/0020-actions-deadlines.md). The local numbers below exclude downloading Undertow and cannot establish hosted performance.
 
-The [stock demo](../README.md#first-review) reached 6/6 comparable inputs and one confirmed finding in 8.18 seconds, including the local build and installation. Verification finished at 9.07 seconds. The [Session 11 baseline](plans/11-developer-experience.md#timed-onboarding) was 7.72 and 8.31 seconds. Both [scripted macOS measurements](../evaluation/readiness-2026-12-14.md#onboarding) exclude acquiring prerequisites and human reading and decision time.
+The [stock demo](installation.md#first-review) reached 6/6 comparable inputs and one confirmed finding in 8.18 seconds, including the local build and installation. Verification finished at 9.07 seconds. The [Session 11 baseline](plans/11-developer-experience.md#timed-onboarding) was 7.72 and 8.31 seconds. Both [scripted macOS measurements](../evaluation/readiness-2026-12-14.md#onboarding) exclude acquiring prerequisites and human reading and decision time.
 
 ## Why reliability comes first
+
+The [Session 18 corpus](plans/18-automatic-discovery.md#discovery-measurements) found differences on 11 of 15 synthetic changes automatically. Hand-picked witnesses covered all 15. The new planner found no eligible target in the historical rerun.
 
 In the [historical trial](../evaluation/benchmark.md#runtime-product-value-after-passing-tests), automatic discovery found no eligible targets in 21 comparisons. Reused probes produced five differences. One added material evidence beyond the PR description and tests. The labels were known in advance. Treat that as retrospective evidence and measure whether a live reviewer would use Undertow again.
 

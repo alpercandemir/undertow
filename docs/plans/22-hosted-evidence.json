@@ -1,0 +1,1030 @@
+{
+  "session": 22,
+  "date": "2026-12-15",
+  "scope": "Hosted synthetic checks only. Exact private PRs, commits, links, grants, timestamps and artifact records are retained separately.",
+  "candidate": {
+    "engine": "3116da23cb3e0cde1506ce9ca4c14b148f6b5b89",
+    "workflow": "c6aecbfc8924cf95af2449de1502fc28dc7d3b76",
+    "branch": "codex/release-candidate/session22",
+    "attempt": "https://github.com/alpercandemir/undertow/actions/runs/49531370205/attempts/1",
+    "event": "push",
+    "started": "2026-12-15T11:38:48Z",
+    "completed": "2026-12-15T11:43:59Z",
+    "conclusion": "success",
+    "jobs": {
+      "ci / native-replay (24)": "success",
+      "ci / action-source": "success",
+      "ci / command-fixtures": "success",
+      "ci / native-replay (26)": "success",
+      "ci / public-content": "success",
+      "candidate": "success",
+      "publish": "skipped"
+    },
+    "archive": "sha256:8dde95e949d2330a251306c7ead656346df9c7e971db8aa47556ecc6c7652f16",
+    "files": {
+      "undertow-0.10.0.tar.gz": "7c10c65f288e03166b3991a92d68d7f4a0f60bab2487af22a368ea14e81ed0f2",
+      "undertow.yml": "59ae123e050706e6861cbc714b66678fe4b3b7d08245b2501101d47ae426a644",
+      "undertow-0.10.0-py3-none-any.whl": "bd9d3a36fd11f621c447f93f06611998b6f538da780b4c56a64e583da1dd8407",
+      "NOTES.md": "d519cdf250f6396ec4d3af7a6cc23e3c747313f105d26c76c1c49937bc7a1b9c",
+      "SHA256SUMS": "631502153261e374773b4895013040882f01f689ebe50ddde5df41a18cfdfbd9"
+    },
+    "logs": {
+      "1_candidate.txt": {
+        "grants": {
+          "Contents": "read",
+          "Metadata": "read"
+        },
+        "stats": [
+          "Ran 6 tests in 0.074s",
+          "OK"
+        ],
+        "runner": [
+          "'2.338.2'",
+          "20261111.635",
+          "ubuntu-24.04",
+          "20261129.29.1"
+        ],
+        "marker_leak": false
+      },
+      "2_ci _ command-fixtures.txt": {
+        "grants": {
+          "Contents": "read",
+          "Metadata": "read"
+        },
+        "stats": [
+          "Ran 6 tests in 0.512s",
+          "OK",
+          "Ran 6 tests in 0.613s",
+          "OK",
+          "Ran 3 tests in 5.782s",
+          "OK"
+        ],
+        "runner": [
+          "'2.338.2'",
+          "20261111.635",
+          "ubuntu-24.04",
+          "20261129.29.1"
+        ],
+        "marker_leak": false
+      },
+      "3_ci _ public-content.txt": {
+        "grants": {
+          "Contents": "read",
+          "Metadata": "read"
+        },
+        "stats": [],
+        "runner": [
+          "'2.338.2'",
+          "20261111.635",
+          "ubuntu-24.04",
+          "20261129.29.1"
+        ],
+        "marker_leak": false
+      },
+      "4_ci _ native-replay (26).txt": {
+        "grants": {
+          "Contents": "read",
+          "Metadata": "read"
+        },
+        "stats": [
+          "v26.13.1",
+          "Ran 6 tests in 2.084s",
+          "OK",
+          "Ran 42 tests in 58.028s",
+          "OK",
+          "Ran 9 tests in 17.724s",
+          "OK",
+          "Ran 2 tests in 9.495s",
+          "OK",
+          "Ran 40 tests in 74.065s",
+          "OK"
+        ],
+        "runner": [
+          "'2.338.2'",
+          "20261111.635",
+          "ubuntu-24.04",
+          "20261129.29.1"
+        ],
+        "marker_leak": false
+      },
+      "5_ci _ action-source.txt": {
+        "grants": {
+          "Contents": "read",
+          "Metadata": "read"
+        },
+        "stats": [
+          "Ran 369 tests in 266.337s",
+          "OK (skipped=50, expected failures=2)"
+        ],
+        "runner": [
+          "'2.338.2'",
+          "20261111.635",
+          "ubuntu-24.04",
+          "20261129.29.1"
+        ],
+        "marker_leak": false
+      },
+      "6_ci _ native-replay (24).txt": {
+        "grants": {
+          "Contents": "read",
+          "Metadata": "read"
+        },
+        "stats": [
+          "v24.22.3",
+          "Ran 6 tests in 2.241s",
+          "OK",
+          "Ran 42 tests in 59.086s",
+          "OK",
+          "Ran 9 tests in 18.497s",
+          "OK",
+          "Ran 2 tests in 10.071s",
+          "OK",
+          "Ran 40 tests in 75.949s",
+          "OK"
+        ],
+        "runner": [
+          "'2.338.2'",
+          "20261111.635",
+          "ubuntu-24.04",
+          "20261129.29.1"
+        ],
+        "marker_leak": false
+      }
+    }
+  },
+  "runner": "GitHub-hosted Ubuntu 24.04, Python 3.12.16, fresh environments. No explicit cache restore. Underlying image cache unknown.",
+  "seconds": "Queue from run creation. Author wait from PR creation. First comparable uses engine wall start plus monotonic offset. Visibility bounded above by actual comment timestamp plus one second or by receipt of the downloaded archive. Total from first job start to completed run update.",
+  "samples": [
+    {
+      "case": "small",
+      "condition": "cold",
+      "repeat": 1,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 3,
+        "attempted": 3,
+        "comparable": 3,
+        "counts": {
+          "unchanged": 2,
+          "confirmed_difference": 1
+        },
+        "percentage": 100.0
+      },
+      "queue": 3.0,
+      "author_wait": 46.0,
+      "run_wait": 43.0,
+      "install": 11.0,
+      "dependencies": 0.0066,
+      "discovery": 0.0051,
+      "comparison": 1.003,
+      "first": 19.211,
+      "visible_upper": 37.0,
+      "source": "comment",
+      "transition": 3.0,
+      "total": 40.0,
+      "author_visible_upper": 43.0
+    },
+    {
+      "case": "multi",
+      "condition": "cold",
+      "repeat": 1,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 12,
+        "attempted": 12,
+        "comparable": 12,
+        "counts": {
+          "unchanged": 8,
+          "confirmed_difference": 4
+        },
+        "percentage": 100.0
+      },
+      "queue": 2.0,
+      "author_wait": 41.0,
+      "run_wait": 37.0,
+      "install": 8.0,
+      "dependencies": 0.0387,
+      "discovery": 0.0229,
+      "comparison": 5.356,
+      "first": 14.573,
+      "visible_upper": 34.0,
+      "source": "comment",
+      "transition": 2.0,
+      "total": 35.0,
+      "author_visible_upper": 40.0
+    },
+    {
+      "case": "mixed",
+      "condition": "cold",
+      "repeat": 1,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 4,
+        "attempted": 4,
+        "comparable": 4,
+        "counts": {
+          "confirmed_difference": 1,
+          "unchanged": 3
+        },
+        "percentage": 100.0
+      },
+      "queue": 3.0,
+      "author_wait": 38.0,
+      "run_wait": 35.0,
+      "install": 8.0,
+      "dependencies": 0.0408,
+      "discovery": 0.0128,
+      "comparison": 2.5131,
+      "first": 14.69,
+      "visible_upper": 30.0,
+      "source": "comment",
+      "transition": 3.0,
+      "total": 32.0,
+      "author_visible_upper": 36.0
+    },
+    {
+      "case": "unsupported",
+      "condition": "cold",
+      "repeat": 1,
+      "status": "no_eligible_targets",
+      "coverage": {
+        "planned": 0,
+        "attempted": 0,
+        "comparable": 0,
+        "counts": {},
+        "percentage": null
+      },
+      "queue": 3.0,
+      "author_wait": 36.0,
+      "run_wait": 33.0,
+      "install": 9.0,
+      "dependencies": 0.0154,
+      "discovery": 0.0055,
+      "comparison": 0.0,
+      "first": null,
+      "visible_upper": 37.365,
+      "source": "archive download",
+      "transition": 3.0,
+      "total": 30.0,
+      "author_visible_upper": 43.365
+    },
+    {
+      "case": "over-budget",
+      "condition": "cold",
+      "repeat": 1,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 18,
+        "attempted": 15,
+        "comparable": 15,
+        "counts": {
+          "unchanged": 10,
+          "confirmed_difference": 5,
+          "unavailable": 3
+        },
+        "percentage": 100.0
+      },
+      "queue": 3.0,
+      "author_wait": 61.0,
+      "run_wait": 56.0,
+      "install": 9.0,
+      "dependencies": 0.0781,
+      "discovery": 0.0492,
+      "comparison": 15.196,
+      "first": 13.76,
+      "visible_upper": 49.0,
+      "source": "comment",
+      "transition": 3.0,
+      "total": 53.0,
+      "author_visible_upper": 57.0
+    },
+    {
+      "case": "small",
+      "condition": "cold",
+      "repeat": 2,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 3,
+        "attempted": 3,
+        "comparable": 3,
+        "counts": {
+          "unchanged": 2,
+          "confirmed_difference": 1
+        },
+        "percentage": 100.0
+      },
+      "queue": 3.0,
+      "author_wait": 38.0,
+      "run_wait": 34.0,
+      "install": 7.0,
+      "dependencies": 0.0071,
+      "discovery": 0.017,
+      "comparison": 0.9572,
+      "first": 13.38,
+      "visible_upper": 29.0,
+      "source": "comment",
+      "transition": 2.0,
+      "total": 31.0,
+      "author_visible_upper": 36.0
+    },
+    {
+      "case": "multi",
+      "condition": "cold",
+      "repeat": 2,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 12,
+        "attempted": 12,
+        "comparable": 12,
+        "counts": {
+          "unchanged": 8,
+          "confirmed_difference": 4
+        },
+        "percentage": 100.0
+      },
+      "queue": 2.0,
+      "author_wait": 36.0,
+      "run_wait": 32.0,
+      "install": 7.0,
+      "dependencies": 0.026,
+      "discovery": 0.0132,
+      "comparison": 4.055,
+      "first": 11.656,
+      "visible_upper": 28.0,
+      "source": "comment",
+      "transition": 2.0,
+      "total": 30.0,
+      "author_visible_upper": 34.0
+    },
+    {
+      "case": "mixed",
+      "condition": "cold",
+      "repeat": 2,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 4,
+        "attempted": 4,
+        "comparable": 4,
+        "counts": {
+          "confirmed_difference": 1,
+          "unchanged": 3
+        },
+        "percentage": 100.0
+      },
+      "queue": 3.0,
+      "author_wait": 37.0,
+      "run_wait": 34.0,
+      "install": 8.0,
+      "dependencies": 0.0134,
+      "discovery": 0.0055,
+      "comparison": 2.2913,
+      "first": 13.777,
+      "visible_upper": 28.0,
+      "source": "comment",
+      "transition": 2.0,
+      "total": 31.0,
+      "author_visible_upper": 34.0
+    },
+    {
+      "case": "unsupported",
+      "condition": "cold",
+      "repeat": 2,
+      "status": "no_eligible_targets",
+      "coverage": {
+        "planned": 0,
+        "attempted": 0,
+        "comparable": 0,
+        "counts": {},
+        "percentage": null
+      },
+      "queue": 3.0,
+      "author_wait": 35.0,
+      "run_wait": 31.0,
+      "install": 8.0,
+      "dependencies": 0.0189,
+      "discovery": 0.0063,
+      "comparison": 0.0,
+      "first": null,
+      "visible_upper": 32.12,
+      "source": "archive download",
+      "transition": 2.0,
+      "total": 28.0,
+      "author_visible_upper": 39.12
+    },
+    {
+      "case": "over-budget",
+      "condition": "cold",
+      "repeat": 2,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 18,
+        "attempted": 15,
+        "comparable": 15,
+        "counts": {
+          "unchanged": 10,
+          "confirmed_difference": 5,
+          "unavailable": 3
+        },
+        "percentage": 100.0
+      },
+      "queue": 3.0,
+      "author_wait": 54.0,
+      "run_wait": 51.0,
+      "install": 9.0,
+      "dependencies": 0.0604,
+      "discovery": 0.0708,
+      "comparison": 15.5986,
+      "first": 13.895,
+      "visible_upper": 45.0,
+      "source": "comment",
+      "transition": 3.0,
+      "total": 48.0,
+      "author_visible_upper": 51.0
+    },
+    {
+      "case": "small",
+      "condition": "loaded",
+      "repeat": 1,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 3,
+        "attempted": 3,
+        "comparable": 3,
+        "counts": {
+          "unchanged": 2,
+          "confirmed_difference": 1
+        },
+        "percentage": 100.0
+      },
+      "queue": 3.0,
+      "author_wait": 52.0,
+      "run_wait": 48.0,
+      "install": 11.0,
+      "dependencies": 0.0065,
+      "discovery": 0.005,
+      "comparison": 1.0034,
+      "first": 20.467,
+      "visible_upper": 43.0,
+      "source": "comment",
+      "transition": 2.0,
+      "total": 45.0,
+      "author_visible_upper": 50.0
+    },
+    {
+      "case": "multi",
+      "condition": "loaded",
+      "repeat": 1,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 12,
+        "attempted": 12,
+        "comparable": 12,
+        "counts": {
+          "unchanged": 8,
+          "confirmed_difference": 4
+        },
+        "percentage": 100.0
+      },
+      "queue": 2.0,
+      "author_wait": 43.0,
+      "run_wait": 39.0,
+      "install": 8.0,
+      "dependencies": 0.0635,
+      "discovery": 0.0146,
+      "comparison": 5.4553,
+      "first": 13.827,
+      "visible_upper": 34.0,
+      "source": "comment",
+      "transition": 3.0,
+      "total": 37.0,
+      "author_visible_upper": 40.0
+    },
+    {
+      "case": "mixed",
+      "condition": "loaded",
+      "repeat": 1,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 4,
+        "attempted": 4,
+        "comparable": 4,
+        "counts": {
+          "confirmed_difference": 1,
+          "unchanged": 3
+        },
+        "percentage": 100.0
+      },
+      "queue": 3.0,
+      "author_wait": 39.0,
+      "run_wait": 35.0,
+      "install": 7.0,
+      "dependencies": 0.0114,
+      "discovery": 0.0043,
+      "comparison": 1.7112,
+      "first": 11.955,
+      "visible_upper": 29.0,
+      "source": "comment",
+      "transition": 3.0,
+      "total": 32.0,
+      "author_visible_upper": 36.0
+    },
+    {
+      "case": "unsupported",
+      "condition": "loaded",
+      "repeat": 1,
+      "status": "no_eligible_targets",
+      "coverage": {
+        "planned": 0,
+        "attempted": 0,
+        "comparable": 0,
+        "counts": {},
+        "percentage": null
+      },
+      "queue": 3.0,
+      "author_wait": 38.0,
+      "run_wait": 34.0,
+      "install": 8.0,
+      "dependencies": 0.0058,
+      "discovery": 0.0047,
+      "comparison": 0.0,
+      "first": null,
+      "visible_upper": 37.401,
+      "source": "archive download",
+      "transition": 2.0,
+      "total": 31.0,
+      "author_visible_upper": 44.401
+    },
+    {
+      "case": "over-budget",
+      "condition": "loaded",
+      "repeat": 1,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 18,
+        "attempted": 15,
+        "comparable": 15,
+        "counts": {
+          "unchanged": 10,
+          "confirmed_difference": 5,
+          "unavailable": 3
+        },
+        "percentage": 100.0
+      },
+      "queue": 2.0,
+      "author_wait": 51.0,
+      "run_wait": 47.0,
+      "install": 9.0,
+      "dependencies": 0.0331,
+      "discovery": 0.0358,
+      "comparison": 13.2752,
+      "first": 13.305,
+      "visible_upper": 41.0,
+      "source": "comment",
+      "transition": 2.0,
+      "total": 45.0,
+      "author_visible_upper": 47.0
+    },
+    {
+      "case": "small",
+      "condition": "loaded",
+      "repeat": 2,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 3,
+        "attempted": 3,
+        "comparable": 3,
+        "counts": {
+          "unchanged": 2,
+          "confirmed_difference": 1
+        },
+        "percentage": 100.0
+      },
+      "queue": 3.0,
+      "author_wait": 41.0,
+      "run_wait": 37.0,
+      "install": 9.0,
+      "dependencies": 0.0094,
+      "discovery": 0.017,
+      "comparison": 1.4161,
+      "first": 14.946,
+      "visible_upper": 31.0,
+      "source": "comment",
+      "transition": 2.0,
+      "total": 34.0,
+      "author_visible_upper": 38.0
+    },
+    {
+      "case": "multi",
+      "condition": "loaded",
+      "repeat": 2,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 12,
+        "attempted": 12,
+        "comparable": 12,
+        "counts": {
+          "unchanged": 8,
+          "confirmed_difference": 4
+        },
+        "percentage": 100.0
+      },
+      "queue": 3.0,
+      "author_wait": 46.0,
+      "run_wait": 42.0,
+      "install": 7.0,
+      "dependencies": 0.0333,
+      "discovery": 0.016,
+      "comparison": 5.4107,
+      "first": 13.014,
+      "visible_upper": 36.0,
+      "source": "comment",
+      "transition": 3.0,
+      "total": 39.0,
+      "author_visible_upper": 43.0
+    },
+    {
+      "case": "mixed",
+      "condition": "loaded",
+      "repeat": 2,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 4,
+        "attempted": 4,
+        "comparable": 4,
+        "counts": {
+          "confirmed_difference": 1,
+          "unchanged": 3
+        },
+        "percentage": 100.0
+      },
+      "queue": 3.0,
+      "author_wait": 42.0,
+      "run_wait": 39.0,
+      "install": 9.0,
+      "dependencies": 0.016,
+      "discovery": 0.005,
+      "comparison": 2.2813,
+      "first": 16.555,
+      "visible_upper": 33.0,
+      "source": "comment",
+      "transition": 2.0,
+      "total": 36.0,
+      "author_visible_upper": 39.0
+    },
+    {
+      "case": "unsupported",
+      "condition": "loaded",
+      "repeat": 2,
+      "status": "no_eligible_targets",
+      "coverage": {
+        "planned": 0,
+        "attempted": 0,
+        "comparable": 0,
+        "counts": {},
+        "percentage": null
+      },
+      "queue": 2.0,
+      "author_wait": 36.0,
+      "run_wait": 32.0,
+      "install": 8.0,
+      "dependencies": 0.0082,
+      "discovery": 0.0051,
+      "comparison": 0.0,
+      "first": null,
+      "visible_upper": 38.013,
+      "source": "archive download",
+      "transition": 2.0,
+      "total": 30.0,
+      "author_visible_upper": 44.013
+    },
+    {
+      "case": "over-budget",
+      "condition": "loaded",
+      "repeat": 2,
+      "status": "observed_difference",
+      "coverage": {
+        "planned": 18,
+        "attempted": 15,
+        "comparable": 15,
+        "counts": {
+          "unchanged": 10,
+          "confirmed_difference": 5,
+          "unavailable": 3
+        },
+        "percentage": 100.0
+      },
+      "queue": 3.0,
+      "author_wait": 52.0,
+      "run_wait": 48.0,
+      "install": 8.0,
+      "dependencies": 0.0592,
+      "discovery": 0.0842,
+      "comparison": 15.3727,
+      "first": 14.027,
+      "visible_upper": 43.0,
+      "source": "comment",
+      "transition": 2.0,
+      "total": 45.0,
+      "author_visible_upper": 50.0
+    }
+  ],
+  "misses": [],
+  "permissions": {
+    "adopt / verify": {
+      "Actions": "read",
+      "Contents": "read",
+      "Metadata": "read",
+      "PullRequests": "read"
+    },
+    "payments": {
+      "Contents": "read",
+      "Metadata": "read"
+    },
+    "review / publish": {
+      "Actions": "read",
+      "Contents": "read",
+      "Metadata": "read",
+      "PullRequests": "write"
+    },
+    "review / review": {
+      "Contents": "read",
+      "Metadata": "read"
+    },
+    "reconcile": {
+      "Actions": "read",
+      "Contents": "read",
+      "Metadata": "read"
+    },
+    "adopt / write": {
+      "Actions": "read",
+      "Contents": "write",
+      "Metadata": "read",
+      "PullRequests": "read"
+    }
+  },
+  "dispatches": [
+    {
+      "label": "skip",
+      "queue": 4.0,
+      "author_wait": 13.0,
+      "outcome": "success",
+      "runner": 9.0,
+      "jobs": {
+        "adopt / verify": "success"
+      },
+      "time": {
+        "adopt / verify": 8.0
+      },
+      "stages": {
+        "Validate one fresh choice": 1.0
+      },
+      "proofs": 0
+    },
+    {
+      "label": "invalid",
+      "queue": 4.0,
+      "author_wait": 13.0,
+      "outcome": "failure",
+      "runner": 9.0,
+      "jobs": {
+        "adopt / verify": "failure"
+      },
+      "time": {
+        "adopt / verify": 9.0
+      },
+      "stages": {
+        "Validate one fresh choice": 1.0
+      },
+      "proofs": 0
+    },
+    {
+      "label": "denied",
+      "queue": 4.0,
+      "author_wait": 12.0,
+      "outcome": "failure",
+      "runner": 8.0,
+      "jobs": {
+        "adopt / verify": "failure"
+      },
+      "time": {
+        "adopt / verify": 7.0
+      },
+      "stages": {
+        "Validate one fresh choice": 2.0
+      },
+      "proofs": 0
+    },
+    {
+      "label": "retry",
+      "queue": 3.0,
+      "author_wait": 77.0,
+      "outcome": "success",
+      "runner": 74.0,
+      "jobs": {
+        "adopt / verify": "success",
+        "adopt / write": "success"
+      },
+      "time": {
+        "adopt / verify": 38.0,
+        "adopt / write": 32.0
+      },
+      "stages": {
+        "Validate one fresh choice": 7.0,
+        "Verify the selected test": 11.0,
+        "Commit only the verified test at the reviewed head": 26.0
+      },
+      "proofs": 1,
+      "handoff": 3.0
+    },
+    {
+      "label": "retry-ci",
+      "queue": 3.0,
+      "author_wait": 12.0,
+      "outcome": "success",
+      "runner": 9.0,
+      "jobs": {
+        "payments": "success"
+      },
+      "time": {
+        "payments": 8.0
+      },
+      "stages": {},
+      "proofs": 0
+    },
+    {
+      "label": "reconcile-1",
+      "queue": 3.0,
+      "author_wait": 11.0,
+      "outcome": "success",
+      "runner": 8.0,
+      "jobs": {
+        "reconcile": "success"
+      },
+      "time": {
+        "reconcile": 7.0
+      },
+      "stages": {},
+      "proofs": 0
+    },
+    {
+      "label": "reconcile-2",
+      "queue": 3.0,
+      "author_wait": 10.0,
+      "outcome": "success",
+      "runner": 7.0,
+      "jobs": {
+        "reconcile": "success"
+      },
+      "time": {
+        "reconcile": 7.0
+      },
+      "stages": {},
+      "proofs": 0
+    },
+    {
+      "label": "stale",
+      "queue": 4.0,
+      "author_wait": 12.0,
+      "outcome": "failure",
+      "runner": 8.0,
+      "jobs": {
+        "adopt / verify": "failure"
+      },
+      "time": {
+        "adopt / verify": 7.0
+      },
+      "stages": {
+        "Validate one fresh choice": 2.0
+      },
+      "proofs": 0
+    },
+    {
+      "label": "small",
+      "queue": 4.0,
+      "author_wait": 78.0,
+      "outcome": "success",
+      "runner": 74.0,
+      "jobs": {
+        "adopt / verify": "success",
+        "adopt / write": "success"
+      },
+      "time": {
+        "adopt / verify": 43.0,
+        "adopt / write": 27.0
+      },
+      "stages": {
+        "Validate one fresh choice": 8.0,
+        "Verify the selected test": 13.0,
+        "Commit only the verified test at the reviewed head": 21.0
+      },
+      "proofs": 1,
+      "handoff": 3.0
+    },
+    {
+      "label": "small-ci",
+      "queue": 4.0,
+      "author_wait": 11.0,
+      "outcome": "success",
+      "runner": 7.0,
+      "jobs": {
+        "payments": "success"
+      },
+      "time": {
+        "payments": 6.0
+      },
+      "stages": {},
+      "proofs": 0
+    }
+  ],
+  "commits": [
+    {
+      "tag": "retry",
+      "parents": 1,
+      "files_added": 1,
+      "other_changes": 0,
+      "mode": "100644",
+      "project_passed": 2,
+      "chosen": "head",
+      "test_sha256": "0ecb2262d1331dfe07158c9450ad3aad72027292e56a30a3f00ac194fbf6ba9f",
+      "isolated": {
+        "head": "pass",
+        "base": "assertion_failed",
+        "actual": 0
+      },
+      "placement": {
+        "head": "pass",
+        "base": "assertion_failed",
+        "actual": 0
+      }
+    },
+    {
+      "tag": "small",
+      "parents": 1,
+      "files_added": 1,
+      "other_changes": 0,
+      "mode": "100644",
+      "project_passed": 2,
+      "chosen": "head",
+      "test_sha256": "0ecb2262d1331dfe07158c9450ad3aad72027292e56a30a3f00ac194fbf6ba9f",
+      "isolated": {
+        "head": "pass",
+        "base": "assertion_failed",
+        "actual": 0
+      },
+      "placement": {
+        "head": "pass",
+        "base": "assertion_failed",
+        "actual": 0
+      }
+    }
+  ],
+  "controls": {
+    "cancelled_artifacts": 0,
+    "cancelled_comments": 0,
+    "replacement_comments": 1,
+    "setup_unfinished": 3,
+    "comment_updated_in_place": true,
+    "readonly_reconciliations": 2,
+    "repeat_writer_conclusion": "failure",
+    "repeat_unchanged": [
+      "branches",
+      "pull requests",
+      "comments",
+      "artifacts"
+    ],
+    "pending_approvals": [
+      {
+        "tag": "small",
+        "job": "Undertow",
+        "conclusion": "action_required",
+        "jobs": 0
+      },
+      {
+        "tag": "small",
+        "job": "Payment checks",
+        "conclusion": "action_required",
+        "jobs": 0
+      },
+      {
+        "tag": "retry",
+        "job": "Undertow",
+        "conclusion": "action_required",
+        "jobs": 0
+      },
+      {
+        "tag": "retry",
+        "job": "Payment checks",
+        "conclusion": "action_required",
+        "jobs": 0
+      }
+    ],
+    "submitted_approvals": 0,
+    "project_pr_runs": 26,
+    "project_dispatches": 2
+  },
+  "limitations": [
+    "Private synthetic Python histories only. Fork validation deferred under ADR 0017.",
+    "The independent hosted recovery jobs received no mutation response. Actual network loss was injected locally.",
+    "The writer rerun was refused. A fresh valid decision is required for every commit."
+  ]
+}

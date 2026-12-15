@@ -1,10 +1,70 @@
-# Install Undertow and review a project
+# Local reference for contributors
+
+For pull requests, [set up GitHub Actions](pull-requests.md). The commands below reproduce reviews outside Actions.
 
 Use Linux or macOS, Git, `cp` and a current Python 3.11+ with venv, pip and `tarfile.data_filter`. Replay, preparation and verification run code from both revisions with your permissions. Use a [disposable environment without credentials](../SECURITY.md), trusted tools on PATH and public inputs.
 
 ## Install for your project
 
-Follow the [GitHub installation steps](../README.md#install-the-cli) from any directory. They build the CLI from a specific Git commit in a dedicated Python environment. Your project needs no changes to its build or package metadata. To try it outside your project, run the [two-commit demo](../README.md#first-review).
+Run this from any directory.
+
+```sh
+python3 -m venv "$HOME/.venvs/undertow"
+. "$HOME/.venvs/undertow/bin/activate"
+revision=69ebbc312a46852b6c3b75e63c8840181cd994dc
+python -m pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git@$revision"
+undertow --version
+```
+
+Expect `undertow 0.10.0`. [Installation help](#troubleshooting)
+
+<a id="first-review"></a>
+<a id="run-the-examples"></a>
+
+<details>
+<summary><strong>Try a self-contained Python demo</strong></summary>
+
+Create two commits that return different values for an empty stock count.
+
+```sh
+demo=$(mktemp -d)
+git init -q --template= "$demo/shop"
+cd "$demo/shop"
+git config user.name Demo
+git config user.email demo@example.invalid
+echo 'def stock(n: int): return n' > stock.py
+git add stock.py
+git commit -qm numeric
+echo 'def stock(n: int): return n or False' > stock.py
+git commit -qam boolean
+```
+
+Without `--against`, Undertow compares the latest commit with its first parent. Inspect the suggested inputs before running them. The generated files are uncommitted, so a working tree warning is expected.
+
+```sh
+undertow init
+cat undertow.yml undertow_probe.py
+undertow doctor
+undertow review --max-findings 2 --output .undertow/stock
+```
+
+Five of six inputs match. Only zero changes.
+
+```text
+Input: probe(0)
+base: {"returned": 0}
+head: {"returned": false}
+```
+
+The shop promises a number, so keep the original behavior (`base`).
+
+```sh
+undertow export --evidence .undertow/stock --expect base --output .undertow/keep
+```
+
+Expect `base pass · head fail`. The verified test is in `.undertow/keep/test_undertow_regression.py`. See [how the type change affects a shopper](architecture.md#a-change-the-existing-tests-missed).
+
+</details>
 
 In a new shell, reactivate that environment and check which commands are available.
 
@@ -171,7 +231,7 @@ Both review and export create fresh directories under REPO/.undertow by default.
 | Symptom | Next step |
 | --- | --- |
 | Command missing or schema or worker unavailable | [Activate the intended environment](#install-for-your-project) and run `python -m pip check`. Reinstall there if needed. |
-| Directory `.[pytest]` is not installable | Run the local install from the Undertow source root or use the [GitHub install](../README.md#install-the-cli) from your project. |
+| Directory `.[pytest]` is not installable | Run the local install from the Undertow source root or use the [GitHub install](#install-for-your-project) from your project. |
 | Missing tarfile.data_filter | Check `python3 -c "from tarfile import data_filter"`. Update Python and recreate the environment if this fails. Some older 3.11 builds lack filtered extraction. |
 | No single merge base | Check both refs and fetch the relevant history. For unrelated histories or multiple common ancestors choose an explicit shared commit as the reference. |
 | No suggestion | Confirm a supported declaration changed between the commits or [write a scenario by hand](#write-a-scenario-by-hand). |

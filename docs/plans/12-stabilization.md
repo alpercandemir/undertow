@@ -1,5 +1,7 @@
 # Session 12 · Validation and v1.0 readiness
 
+> **Transition note · 2026-12-15** — The original release hold and pilot evidence remain intact. [Session 23](23-release-validation.md) requires a new hosted assessment for Actions.
+
 **Requires 11.** [Queue and status](../roadmap.md#implementation-queue) · [Checks](../../AGENTS.md#checks-from-the-repository-root) · [Handoff procedure](../sessions.md#handoff)
 
 [Roadmap targets](../roadmap.md#pilot-running-alongside-engineering) · [Language order](../adr/0005-native-runtime-order.md) · [External pilot](../../evaluation/maintainer-replay-pilot.md) · [Internal pilot](../../evaluation/pytest-export-pilot.md)

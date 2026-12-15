@@ -1,5 +1,7 @@
 # Session 11 · Installable CLI and first review
 
+> **Transition note · 2026-12-15** — The installed CLI remains an internal engine and contributor tool. [Session 16](16-actions-distribution.md) moves team onboarding to a versioned caller.
+
 **Requires 09 and 10.** [Queue and status](../roadmap.md#implementation-queue) · [Checks](../../AGENTS.md#checks-from-the-repository-root) · [Handoff procedure](../sessions.md#handoff)
 
 [Configuration](../adr/0003-project-configuration.md) · [Monorepo](../adr/0004-monorepo.md) · [Native export](09-native-export.md) · [HTTP](10-http-replay.md)

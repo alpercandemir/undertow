@@ -1,5 +1,7 @@
 # Session 09 · Verified JavaScript and TypeScript tests
 
+> **Transition note · 2026-12-15** — The two-sided proof rules remain in force. [Session 21](21-test-commit.md) adds an explicit decision and a controlled repository write.
+
 **Requires 08.** [Queue and status](../roadmap.md#implementation-queue) · [Checks](../../AGENTS.md#checks-from-the-repository-root) · [Handoff procedure](../sessions.md#handoff)
 
 [Language order](../adr/0005-native-runtime-order.md) · [Protocol](../adr/0002-adapter-protocol.md) · [Runtime fixtures](08-javascript-replay.md)

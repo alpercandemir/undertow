@@ -1,5 +1,9 @@
 # 0009 · Bind a saved review to its effective configuration
 
+[ADR 0013](0013-test-adoption.md) retains this receipt inside Actions and adds trusted run provenance and an explicit decision before any branch write.
+
+[ADR 0015](0015-automatic-plans.md) indexes these receipts across an ordered Actions plan.
+
 Accepted on 2026-12-14. Extends [0003](0003-project-configuration.md) and [0006](0006-adapter-frames.md).
 
 The [installed CLI](../installation.md) separates review from export. Existing Python finding IDs exclude the revision pair. Native reports bind each invocation but cannot detect changes elsewhere in the reviewed case order. Repeating discovery and selecting the first new result could change what the reviewer chose.

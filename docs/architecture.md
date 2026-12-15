@@ -1,5 +1,7 @@
 # Undertow architecture
 
+The [GitHub Actions design](#planned-github-actions-architecture) separates the automatic comparison from the decision to create a test. The first diagram illustrates the engine when a caller selects a test. The [automatic PR job](#github-actions-workflow) ends at evidence and feedback.
+
 Undertow runs the same reviewed scenario against two committed revisions and shows reproducible differences in input order. Python replay defaults to the first finding for each target. [Command replay](command-replay.md) defaults to 40 so later controls remain visible. A reviewer selects a finding and decides which outcome callers should be able to rely on. The installed command and the Python and native JavaScript checkouts can verify that choice as a standalone pytest or node:test file.
 
 ```mermaid
@@ -151,7 +153,7 @@ flowchart TD
   h --> compare
 ```
 
-Git replacement refs are disabled for revision resolution, change listing and extraction. Snapshots use Git archive rules, including export-ignore and export-subst. Check those attributes when reproducing observations. The developer's checkout stays untouched. Uncommitted changes in the target repository are outside the comparison. Workers put the snapshot's `src/` and root on the import path and check that every declared `--probe-module` loaded from that snapshot. Both sides use dependencies installed in the same Python environment.
+Git replacement refs are disabled for revision resolution, change listing and extraction. Snapshots use Git archive rules, including export-ignore and export-subst. Check those attributes when reproducing observations. The developer's checkout stays untouched. Uncommitted changes in the target repository are outside the comparison. Workers put the snapshot's `src/` and root on the import path and check that every declared `--probe-module` loaded from that snapshot. Contributor commands use the local interpreter. The [Actions job](#revision-environments) supplies a separate package tree for each commit.
 
 **Use trusted revisions and probes.** Workers execute project code with the permissions of the current user. Separate processes and directories do not provide a security sandbox. See the [security guidance](../SECURITY.md).
 
@@ -269,9 +271,168 @@ Discovery writes `report.json` before `summary.md`, so an interruption can leave
 
 The lower-level `write_test.py` command can generate a test from a saved report and the same probe. It performs generation only. Use `review.py` for automatic two-revision verification, or verify the generated test separately.
 
+## Planned GitHub Actions architecture
+
+One versioned caller in the consumer repository routes two events. See
+[ADR 0012](adr/0012-actions-lifecycle.md) and [ADR 0013](adr/0013-test-adoption.md).
+The [selected test workflow](adr/0019-selected-test-commit.md) splits verification and writing across runners.
+
+```mermaid
+sequenceDiagram
+    actor R as Reviewer
+    participant GH as GitHub
+    participant A as Read-only comparison
+    participant P as Comment publisher
+    participant V as Read-only verifier
+    participant W as Test writer
+    GH->>A: Trusted internal PR and exact commits
+    A->>A: Prepare, discover, merge cases and replay
+    A-->>GH: Report, coverage and evidence receipt
+    GH->>P: Current run metadata and report
+    P-->>GH: Reconcile one comment if needed
+    GH-->>R: PR check and findings
+    opt Authorized reviewer selects one supported finding
+        R->>GH: Run workflow with reference and side
+        GH->>V: Validate decision and current evidence
+        V->>V: Generate one test and verify both commits
+        alt Both proofs valid
+            V-->>W: File, path, bound proofs and decision
+            W->>GH: Recheck authorization and commit against expected head
+            GH-->>R: Link commit or explain refusal
+        else Verification unavailable
+            V-->>R: Explain gap and preserve original review
+        end
+    end
+```
+
+The target tip supplies reviewed settings. The merge base and exact PR head
+supply project sources. Discovery and manual scenarios feed one ordered plan.
+Keep one receipt per effective scenario and a run-level index for selection.
+The index binds origins, settings, revision pair and full finding IDs without
+changing historical report semantics. A decision refers to one run attempt.
+The privileged jobs consume validated data and never execute the project.
+[Permissions and refusal cases](../SECURITY.md#planned-github-actions-permissions)
+apply even when the check is advisory.
+
 ## GitHub Actions workflow
 
-The [automatic PR example](pull-requests.md) runs the installed CLI with the target branch's scenario and the event's exact PR head. It retains all three CLI files for local export. The diagram below describes the separate manual Python Action.
+The [consumer caller](examples/undertow-pr.yml) pins two external workflows at one revision.
+Only internal PR events can enter [review](../.github/workflows/review.yml).
+A default-branch dispatch can reach the [selected test workflow](../.github/workflows/adopt.yml).
+A wrong ref reaches a denial without checkout.
+Review cancellation and PR-scoped write serialization use separate concurrency groups. The PR runner installs the engine from
+a reviewed Undertow Git commit, independent of the caller's checkout. Full
+consumer history and the event's target tip supply any reviewed additions.
+The [Actions entry point](../src/undertow/actions.py) compares the merge base to the exact event head. It saves the comparison, environment and receipts without generating a test. The original [Session 14 job](adr/0011-actions-review.md) retains its separate legacy entry point.
+
+### Advisory feedback
+
+The caller cancels superseded comparisons. A second job in the same
+[review workflow](../.github/workflows/review.yml) serializes publication
+per repository and PR. It has a fresh runner, a sparse checkout of pinned
+Undertow code and the Python standard library. No consumer checkout or
+dependency installation occurs in this job.
+
+The comparison job outputs an artifact ID, digest and category. The
+[publisher](../src/undertow/publisher.py) resolves the exact run attempt,
+workflow, target, merge base and head against GitHub. The [archive reader](../src/undertow/publication.py)
+checks every ordered group, including additional directories, before any
+finding can be shown. A setup archive and an invalid scenario take
+separate diagnostic paths. The [renderer](../src/undertow/feedback.py)
+projects typed values and totals into the summary and one advisory comment.
+It never inserts the uploaded Markdown into the conversation.
+
+The final PR and run checks precede a single create, update or deletion.
+The next run verifies the prior publisher step, body digest and comment
+identity. Complete matches and empty plans clear proven feedback. A
+publication warning leaves comparison evidence intact.
+See [ownership and race limits](adr/0016-pr-feedback.md#ownership-and-freshness).
+The earlier [Python comment script](../actions/replay-comment/publish.py)
+retains its legacy report readers and separate marker.
+
+### Decision, verification and commit
+
+The [decision reader](../src/undertow/decision.py) runs with the standard
+library on a separate runner. It checks the live writer and caller, resolves
+the PR, verifies the upload step and uses the same bounded archive reader
+as feedback. Each new group result binds ordered plan data to the effective
+settings digest in its receipt. The [identity checks](adr/0018-decision-preview.md)
+reject a repeated ID on a different head. For one valid choice the reader supplies the original
+archive and dispatch binding to [verification](../src/undertow/adoption.py).
+The job reconstructs the plan and dependency trees, then verifies the chosen
+expectation in isolation and at its proposed location. The
+[writer](../src/undertow/writer.py) uses a fresh checkout of pinned Undertow
+alone. It resolves the live decision again, checks the upload, both proof
+pairs, expected source and Git tree, then makes one conditional addition.
+The [delivery rules](adr/0019-selected-test-commit.md) cover refusal,
+uncertain responses, later choices and project CI.
+
+### Automatic plan
+
+The [planner](../src/undertow/planning.py) compares Git tree entries and
+reads bounded regular blobs. [Python](../src/undertow/python/automatic.py)
+uses the AST. [Native discovery](../src/undertow/javascript/automatic.mjs)
+uses the adapter's locked parser on supplied text outside the checkout.
+Neither resolves project imports. A reviewed scenario runs first. Remaining
+targets follow in lexical path and declaration order. A private temporary
+Python forwarding probe keeps verification compatible with the existing
+exporter. The installed contributor commands and direct discovery keep
+their previous input generators.
+
+[Plan v1](adr/0015-automatic-plans.md) records ordered groups and exclusions.
+Each group runs through its existing report producer on the same commit pair.
+Identical configured and automatic invocations share the reviewed case only
+when the adapter can establish equivalent observation rules. Distinct
+groups have separate proofs. The [Session 22 candidate](adr/0020-actions-deadlines.md)
+places their individual time limits under one invocation deadline. Sum their case dispositions
+before computing coverage. Files excluded before parsing have an unknown
+target count. A plan with no groups reports no eligible targets and a null
+coverage percentage. Missing dependencies and failed confirmations cannot
+supply findings. A decision requires exactly one supported match across the complete index.
+
+### Revision environments
+
+The [setup entry point](../src/undertow/project.py) runs only in read-only
+comparison and verification jobs. It checks the target scenario and probe against committed bytes,
+resolves the same merge base and head as review, and inspects Git tree entries
+and regular metadata blobs. It never imports the project during detection.
+Each planned adapter selects its own runtime. The environment checks apply
+to every module in its groups before replay. [Target policy and supported layouts](pull-requests.md#project-dependencies)
+apply to both sides.
+
+| Stage | Boundary |
+| --- | --- |
+| Detect | Read metadata for both commits before either project install. Reject ambiguous roots and changes to install policy. |
+| Prepare | Use separate scratch directories, installer homes, temporary files and cache state. Pass only validated package specifications to pip or an isolated manifest pair to npm. |
+| Replay | Pass the matching runtime path to the worker for that revision. The comparison engine and protocol retain their existing repeat, confirmation and coverage rules. |
+| Verify | Check the environment digest and installed files again. Repeat extraction for each proof of the selected option. |
+
+The [Python adapter](../src/undertow/python/project.py) reads static
+dependencies, requests only wheels without implicit dependency traversal
+and validates transitive requirements before each additional round. Each
+worker gets a fresh package copy. The selected source tree takes precedence
+over it. The worker removes engine import paths and cached packages before
+application imports. Verification keeps the loaded pytest harness. Declared
+project modules must still come from the snapshot.
+
+The [native adapter](../src/undertow/javascript/project.py) checks npm
+registry paths and integrity, runs script-free installation and checks
+installed package identities. The locked adapter compiler stays outside
+that tree. Each case and verification gets fresh dependencies alongside
+the filtered JavaScript or freshly emitted TypeScript. The existing
+resolution hook rejects imports outside that disposable tree.
+
+The [environment decision](adr/0014-revision-environments.md) adds
+`environment_sha256` to Actions receipts. The environment file records
+target, engine, platform, runtime versions, per-side package identities,
+hashes, status and seconds. Durations cover side-specific inspection and
+preparation. They exclude queueing and shared tool setup. An unresolved
+layout prevents either install. An installation failure prevents replay.
+Neither produces application observations. The diagnostic artifact contains
+only `summary.md` and `environment.json`. [Hosted checks](plans/17-project-setup.md#hosted-evidence)
+show both outcomes and the actual runner permissions.
+
+### Historical manual Action
 
 The [manual workflow example](examples/behavior-replay.yml) checks out the candidate with its history and gets the reviewed probe from the workflow revision. The runner needs the project dependencies for both commits.
 

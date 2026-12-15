@@ -18,7 +18,7 @@ Our [probe](../../evaluation/probes/httpx_query_params.py) varied only `params`.
 
 ## Try it locally
 
-Use a fresh [Undertow environment](../../README.md#install-the-cli) without credentials. [Replay runs code from both commits](../../SECURITY.md). Install the HTTPX dependencies and check out the refactor. Its first parent is the version we want to compare.
+Use a fresh [Undertow environment](../installation.md#install-for-your-project) without credentials. [Replay runs code from both commits](../../SECURITY.md). Install the HTTPX dependencies and check out the refactor. Its first parent is the version we want to compare.
 
 ```sh
 python -m pip install 'httpcore==1.0.9' 'anyio==4.9.0'
