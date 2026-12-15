@@ -61,11 +61,16 @@ def row(index, report, finding, group):
         if kind == "http":
             value = "request " + case["input_sha256"][:12]
         elif kind == "command":
-            value = "case " + name
+            value = typed(case["input"])
         else:
             value = "args " + json.dumps(public(case["input"]))
         observations = [finding[s]["observation"] for s in ("base", "head")]
     label = f"{index} - {group.get('target', target)} - {name}"
+    if group:
+        for item in group["cases"]:
+            if item["id"] == name:
+                label += " - " + " + ".join(item["sources"])
+                break
     results = [outcome(kind, obs) for obs in observations]
     if results[0] == results[1]:
         results = [f"{text} · {digest(json.dumps(obs).encode())[:12]}" for text, obs in zip(results, observations)]
@@ -103,7 +108,12 @@ def render(reports, plan=None, *, summary=False):
                      f"{omitted} omitted inputs · {counts['not_evaluated']} skipped cases · "
                      f"{counts['unavailable']} unavailable · {counts['unsupported']} unsupported · "
                      f"{counts['unstable']} unstable · {counts['unconfirmed']} unconfirmed")
-        lines.append("Check exclusions and limits in the plan. Review dependencies, supported values and isolation.")
+        if skipped or omitted or excluded or counts["not_evaluated"]:
+            lines.append("Check discovery exclusions, time and finding limits in the run.")
+        if counts["unsupported"] or counts["unavailable"]:
+            lines.append("Check dependencies and return a supported value for each input.")
+        if counts["unstable"] or counts["unconfirmed"]:
+            lines.append("Check repeatability and whether a case depends on earlier calls.")
     if findings:
         lines.append("A difference may be intentional. Reviewers choose the contract.")
         lines.append("| Scenario · case | Input | Base | PR head |\n| --- | --- | --- | --- |")

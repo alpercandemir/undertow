@@ -122,15 +122,11 @@ def review(inputs, config, work):
               "seconds": {"discovery": seconds, "comparison": elapsed}}
     (OUTPUT / "plan.json").write_text(json.dumps(result, indent=2) + "\n")
     title = render(reports, plan, summary=True)
-    counts = totals["counts"]
-    lines = [title, f"Changed targets {plan['changed']} · eligible {plan['eligible']} · "
+    lines = [title, f"Engine result · `{status}`", f"Changed targets {plan['changed']} · eligible {plan['eligible']} · "
              f"skipped {plan['skipped']} · excluded files {len(plan['excluded_files'])}",
-             f"Planned {totals['planned']} · attempted {totals['attempted']} · comparable {totals['comparable']}",
-             f"Confirmed {counts['confirmed_difference']} · unchanged {counts['unchanged']} · "
-             f"Unconfirmed {counts['unconfirmed']} · unavailable {counts['unavailable']}",
              f"Discovery {seconds} s · comparison {elapsed} s"]
     if partial:
-        lines.append("Partial coverage. See plan.json for exclusions and case limits.")
+        lines.append("See plan.json for exclusions and case limits.")
         reasons = Counter(item["reason"] for item in plan["targets"] + plan["excluded_files"] if "reason" in item)
         lines.extend(f"- {reason} · {count}" for reason, count in sorted(reasons.items()))
     summary = "\n\n".join([*lines, environment])

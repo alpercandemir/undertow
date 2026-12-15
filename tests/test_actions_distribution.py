@@ -68,6 +68,7 @@ class Distribution(unittest.TestCase):
         publisher = review["jobs"]["publish"]
         self.assertEqual(publisher["permissions"], caller["jobs"]["review"]["permissions"])
         self.assertEqual(publisher["needs"], "review")
+        self.assertEqual(publisher["continue-on-error"], "true")
         self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", publisher["if"])
         self.assertEqual(publisher["concurrency"]["cancel-in-progress"], "false")
         checkout = publisher["steps"][0]["with"]

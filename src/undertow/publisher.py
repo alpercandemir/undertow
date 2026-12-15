@@ -4,10 +4,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import json
 import os
+import re
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
-import re
 
 from .feedback import digest
 from .publication import LIMIT, decode, integer, preview, require
@@ -62,13 +62,18 @@ class Context:
     def get(self, route):
         return self.api("GET", self.root + route)
 
-    def current(self):
-        job = self.get(f"/actions/runs/{self.run}")
+    def check_origin(self, job, run, attempt):
         self.check_repo(job["repository"])
         self.check_repo(job["head_repository"])
-        require(job["event"] == "pull_request" and job["path"] == CALLER and job["status"] == "in_progress"
-                and job["id"] == self.run and job["run_attempt"] == self.attempt
-                and job["head_sha"] == self.head and self.number in [p["number"] for p in job["pull_requests"]])
+        require(job["event"] == "pull_request" and job["path"] == CALLER and identifier(job["id"]) == run
+                and identifier(job["run_attempt"]) == attempt
+                and self.number in [identifier(p["number"]) for p in job["pull_requests"]])
+        return workflow_revision(job)
+
+    def current(self):
+        job = self.get(f"/actions/runs/{self.run}")
+        self.check_origin(job, self.run, self.attempt)
+        require(job["status"] == "in_progress" and job["head_sha"] == self.head)
         workflow = identifier(job["workflow_id"])
         runs = self.get(f"/actions/workflows/{workflow}/runs?event=pull_request&head_sha={self.head}&per_page=100")
         require(runs["total_count"] == len(runs["workflow_runs"]))
@@ -101,10 +106,13 @@ def owned(ctx):
             run, attempt = identifier(int(match[2])), identifier(int(match[3]))
             if (run, attempt) not in checked:
                 require(len(checked) < 10)
+                source = ctx.get(f"/actions/runs/{run}/attempts/{attempt}")
+                ctx.check_origin(source, run, attempt)
                 jobs = ctx.get(f"/actions/runs/{run}/attempts/{attempt}/jobs?per_page=100")
                 require(jobs["total_count"] == len(jobs["jobs"]))
                 checked[run, attempt] = {step["name"] for job in jobs["jobs"]
-                                         if job["name"] == "review / publish"
+                                         if job["name"] == "review / publish" and job["run_id"] == run
+                                         and job["run_attempt"] == attempt
                                          for step in job["steps"] if step["conclusion"] == "success"}
             name = receipt(identifier(item["id"]), attempt, item["body"])
             proofs = checked[run, attempt]
@@ -125,7 +133,7 @@ def owned(ctx):
 
 
 def reconcile(ctx, text):
-    """The workflow serializes this entire job, including the ownership upload."""
+    """The workflow serializes this entire job, including the ownership step."""
     prior = owned(ctx)
     body = f"<!-- undertow-feedback-v1 {ctx.number} {ctx.run} {ctx.attempt} -->\n{text}"
     require(len(body.encode()) <= 60000)
@@ -240,8 +248,9 @@ def publish(ctx, inputs, verify=verify_workflow):
             text += f"\n\nBase `{base[:10]}` · PR head `{ctx.head[:10]}` · {link}"
         phase = "comment ownership, freshness and write access"
         return reconcile(ctx, text)
-    except Exception:
-        print(f"Publication stopped during {phase}.")
+    except Exception as error:
+        code = f" (HTTP {error.code})" if isinstance(error, HTTPError) else ""
+        print(f"Publication stopped during {phase}{code}.")
         # API errors can contain signed URLs, response content or project text.
         return "unavailable", ""
 

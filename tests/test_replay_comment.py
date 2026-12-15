@@ -156,6 +156,10 @@ class PublisherAPI(unittest.TestCase):
                     "repository": self.project, "head_repository": self.project, "workflow_id": 11,
                     "path": ".github/workflows/undertow.yml", "run_number": 12, "status": "in_progress",
                     "pull_requests": [{"number": 3}]}
+        self.job["referenced_workflows"] = [
+            {"path": f"alpercandemir/undertow/.github/workflows/{name}.yml@{self.base}", "sha": self.base}
+            for name in ("review", "adopt")]
+        self.source = self.job
         self.comments, self.proofs, self.writes = [], [], []
         self.newer = []
         self.context = Context(self.repo, 101, 1, self.event, self.api)
@@ -170,8 +174,10 @@ class PublisherAPI(unittest.TestCase):
                 return self.job
             if "/workflows/11/runs?" in path:
                 return {"total_count": 1 + len(self.newer), "workflow_runs": self.newer + [self.job]}
+            if path.endswith("/attempts/1"):
+                return self.source
             if "/attempts/1/jobs?" in path:
-                return {"total_count": 1, "jobs": [{"name": "review / publish", "steps": self.proofs}]}
+                return {"total_count": 1, "jobs": [{"name": "review / publish", "run_id": 101, "run_attempt": 1, "steps": self.proofs}]}
             self.fail(path)
         self.writes.append(method)
         if method == "POST":
@@ -243,3 +249,79 @@ class PublisherAPI(unittest.TestCase):
         request, = send.call_args.args
         self.assertEqual(request.full_url, "https://api.github.com/repos/example/project/issues/3/comments")
         self.assertEqual(json.loads(request.data), {"body": "text"})
+
+    def test_a_valid_looking_step_from_an_unrelated_workflow_is_not_ownership(self):
+        from undertow.publisher import reconcile
+        _, proof = reconcile(self.context, "finding")
+        self.proofs.append({"name": proof, "conclusion": "success"})
+        self.source = dict(self.job, path=".github/workflows/other.yml")
+        with self.assertRaises(ValueError):
+            reconcile(self.context, "")
+        self.assertEqual(self.writes, ["POST"])
+
+    def test_permission_denial_happens_after_evidence_validation_and_is_not_retried(self):
+        from undertow.publisher import publish
+        def denied(method, path, payload=None):
+            if "/compare/" in path:
+                return {"merge_base_commit": {"sha": self.base}}
+            if method == "POST":
+                self.writes.append(method)
+                raise PermissionError("PRIVATE")
+            return self.api(method, path, payload)
+        self.context.api = denied
+        inputs = dict(ENGINE=self.base, KIND="invalid", RESULT="failure", ARTIFACT_ID="", DIGEST="")
+        self.assertEqual(publish(self.context, inputs, lambda *args: None), ("unavailable", ""))
+        self.assertEqual(self.writes, ["POST"])
+
+    def test_stale_delivery_after_validation_cannot_clear_newer_feedback(self):
+        from undertow.publisher import publish, reconcile
+        _, proof = reconcile(self.context, "finding")
+        self.proofs.append({"name": proof, "conclusion": "success"})
+        def race(method, path, payload=None):
+            if "/compare/" in path:
+                self.job["run_attempt"] += 1
+                return {"merge_base_commit": {"sha": self.base}}
+            return self.api(method, path, payload)
+        self.context.api = race
+        inputs = dict(ENGINE=self.base, KIND="invalid", RESULT="failure", ARTIFACT_ID="", DIGEST="")
+        self.assertEqual(publish(self.context, inputs, lambda *args: None), ("unavailable", ""))
+        self.assertEqual(self.writes, ["POST"])
+
+    def test_same_head_from_different_pr_or_unpinned_workflow_is_refused(self):
+        from undertow.publisher import reconcile
+        for key, value in [("pull_requests", [{"number": 9}]), ("referenced_workflows", []),
+                           ("event", "push"), ("run_attempt", True)]:
+            old = self.job[key]
+            self.job[key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                reconcile(self.context, "finding")
+            self.job[key] = old
+        self.assertEqual(self.writes, [])
+
+
+class UnsafeArchive(unittest.TestCase):
+    def test_out_of_bounds_compressed_data_and_ambiguous_json_are_rejected(self):
+        import io
+        import zipfile
+        from undertow.publication import decode, read_archive
+        for data in (b'{"version":1,"version":2}', b'{"number":1e400}', b'{"number":NaN}'):
+            with self.assertRaises(ValueError):
+                decode(data)
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
+            output.writestr("summary.md", b"a" * 5000000)
+        with self.assertRaises(ValueError):
+            read_archive(archive.getvalue())
+
+    def test_markup_and_control_characters_do_not_escape_or_flood_the_comment(self):
+        from undertow.feedback import render
+        report = json.loads((Path(__file__).parent / "data/payment/session14.json").read_bytes())
+        finding, = report["findings"]
+        finding["case"] = "@org/team\n<details>\x00\u202e|[link](https://example.com)"
+        finding["head"] = {"returned": "PRIVATE" * 3000}
+        report["findings"] *= 240
+        body = render([report])
+        self.assertLess(len(body.encode()), 60000)
+        self.assertIn("Showing", body)
+        for token in ("@", "<details>", "\x00", "\u202e", "https:", "PRIVATE"):
+            self.assertNotIn(token, body)

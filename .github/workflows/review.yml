@@ -41,7 +41,7 @@ jobs:
         id: install
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REVISION: 14f1f15c719e012861d9493cf14cb0f98a8f5c2e
+          REVISION: 848e2d065af488a80dbdea27dd2d64f111a0c150
         run: |
           python3 -Im venv "$RUNNER_TEMP/undertow-env"
           source "$RUNNER_TEMP/undertow-env/bin/activate"
@@ -147,6 +147,7 @@ jobs:
 
   publish:
     needs: review
+    continue-on-error: true
     if: >-
       !cancelled() && github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -165,7 +166,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: alpercandemir/undertow
-          ref: 14f1f15c719e012861d9493cf14cb0f98a8f5c2e
+          ref: 848e2d065af488a80dbdea27dd2d64f111a0c150
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -175,7 +176,7 @@ jobs:
         id: feedback
         env:
           GH_TOKEN: ${{ github.token }}
-          ENGINE: 14f1f15c719e012861d9493cf14cb0f98a8f5c2e
+          ENGINE: 848e2d065af488a80dbdea27dd2d64f111a0c150
           KIND: ${{ needs.review.outputs.kind }}
           RESULT: ${{ needs.review.result }}
           ARTIFACT_ID: ${{ needs.review.outputs.artifact }}
@@ -190,3 +191,8 @@ jobs:
       - name: ${{ steps.feedback.outputs.proof }}
         if: steps.feedback.outputs.proof != ''
         run: echo 'Recorded comment identity and body digest.'
+      - name: Report publisher infrastructure failure
+        if: failure()
+        run: |
+          echo "::warning::Publisher unavailable. See the independent comparison."
+          echo "### PR publication unavailable. Inspect publisher setup and the original review." >> "$GITHUB_STEP_SUMMARY"

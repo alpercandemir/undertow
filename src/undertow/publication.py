@@ -133,9 +133,6 @@ def check_report(report, group, base, head):
     findings = iter(report["findings"])
     for i, record in enumerate(cases):
         planned = group["cases"][i]
-        require(planned["sources"] in (["automatic"], ["configured"], ["configured", "automatic"]))
-        if len(planned["sources"]) == 2:
-            require(planned["automatic"]["id"] and planned["automatic"]["target"])
         case = {k: v for k, v in planned.items() if k not in ("sources", "automatic")}
         disposition = record["disposition"]
         require(disposition in DISPOSITIONS and isinstance(record["reason"], str))
@@ -149,6 +146,7 @@ def check_report(report, group, base, head):
         if disposition != "confirmed_difference":
             require("evidence_id" not in record)
             continue
+        require(base != head and record["reason"] == "difference reproduced with the input alone")
         finding = next(findings, None)
         require(finding and finding["evidence_id"] == record["evidence_id"])
         identify = invocation_id if kind == "javascript" else fingerprint
@@ -171,6 +169,55 @@ def check_report(report, group, base, head):
     status = ("observed_difference" if report["findings"] else
               "unavailable" if report["notes"] or not cases else "no_observed_difference")
     require(report["status"] == status)
+    if status == "no_observed_difference":
+        require(report["coverage"]["comparable"] > 0
+                and all(c["disposition"] in ("unchanged", "unstable", "unsupported") for c in cases))
+
+
+def check_plan(plan):
+    require(plan["limits"] == {"files": 12, "targets": 6, "cases_per_target": 12,
+                               "batch_seconds": 8, "replay_seconds_per_group": 45})
+    require(isinstance(plan["parser"]["python"], str))
+    require(isinstance(plan["targets"], list) and isinstance(plan["excluded_files"], list))
+    eligible = []
+    for target in plan["targets"]:
+        require(isinstance(target["target"], str))
+        if "reason" in target:
+            require(isinstance(target["reason"], str))
+        else:
+            integer(target["omitted_cases"])
+            eligible.append(target["target"])
+    for excluded in plan["excluded_files"]:
+        require(isinstance(excluded["path"], str) and isinstance(excluded["reason"], str))
+    require(integer(plan["changed"]) == len(plan["targets"]))
+    require(integer(plan["skipped"]) == plan["changed"] - len(eligible))
+    require(integer(plan["eligible"], 0, 6) == len(eligible))
+    groups = plan["groups"]
+    require(isinstance(groups, list) and len(groups) <= 7)
+    configured = "configuration_sha256" in plan
+    if configured:
+        hash_value(plan["configuration_sha256"])
+        require(groups)
+    calls = set()
+    for i, group in enumerate(groups):
+        reviewed = configured and i == 0
+        require(isinstance(group["name"], str) and isinstance(group["target"], str))
+        if not reviewed:
+            require(group["target"] in eligible and group["adapter"] in ("python", "javascript"))
+        ids = set()
+        for case in group["cases"]:
+            require(isinstance(case["id"], str) and case["id"] not in ids)
+            ids.add(case["id"])
+            if reviewed:
+                require(case["sources"] in (["configured"], ["configured", "automatic"]))
+            else:
+                require(case["sources"] == ["automatic"])
+            if "automatic" in case["sources"]:
+                invocation = case["automatic"] if reviewed else {"target": group["target"], "id": case["id"]}
+                key = invocation["target"], invocation["id"]
+                require(key[0] in eligible and re.fullmatch(r"auto_([1-9]|1[0-2])", key[1]) and key not in calls)
+                calls.add(key)
+    require({name for name, _ in calls} == set(eligible))
 
 
 def read_plan(files, target, base, head, engine):
@@ -181,12 +228,8 @@ def read_plan(files, target, base, head, engine):
     require(digest(encode(plan)) == index["plan_sha256"])
     require(index["environment_sha256"] == digest(files["environment.json"]))
     check_environment(files["environment.json"], target, base, head, engine)
+    check_plan(plan)
     groups = plan["groups"]
-    require(isinstance(groups, list) and len(groups) <= 7)
-    require(integer(plan["changed"]) == len(plan["targets"]))
-    require(integer(plan["skipped"]) == sum("reason" in t for t in plan["targets"]))
-    require(integer(plan["eligible"], 0, 6) == plan["changed"] - plan["skipped"])
-    require(isinstance(plan["excluded_files"], list))
     if not groups:
         require(not plan["eligible"] and "configuration_sha256" not in plan)
         files.pop("environment.json")

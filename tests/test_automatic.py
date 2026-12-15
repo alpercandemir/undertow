@@ -220,7 +220,7 @@ def ticket(x: int):
         result = self.job(expected=1)
         self.assertEqual(result["coverage"]["counts"], {"unchanged": 3, "unconfirmed": 1})
         self.assertEqual(result["status"], "unavailable")
-        self.assertIn("Unconfirmed 1", (self.review / "summary.md").read_text())
+        self.assertIn("1 unconfirmed", (self.review / "summary.md").read_text())
 
     @requires_node
     @requires_typescript
@@ -293,5 +293,69 @@ class FeedbackArchive(GitReviewTest):
         self.assertNotIn("PRIVATE", body)
         path = self.review / "additional/1/report.json"
         path.write_bytes(path.read_bytes() + b" ")
+        with self.assertRaises(ValueError):
+            self.preview()
+
+    @requires_node
+    @requires_typescript
+    def test_native_mixed_provenance_keeps_omission_and_order(self):
+        source = "export function query(o) { return o?.q ?? 'fallback' }"
+        config = """version: 1
+name: query
+javascript: {module: ./api.mjs, export: query}
+cases:
+  omitted: []
+  empty: [{}]
+  ordered: [{nested: {b: false, a: 0}}]
+"""
+        self.history({"api.mjs": source}, {"api.mjs": source.replace("'fallback'", "''")},
+                     {"undertow.yml": config})
+        self.job()
+        import html
+        body = html.unescape(self.preview())
+        for value in ("args []", "args [{}]", '{"b": false, "a": 0}', "configured", "automatic"):
+            self.assertIn(value, body)
+
+    def test_command_output_is_absent_from_both_review_surfaces(self):
+        self.history({"demo.py": "print('PRIVATE')"}, {"demo.py": "print('PRIVATE_2')"},
+                     {"undertow.yml": "version: 1\nname: command\ncommand: [python3, ./demo.py]\ncases: {check: 0}"})
+        self.job()
+        body = self.preview()
+        self.assertIn("exit 0", body)
+        self.assertNotIn("PRIVATE", body)
+
+    def test_http_status_only_and_public_input_reference(self):
+        example = ROOT / "examples/http-replay"
+        source = (example / "orders.py").read_text()
+        self.history({"orders.py": source}, {"orders.py": source.replace("201", "202")},
+                     {"undertow.yml": (example / "undertow.yml").read_text()})
+        self.job()
+        body = self.preview()
+        self.assertIn("201", body)
+        self.assertNotIn("tea", body)
+
+    def test_no_target(self):
+        self.history({"note": "start"}, {"note": "after"})
+        self.job()
+        self.assertEqual(self.preview(), "")
+
+    def test_setup_diagnostic(self):
+        self.history({"fee.py": "def fee(x: int): return x"},
+                     {"fee.py": "def fee(x: int): return x+1", "requirements.txt": "PRIVATE"})
+        self.job(name="broken", expected=1)
+        text = self.preview("setup")
+        self.assertIn("failed on head", text)
+        self.assertNotIn("PRIVATE", text)
+
+    def test_rehashed_plan_with_forged_provenance_is_refused(self):
+        from undertow.publication import digest, encode
+        self.history({"api.py": "def f(x: int): return x >= 50"},
+                     {"api.py": "def f(x: int): return x > 50"})
+        self.job()
+        path = self.review / "plan.json"
+        index = json.loads(path.read_bytes())
+        index["plan"]["groups"][0]["cases"][0]["sources"] = ["configured"]
+        index["plan_sha256"] = digest(encode(index["plan"]))
+        path.write_bytes(encode(index))
         with self.assertRaises(ValueError):
             self.preview()
