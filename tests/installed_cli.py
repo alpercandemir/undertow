@@ -484,7 +484,7 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         import yaml
         workflow = yaml.load((ROOT / "docs/examples/undertow-pr.yml").read_text(), Loader=yaml.BaseLoader)
         caller = workflow["jobs"]["review"]
-        self.assertEqual(caller["permissions"], {"contents": "read"})
+        self.assertEqual(caller["permissions"], {"contents": "read", "actions": "read", "pull-requests": "write"})
         path, revision = caller["uses"].split("@")
         self.assertRegex(revision, "^[a-f0-9]{40}$")
         self.assertEqual(path, "alpercandemir/undertow/.github/workflows/review.yml")

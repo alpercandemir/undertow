@@ -1,7 +1,6 @@
 """Read-only PR comparison and existing eager verification, run from the target checkout."""
 
 from collections import Counter
-import html
 import json
 import os
 from pathlib import Path
@@ -15,6 +14,7 @@ from types import SimpleNamespace
 from . import evidence, planning, project, workflow
 from .preparation import Gap, digest
 from .reports import coverage
+from .feedback import render
 
 ROOT = Path(os.environ["RUNNER_TEMP"])
 SETUP = ROOT / "undertow-setup"
@@ -62,7 +62,7 @@ def prepare(inputs, plan, jobs):
 
 
 def compare(plan, jobs):
-    reports, summaries, receipts = [], [], []
+    reports, receipts = [], []
     for index, ((config, folder), runtime) in enumerate(zip(jobs, environments(plan), strict=True)):
         os.environ["UNDERTOW_SETUP"] = str(runtime)
         output = location(index)
@@ -72,19 +72,17 @@ def compare(plan, jobs):
             probe, modules = workflow.probe_for(folder, config)
             report = workflow.python.compare(Path.cwd(), base, head, probe, modules,
                                              config.get("max_findings", 1), repeats=config.get("repeats", 2))
-            text = workflow.python.write_report(report, output)
+            workflow.python.write_report(report, output)
         else:
             adapter = {"command": workflow.command, "javascript": workflow.javascript,
                        "http": workflow.http}[plan["groups"][index]["adapter"]]
             report = adapter.report_at(Path.cwd(), base, head, config)
-            text = workflow.command.save_report(report, output)
+            workflow.command.save_report(report, output)
         evidence.save(output, config, {}, base, head)
         shutil.copyfile(runtime / "environment.json", output / "environment.json")
         receipts.append(digest((output / "review.json").read_bytes()))
         reports.append(report)
-        target = plan["groups"][index]["target"]
-        summaries.append(f"### Scenario {index + 1} · <code>{html.escape(target)}</code>\n\n{text}")
-    return reports, summaries, receipts
+    return reports, receipts
 
 
 def identity(plan):
@@ -102,7 +100,7 @@ def review(inputs, config, work):
     OUTPUT.mkdir()
     shutil.copyfile(SETUP / "environment.json", OUTPUT / "environment.json")
     start = time.monotonic()
-    reports, summaries, receipts = compare(plan, jobs)
+    reports, receipts = compare(plan, jobs)
     elapsed = round(time.monotonic() - start, 4)
     totals = coverage([case for report in reports for case in report["cases"]])
     if not reports:
@@ -123,9 +121,9 @@ def review(inputs, config, work):
               "status": status, "partial": partial, "coverage": totals,
               "seconds": {"discovery": seconds, "comparison": elapsed}}
     (OUTPUT / "plan.json").write_text(json.dumps(result, indent=2) + "\n")
-    title = "No eligible targets" if not reports else status.replace("_", " ").capitalize()
+    title = render(reports, plan, summary=True)
     counts = totals["counts"]
-    lines = [f"## {title}", f"Changed targets {plan['changed']} · eligible {plan['eligible']} · "
+    lines = [title, f"Changed targets {plan['changed']} · eligible {plan['eligible']} · "
              f"skipped {plan['skipped']} · excluded files {len(plan['excluded_files'])}",
              f"Planned {totals['planned']} · attempted {totals['attempted']} · comparable {totals['comparable']}",
              f"Confirmed {counts['confirmed_difference']} · unchanged {counts['unchanged']} · "
@@ -135,9 +133,7 @@ def review(inputs, config, work):
         lines.append("Partial coverage. See plan.json for exclusions and case limits.")
         reasons = Counter(item["reason"] for item in plan["targets"] + plan["excluded_files"] if "reason" in item)
         lines.extend(f"- {reason} · {count}" for reason, count in sorted(reasons.items()))
-    if counts["confirmed_difference"]:
-        lines.append("A reproducible difference may be intentional.")
-    summary = "\n\n".join([*lines, *summaries, environment])
+    summary = "\n\n".join([*lines, environment])
     (OUTPUT / "summary.md").write_text(summary)
     append("GITHUB_STEP_SUMMARY", summary.rstrip("\n"))
     append("GITHUB_OUTPUT", "complete=true")
@@ -196,6 +192,7 @@ def main():
         try:
             config = project.reviewed(inputs[0])
         except (Gap, ValueError, OSError, SyntaxError, RecursionError):
+            append("GITHUB_OUTPUT", "invalid=true")
             append("GITHUB_STEP_SUMMARY", "### Invalid configuration. Check the committed target scenario and probe.")
             return 1
         with tempfile.TemporaryDirectory() as work:

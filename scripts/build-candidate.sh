@@ -14,9 +14,9 @@ test "$(grep -c "@$GITHUB_SHA$" "$output/undertow.yml")" = 2
   echo "## Undertow candidate $GITHUB_SHA (dry run)"
   echo
   echo "Install undertow.yml under .github/workflows/ in place of the previous caller and copied job."
-  echo "Discover supported changes automatically. Reviewed root scenarios are optional. Trusted internal PRs only. Contents read only."
+  echo "Discover supported changes automatically. Reviewed root scenarios are optional. Trusted internal PRs only. Review reads contents. The separate publisher needs Actions read and pull requests write."
   echo "Isolated project dependencies, Python 3.12.16 and optional Node 24.24.0 with the locked compiler."
-  echo "Adoption and publishing are disabled. Restore the previous files together to roll back."
+  echo "Test adoption and release publication are disabled. Restore the previous files together to roll back."
   echo
   echo "### Changes since $previous"
   git log --format='- %h %s' "$previous..$GITHUB_SHA"

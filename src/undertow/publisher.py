@@ -1,0 +1,264 @@
+"""Reconcile a current internal pull request on GitHub.com. No project imports."""
+
+from dataclasses import dataclass
+from pathlib import Path
+import os
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+import re
+
+from .feedback import digest
+from .publication import LIMIT, decode, integer, preview, require
+
+CALLER = ".github/workflows/undertow.yml"
+MARK = re.compile(r"<!-- undertow-feedback-v1 ([1-9][0-9]*) ([1-9][0-9]*) ([1-9][0-9]*) -->\n")
+BOT = {"login": "github-actions[bot]", "type": "Bot", "id": 41898282}
+
+
+def sha(value):
+    require(re.fullmatch("[a-f0-9]{40}", value) and value != "0" * 40)
+    return value
+
+
+def identifier(value):
+    return integer(value, 1, 2**63 - 1)
+
+
+@dataclass
+class Context:
+    repo: str
+    run: int
+    attempt: int
+    event: dict
+    api: object
+
+    def __post_init__(self):
+        require(re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+", self.repo)
+                and self.repo.split("/")[1] not in (".", ".."))
+        identifier(self.run)
+        identifier(self.attempt)
+        self.number = identifier(self.event["number"])
+        self.repository = identifier(self.event["repository"]["id"])
+        require(self.event["action"] in ("opened", "reopened", "synchronize"))
+        self.check_repo(self.event["repository"])
+        pull = self.event["pull_request"]
+        self.target, self.head = sha(pull["base"]["sha"]), sha(pull["head"]["sha"])
+        self.check_pull(pull)
+        self.root = f"/repos/{self.repo}"
+        self.issue = f"{self.root}/issues/{self.number}"
+        self.link = f"https://github.com/{self.repo}/actions/runs/{self.run}"
+
+    def check_repo(self, repo):
+        require(repo["full_name"] == self.repo and identifier(repo["id"]) == self.repository)
+
+    def check_pull(self, pull):
+        require(pull["state"] == "open" and identifier(pull["number"]) == self.number)
+        for side, revision in (("base", self.target), ("head", self.head)):
+            self.check_repo(pull[side]["repo"])
+            require(pull[side]["sha"] == revision)
+
+    def get(self, route):
+        return self.api("GET", self.root + route)
+
+    def current(self):
+        job = self.get(f"/actions/runs/{self.run}")
+        self.check_repo(job["repository"])
+        self.check_repo(job["head_repository"])
+        require(job["event"] == "pull_request" and job["path"] == CALLER and job["status"] == "in_progress"
+                and job["id"] == self.run and job["run_attempt"] == self.attempt
+                and job["head_sha"] == self.head and self.number in [p["number"] for p in job["pull_requests"]])
+        workflow = identifier(job["workflow_id"])
+        runs = self.get(f"/actions/workflows/{workflow}/runs?event=pull_request&head_sha={self.head}&per_page=100")
+        require(runs["total_count"] == len(runs["workflow_runs"]))
+        require(any(r["id"] == self.run for r in runs["workflow_runs"]))
+        for other in runs["workflow_runs"]:
+            if identifier(other["run_number"]) > identifier(job["run_number"]):
+                require(other["pull_requests"] and all(p["number"] != self.number for p in other["pull_requests"]))
+        self.check_pull(self.get(f"/pulls/{self.number}"))
+        return job
+
+
+def receipt(identifier, attempt, body):
+    return f"undertow-comment-{attempt}-{identifier}-{digest(body.encode())}"
+
+
+def owned(ctx):
+    matches = []
+    unresolved = False
+    checked = {}
+    for page in range(1, 11):
+        items = ctx.api("GET", f"{ctx.issue}/comments?per_page=50&page={page}")
+        require(isinstance(items, list))
+        for item in items:
+            if not all((item.get("user") or {}).get(k) == v for k, v in BOT.items()):
+                continue
+            match = MARK.match(item["body"])
+            if not match or int(match[1]) != ctx.number:
+                continue
+            require(item["issue_url"] == "https://api.github.com" + ctx.issue)
+            run, attempt = identifier(int(match[2])), identifier(int(match[3]))
+            if (run, attempt) not in checked:
+                require(len(checked) < 10)
+                jobs = ctx.get(f"/actions/runs/{run}/attempts/{attempt}/jobs?per_page=100")
+                require(jobs["total_count"] == len(jobs["jobs"]))
+                checked[run, attempt] = {step["name"] for job in jobs["jobs"]
+                                         if job["name"] == "review / publish"
+                                         for step in job["steps"] if step["conclusion"] == "success"}
+            name = receipt(identifier(item["id"]), attempt, item["body"])
+            proofs = checked[run, attempt]
+            if name in proofs:
+                matches.append(item)
+            elif any(key.startswith(f"undertow-comment-{attempt}-{item['id']}-") for key in proofs):
+                raise ValueError("Modified comment")
+            elif any(key.startswith(f"undertow-comment-{attempt}-") for key in proofs):
+                continue  # A copy with a different comment ID.
+            else:
+                unresolved = True
+        if len(items) < 50:
+            break
+    else:
+        raise ValueError("Incomplete comment list")
+    require(len(matches) <= 1 and not unresolved)
+    return matches[0] if matches else None
+
+
+def reconcile(ctx, text):
+    """The workflow serializes this entire job, including the ownership upload."""
+    prior = owned(ctx)
+    body = f"<!-- undertow-feedback-v1 {ctx.number} {ctx.run} {ctx.attempt} -->\n{text}"
+    require(len(body.encode()) <= 60000)
+    ctx.current()
+    if prior:
+        path = f"{ctx.root}/issues/comments/{prior['id']}"
+        if not text:
+            ctx.api("DELETE", path)
+            return "cleared", ""
+        if prior["body"] == body:
+            return "current", ""
+        item = ctx.api("PATCH", path, {"body": body})
+        require(item["id"] == prior["id"])
+    elif text:
+        item = ctx.api("POST", ctx.issue + "/comments", {"body": body})
+    else:
+        return "quiet", ""
+    require(item["body"] == body and item["issue_url"] == "https://api.github.com" + ctx.issue
+            and all(item["user"].get(k) == v for k, v in BOT.items()))
+    return ("updated" if prior else "created"), receipt(identifier(item["id"]), ctx.attempt, body)
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def read(request):
+    with build_opener(NoRedirect()).open(request, timeout=12) as response:
+        data = response.read(LIMIT + 1)
+        require(len(data) <= LIMIT)
+        return data
+
+
+def github(method, path, payload=None):
+    request = Request("https://api.github.com" + path, method=method,
+                      data=json.dumps(payload).encode() if payload else None,
+                      headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                               "Content-Type": "application/json", "Accept": "application/vnd.github+json",
+                               "X-GitHub-Api-Version": "2022-11-28"})
+    try:
+        data = read(request)
+    except HTTPError as error:
+        if error.code != 302 or method != "GET" or not path.endswith("/zip"):
+            raise
+        url = error.headers["Location"]
+        parsed = urlsplit(url)
+        require(parsed.scheme == "https" and parsed.netloc.endswith(
+            (".blob.core.windows.net", ".actions.githubusercontent.com")))
+        return read(url)  # Never forward the token to storage.
+    return decode(data) if data else None
+
+
+def artifact(ctx, number, kind, checksum):
+    info = ctx.get(f"/actions/artifacts/{identifier(number)}")
+    source = info["workflow_run"]
+    require(source["id"] == ctx.run and source["repository_id"] == source["head_repository_id"] == ctx.repository
+            and source["head_sha"] == ctx.head and info["id"] == number and info["expired"] is False
+            and info["name"] == f"undertow-{kind}-{ctx.attempt}"
+            and info["digest"] == "sha256:" + checksum)
+    size = integer(info["size_in_bytes"], 1, LIMIT)
+    data = ctx.get(f"/actions/artifacts/{number}/zip")
+    require(len(data) == size and digest(data) == checksum)
+    return data
+
+
+def workflow_revision(job):
+    path = "alpercandemir/undertow/.github/workflows/"
+    refs = job["referenced_workflows"]
+    revisions = {sha(ref["sha"]) for ref in refs}
+    revision, = revisions
+    require({ref["path"] for ref in refs} == {path + name + ".yml@" + revision for name in ("adopt", "review")})
+    return revision
+
+
+def verify_workflow(revision, engine):
+    # A workflow cannot contain its own commit ID. Compare the actual callee
+    # with the template in the trusted code checkout, substituting only its pins.
+    path = ".github/workflows/review.yml"
+    template = Path(path).read_bytes()
+    old, = re.findall(rb"REVISION: ([a-f0-9]{40})", template)
+    require(template.count(old) == 3)
+    remote = read(f"https://raw.githubusercontent.com/alpercandemir/undertow/{revision}/{path}")
+    require(remote == template.replace(old, sha(engine).encode()))
+
+
+def publish(ctx, inputs, verify=verify_workflow):
+    phase = "run and PR freshness"
+    try:
+        job = ctx.current()
+        phase = "workflow provenance"
+        verify(workflow_revision(job), inputs["ENGINE"])
+        phase = "merge base"
+        pair = ctx.get(f"/compare/{ctx.target}...{ctx.head}?per_page=1")
+        base = sha(pair["merge_base_commit"]["sha"])
+        kind = inputs["KIND"]
+        link = f"[Run evidence]({ctx.link}/attempts/{ctx.attempt})"
+        if kind in ("setup", "review"):
+            phase = "artifact provenance"
+            number = identifier(int(inputs["ARTIFACT_ID"]))
+            checksum = inputs["DIGEST"].removeprefix("sha256:")
+            data = artifact(ctx, number, kind, checksum)
+            phase = "evidence validation"
+            text = preview(data, kind, ctx.target, base, ctx.head, inputs["ENGINE"])
+            link += f" · [Archive]({ctx.link}/artifacts/{number})"
+        else:
+            require(inputs["RESULT"] == "failure" and not inputs["ARTIFACT_ID"] and not inputs["DIGEST"])
+            reason = {"invalid": "Invalid configuration. Check the target scenario and probe.",
+                      "incomplete": "Review incomplete. Check history, tools and the failed step."}[kind]
+            text = "### Undertow · Comparison unavailable\n\n" + reason + " Coverage unknown."
+        if text:
+            text += f"\n\nBase `{base[:10]}` · PR head `{ctx.head[:10]}` · {link}"
+        phase = "comment ownership, freshness and write access"
+        return reconcile(ctx, text)
+    except Exception:
+        print(f"Publication stopped during {phase}.")
+        # API errors can contain signed URLs, response content or project text.
+        return "unavailable", ""
+
+
+def main():
+    try:
+        require(os.environ["GITHUB_EVENT_NAME"] == "pull_request")
+        event = decode(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+        ctx = Context(os.environ["GITHUB_REPOSITORY"], int(os.environ["GITHUB_RUN_ID"]),
+                      int(os.environ["GITHUB_RUN_ATTEMPT"]), event, github)
+        status, proof = publish(ctx, os.environ)
+    except Exception:
+        status, proof = "unavailable", ""
+    if status == "unavailable":
+        print("::warning::PR publication unavailable. Check permissions, freshness and evidence.")
+    with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
+        print(f"proof={proof}", file=stream)
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as stream:
+        print(f"### PR publication · {status}\n\nThe comparison result is independent of publication.", file=stream)
+        if not proof and status == "unavailable":
+            print("Check the current internal PR, run attempt, workflow pins, evidence and comment access.", file=stream)

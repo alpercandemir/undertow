@@ -9,6 +9,7 @@ from fixtures import GitReviewTest
 from native_runtime import requires_node, requires_typescript
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
 
 
 class Automatic(GitReviewTest):
@@ -259,3 +260,38 @@ def ticket(x: int):
         plan = self.discover()
         self.assertEqual(plan["eligible"], 0)
         self.assertIn("type", plan["targets"][0]["reason"])
+
+
+class FeedbackArchive(GitReviewTest):
+    history = Automatic.history
+    job = Automatic.job
+
+    def preview(self, kind="review"):
+        import io
+        import zipfile
+        from undertow.publication import preview
+        directory = self.review if kind == "review" else self.review.parent / "undertow-setup"
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, "w") as archive:
+            for path in directory.rglob("*"):
+                if path.name == "summary.md" and path.parent != directory:
+                    continue
+                if path.is_file() and path.name in ("plan.json", "summary.md", "environment.json",
+                                                    "review.json", "report.json"):
+                    archive.write(path, path.relative_to(directory))
+        return preview(data.getvalue(), kind, self.target, self.base, self.head, "local")
+
+    def test_all_groups_bound_to_pair_and_receipts_even_when_first_matches(self):
+        source = "def fee(x: int): return 0 if x >= 100 else 5"
+        self.history({"api.py": source, "run.py": "print('PRIVATE')"},
+                     {"api.py": source.replace(">=", ">")},
+                     {"undertow.yml": "version: 1\nname: task\ncommand: [python3, ./run.py]\ncases: {one: 0}"})
+        self.job()
+        body = self.preview()
+        self.assertIn("number 5", body)
+        self.assertIn("4 comparable", body)
+        self.assertNotIn("PRIVATE", body)
+        path = self.review / "additional/1/report.json"
+        path.write_bytes(path.read_bytes() + b" ")
+        with self.assertRaises(ValueError):
+            self.preview()

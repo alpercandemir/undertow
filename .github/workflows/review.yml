@@ -14,6 +14,10 @@ jobs:
   review:
     permissions:
       contents: read
+    outputs:
+      kind: ${{ steps.review.outputs.complete == 'true' && 'review' || steps.review.outputs.setup_failed == 'true' && 'setup' || steps.review.outputs.invalid == 'true' && 'invalid' || 'incomplete' }}
+      artifact: ${{ steps.comparison.outputs.artifact-id || steps.diagnostics.outputs.artifact-id }}
+      digest: ${{ steps.comparison.outputs.artifact-digest || steps.diagnostics.outputs.artifact-digest }}
     # Enable only where you trust the code pushed to branches in this repository.
     if: >-
       github.event_name == 'pull_request' &&
@@ -86,6 +90,7 @@ jobs:
         run: python -Im undertow.actions review
 
       - name: Save the comparison and receipt
+        id: comparison
         if: ${{ !cancelled() && steps.review.outputs.complete == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -103,6 +108,7 @@ jobs:
           retention-days: 14
 
       - name: Save setup diagnostics without a comparison
+        id: diagnostics
         if: ${{ !cancelled() && steps.review.outputs.setup_failed == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -138,3 +144,49 @@ jobs:
           TEST_URL: ${{ steps.tests.outputs.artifact-url }}
         run: |
           printf '[Download verified tests and proofs](%s). Inspect the selected file before adding it.\n' "$TEST_URL" >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: review
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(fromJSON('["opened","reopened","synchronize"]'), github.event.action)
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    concurrency:
+      group: undertow-publish-${{ github.repository }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Load only the pinned Undertow publisher
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: alpercandemir/undertow
+          ref: 848e2d065af488a80dbdea27dd2d64f111a0c150
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/review.yml
+            /src/undertow/*.py
+      - name: Reconcile advisory feedback
+        id: feedback
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENGINE: 848e2d065af488a80dbdea27dd2d64f111a0c150
+          KIND: ${{ needs.review.outputs.kind }}
+          RESULT: ${{ needs.review.result }}
+          ARTIFACT_ID: ${{ needs.review.outputs.artifact }}
+          DIGEST: ${{ needs.review.outputs.digest }}
+        run: |
+          python3 -ISB - <<'PYTHON'
+          import sys
+          sys.path.insert(0, "src")
+          from undertow.publisher import main
+          main()
+          PYTHON
+      - name: ${{ steps.feedback.outputs.proof }}
+        if: steps.feedback.outputs.proof != ''
+        run: echo 'Recorded comment identity and body digest.'

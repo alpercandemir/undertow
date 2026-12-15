@@ -36,7 +36,7 @@ class Distribution(unittest.TestCase):
         guard = ("github.event_name == 'pull_request' && "
                  "github.event.pull_request.head.repo.full_name == github.repository")
         self.assertEqual(caller["jobs"]["review"]["if"], guard)
-        self.assertEqual(set(review["jobs"]), {"review"})
+        self.assertEqual(set(review["jobs"]), {"review", "publish"})
         self.assertEqual(review["jobs"]["review"]["if"],
                          guard + """ && contains(fromJSON('["opened","reopened","synchronize"]'), github.event.action)""")
         self.assertEqual(caller["jobs"]["review"]["concurrency"], {
@@ -63,7 +63,17 @@ class Distribution(unittest.TestCase):
         caller = workflow(CALLER)
         self.assertEqual(caller["permissions"], {})
         review = workflow(WORKFLOWS / "review.yml")
-        self.assertEqual(caller["jobs"]["review"]["permissions"], {"contents": "read"})
+        self.assertEqual(caller["jobs"]["review"]["permissions"],
+                         {"contents": "read", "actions": "read", "pull-requests": "write"})
+        publisher = review["jobs"]["publish"]
+        self.assertEqual(publisher["permissions"], caller["jobs"]["review"]["permissions"])
+        self.assertEqual(publisher["needs"], "review")
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", publisher["if"])
+        self.assertEqual(publisher["concurrency"]["cancel-in-progress"], "false")
+        checkout = publisher["steps"][0]["with"]
+        self.assertEqual(checkout["repository"], "alpercandemir/undertow")
+        self.assertRegex(checkout["ref"], "^[a-f0-9]{40}$")
+        self.assertEqual(checkout["persist-credentials"], "false")
         self.assertEqual(review["permissions"], {})
         self.assertEqual(review["jobs"]["review"]["permissions"], {"contents": "read"})
         dispatch = caller["on"]["workflow_dispatch"]["inputs"]
