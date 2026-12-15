@@ -98,7 +98,19 @@ def check_observation(kind, value):
         require("returned" in value or isinstance(value.get("raised"), str))
 
 
+def interrupted(group, reason):
+    """Describe only the ordered work left without a usable adapter report."""
+    require(reason in ("invocation deadline reached", "adapter unavailable"))
+    disposition = "not_evaluated" if reason == "invocation deadline reached" else "unavailable"
+    cases = [{"id": case["id"], "disposition": disposition, "reason": reason} for case in group["cases"]]
+    return {"kind": "incomplete", "status": "unavailable", "notes": [reason], "cases": cases,
+            "coverage": coverage(cases), "findings": []}
+
+
 def check_report(report, group, base, head):
+    if report["kind"] == "incomplete":
+        same(report, interrupted(group, report["notes"][0]))
+        return
     kind = report["kind"]
     require(kind == {"python": "behavior", "javascript": "javascript",
                      "command": "command", "http": "http"}[group["adapter"]])
@@ -207,6 +219,7 @@ def check_plan(plan):
         require(isinstance(group["name"], str) and isinstance(group["target"], str))
         if not reviewed:
             require(group["target"] in eligible and group["adapter"] in ("python", "javascript"))
+        require(1 <= len(group["cases"]) <= (40 if reviewed else 12))
         ids = set()
         for case in group["cases"]:
             require(isinstance(case["id"], str) and case["id"] not in ids)

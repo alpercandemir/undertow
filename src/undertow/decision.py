@@ -9,7 +9,8 @@ import os
 import re
 from urllib.parse import quote
 
-from .feedback import cell, outcome, row
+from . import budget
+from .feedback import cell, outcome, row, selectable
 from .publication import encode, read_archive, read_plan, require
 from .publisher import (CALLER, Review, artifact, github, identifier, read, repository_name, sha,
                         verify_workflow, workflow_revision)
@@ -19,6 +20,7 @@ REFERENCE = re.compile(r"ut1\.([1-9][0-9]{0,18})\.([1-9][0-9]{0,18})\.([1-9][0-9
 
 
 def selection(reports, key):
+    require(selectable(reports))
     match, = [(i, report, finding) for i, report in enumerate(reports)
               for finding in report["findings"] if finding["evidence_id"] == key]
     i, report, finding = match
@@ -204,7 +206,8 @@ def decide(env, api=github, fetch=read):
 
 
 def main():
-    code, body, selected = decide(os.environ)
+    with budget.invocation():
+        code, body, selected = decide(os.environ)
     if selected:
         root = Path(os.environ["RUNNER_TEMP"])
         (root / "review.zip").write_bytes(selected.archive)

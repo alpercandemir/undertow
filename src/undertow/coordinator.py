@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import time
 
+from . import budget
 from .domain import Comparison, Finding, same_observation, verified
 from .protocol import ProtocolError
 from .reports import MAX_FINDINGS, invocation_id
@@ -27,6 +28,7 @@ class Replay:
 
 def isolated_call(adapter, operation, tree, deadline, **params):
     """Include the fresh copy in the call budget. Never execute in the pristine tree."""
+    deadline = min(deadline, time.monotonic() + budget.remaining(30))
     if operation in ("discover", "execute"):
         deadline = min(deadline, time.monotonic() + 8)
     with tempfile.TemporaryDirectory() as directory:
@@ -48,6 +50,8 @@ def isolated_call(adapter, operation, tree, deadline, **params):
 def observe(adapter, tree, scenario, cases, deadline):
     try:
         response = isolated_call(adapter, "execute", tree, deadline, scenario=scenario, cases=cases)
+    except budget.Expired:
+        return None, "invocation deadline reached"
     except ProtocolError as error:
         reason = str(error).removeprefix("unavailable: ")
         if reason == "adapter deadline exceeded":
@@ -102,6 +106,7 @@ def compare(adapter, trees, scenario, cases, deadline, records, limit, repeats):
             continue
         if same_observation(base, head):
             record.update(disposition="unchanged", reason="stable results match")
+            budget.comparable()
             compared = True
             continue
         if record["base"] == record["head"]:
@@ -120,6 +125,7 @@ def compare(adapter, trees, scenario, cases, deadline, records, limit, repeats):
             continue
         if same_observation(isolated_base[0], base) and same_observation(isolated_head[0], head):
             record.update(disposition="confirmed_difference", reason="difference reproduced with the input alone")
+            budget.comparable()
             confirmed.append((record, base, head))
             if len(confirmed) == limit:
                 mark_remaining(records[index + 1:], f"per-target finding limit reached ({limit})")
@@ -135,7 +141,7 @@ def replay(adapter, trees, plans=None, *, limit=1, repeats=2, evidence_id=invoca
         raise ValueError("Expected 2 to 5 runs per revision.")
     if not 1 <= limit <= MAX_FINDINGS:
         raise ValueError(f"Expected a finding limit between 1 and {MAX_FINDINGS}.")
-    deadline = time.monotonic() + 45
+    deadline = time.monotonic() + budget.remaining(45)
     result = Replay()
     if plans is None:
         if "discover" not in adapter.operations:

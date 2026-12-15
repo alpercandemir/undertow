@@ -9,6 +9,8 @@ import subprocess
 import tarfile
 import tempfile
 
+from . import budget
+
 SHA = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 
 
@@ -23,7 +25,7 @@ def revisions(repo, against, head):
 
     def commit(ref):
         result = subprocess.run([*git, "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}"],
-                                env=environment(), text=True, capture_output=True, timeout=15)
+                                env=environment(), text=True, capture_output=True, timeout=budget.remaining(15))
         sha = result.stdout.strip()
         if result.returncode or not SHA.fullmatch(sha):
             raise ValueError(f"Cannot resolve {ref!r} to a local commit.")
@@ -31,7 +33,7 @@ def revisions(repo, against, head):
 
     candidate = commit(head)
     result = subprocess.run([*git, "merge-base", "--all", commit(against), candidate],
-                            env=environment(), text=True, capture_output=True, timeout=15)
+                            env=environment(), text=True, capture_output=True, timeout=budget.remaining(15))
     bases = result.stdout.splitlines()
     if result.returncode or len(bases) != 1:
         raise ValueError("Expected one merge base. Check both refs and fetch their full history.")
@@ -59,13 +61,17 @@ def git_snapshot(repo, revision, directory, env):
     directory.mkdir()
     with tempfile.TemporaryFile() as archive:
         subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", f"{revision}^{{commit}}"],
-                       env=env, stdout=archive, stderr=subprocess.PIPE, check=True, timeout=60)
+                       env=env, stdout=archive, stderr=subprocess.PIPE, check=True, timeout=budget.remaining(60))
         archive.seek(0)
         with tarfile.open(fileobj=archive) as tree:
             # Git records the peeled commit in the global tar header, even for a tag.
             if tree.pax_headers.get("comment") != revision:
                 raise ValueError("The archive does not match the requested commit. Use its full commit SHA.")
-            tree.extractall(directory, filter="data")
+            def checked(member, path):
+                budget.remaining(1)
+                return tarfile.data_filter(member, path)
+
+            tree.extractall(directory, filter=checked)
 
 
 @dataclass(frozen=True)

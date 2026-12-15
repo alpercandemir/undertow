@@ -24,21 +24,26 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       contains(fromJSON('["opened","reopened","synchronize"]'), github.event.action)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
+      - name: Start the invocation clock
+        run: echo "UNDERTOW_STARTED=$(date +%s)" >> "$GITHUB_ENV"
       - name: Get the target branch scenario and full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        timeout-minutes: 2
         with:
           python-version: '3.12.16'
 
       - name: Install Undertow in its own environment
         id: install
+        timeout-minutes: 2
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           REVISION: daac046ae37e12f44f98379b2da057359e3929cc
@@ -46,7 +51,7 @@ jobs:
           python3 -Im venv "$RUNNER_TEMP/undertow-env"
           source "$RUNNER_TEMP/undertow-env/bin/activate"
           cd "$RUNNER_TEMP"
-          python -Im pip install --disable-pip-version-check "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git@$REVISION" >/dev/null 2>&1
+          timeout 100 python -Im pip install --retries 1 --timeout 15 --disable-pip-version-check "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git@$REVISION" >/dev/null 2>&1
           echo "UNDERTOW_ENGINE=$REVISION" >> "$GITHUB_ENV"
           cd "$GITHUB_WORKSPACE"
           echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
@@ -68,15 +73,17 @@ jobs:
       - name: Set up Node for JavaScript and TypeScript
         if: steps.install.outputs.native == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        timeout-minutes: 2
         with:
           node-version: '24.24.0'
           package-manager-cache: false
 
       - name: Install the locked compiler
+        timeout-minutes: 1
         if: steps.install.outputs.native == 'true'
         run: |
           cd "$(python -IB -c 'import undertow.javascript as js; print(js.__path__[0])')"
-          npm ci --ignore-scripts --no-audit --no-fund >/dev/null 2>&1
+          timeout 45 npm ci --fetch-retries=1 --fetch-timeout=15000 --ignore-scripts --no-audit --no-fund >/dev/null 2>&1
 
       - name: Report unavailable tools
         if: failure()
@@ -92,6 +99,7 @@ jobs:
       - name: Save the comparison and receipt
         id: comparison
         if: ${{ !cancelled() && steps.review.outputs.complete == 'true' }}
+        timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: undertow-review-${{ github.run_attempt }}
@@ -114,6 +122,7 @@ jobs:
       - name: Save setup diagnostics without a comparison
         id: diagnostics
         if: ${{ !cancelled() && steps.review.outputs.setup_failed == 'true' }}
+        timeout-minutes: 1
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: undertow-setup-${{ github.run_attempt }}
@@ -138,10 +147,29 @@ jobs:
       group: undertow-publish-${{ github.repository }}-${{ github.event.pull_request.number }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 4
     steps:
+      - name: Check elapsed time including the job transition
+        timeout-minutes: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "UNDERTOW_JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+          test -n "$GH_TOKEN"
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100"
+          stamp=$(timeout 15 gh api "$jobs" --jq '.jobs[] | select(.name == "review / review") | .started_at')
+          [[ "$stamp" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || exit 1
+          start=$(date -ud "$stamp" +%s)
+          age=$(( $(date +%s) - start ))
+          if (( age < 0 || age >= 660 )); then
+            echo '### Invocation deadline. Inspect the first job and request a fresh review.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "UNDERTOW_STARTED=$start" >> "$GITHUB_ENV"
       - name: Load only the pinned Undertow publisher
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
         with:
           repository: alpercandemir/undertow
           ref: daac046ae37e12f44f98379b2da057359e3929cc

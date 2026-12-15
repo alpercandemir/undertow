@@ -249,3 +249,27 @@ class Writer(test_adoption.AdoptionFixture):
         self.write()
         self.assertEqual(len(self.new_commits), 2)
         self.assertEqual(len(self.git("diff", "--name-only", "fee~2", "fee").splitlines()), 2)
+
+    def test_lost_mutation_and_first_tree_read_retry_only_reads(self):
+        from undertow.writer import deliver
+        self.prepare()
+        self.interrupt = "lost"
+        attempts = []
+
+        def unreliable(method, path, payload=None):
+            if self.new_commits and path.endswith("/git/commits/" + self.new_commits[0]):
+                attempts.append(method)
+                if len(attempts) == 1:
+                    raise TimeoutError("PRIVATE")
+            return self.server(method, path, payload)
+
+        status, body = deliver(self.manual_env, unreliable, self.fetch)
+        self.assertEqual(status, 0, body)
+        self.assertEqual(attempts, ["GET", "GET"])
+        self.assertNotIn("PRIVATE", body)
+        self.assertIn("reconciled", body)
+        self.manual_env["GITHUB_RUN_ATTEMPT"] = "2"
+        self.write(1)
+        self.assertEqual(len(self.new_commits), 1)
+        self.assertEqual(len(self.mutations), 1)
+        self.assertEqual(self.git("diff", "--name-status", self.head, self.ref), "A\t" + self.proof["path"])

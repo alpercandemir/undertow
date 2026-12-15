@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import time
 
+from .. import budget
 from ..command.config import validate
 from ..command.process import run, Unavailable
 from ..command.runtime import environment
@@ -28,7 +29,7 @@ def inspect_pairs(pairs):
         root = Path(directory)
         source, out = root / "pairs.json", root / "targets.json"
         source.write_text(json.dumps(pairs))
-        deadline = time.monotonic() + 8
+        deadline = time.monotonic() + budget.remaining(8)
         try:
             check_node(deadline)
             result = run(["node", Path(__file__).with_suffix(".mjs"), source, out],

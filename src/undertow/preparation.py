@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import time
 
+from . import budget
 from .command.process import Unavailable, run
 from .git import environment
 
@@ -18,8 +19,9 @@ def tool(argv, work, extra=None):
     env = {"PATH": os.environ["PATH"], "HOME": str(work), "TMPDIR": str(work),
            "LC_ALL": "C.UTF-8", **(extra or {})}
     try:
-        result = run(argv, work, env, 90000, time.monotonic() + 90)
-    except Unavailable:
+        result = run(argv, work, env, 90000, time.monotonic() + budget.remaining(90))
+        budget.remaining(1)
+    except (Unavailable, budget.Expired):
         raise Gap("Setup tool unavailable or timed out.") from None
     if result.returncode:
         raise Gap("Installation failed. Check public package availability, versions and network.")
@@ -44,7 +46,7 @@ class Tree:
 
     def git(self, *args):
         return subprocess.check_output(["git", *args], env=environment(),
-                                       timeout=15, stderr=subprocess.DEVNULL)
+                                       timeout=budget.remaining(15), stderr=subprocess.DEVNULL)
 
     def read(self, path):
         if path not in self.files:

@@ -77,6 +77,14 @@ def row(index, report, finding, group):
     return "| " + " | ".join(map(cell, (label, value, *results))) + " |"
 
 
+def selectable(reports):
+    """Never turn an interrupted comparison into an adoption request."""
+    return all(r.get("cases") and all(
+        c["disposition"] not in ("unavailable", "unconfirmed")
+        and (c["disposition"] != "not_evaluated" or c["reason"].startswith("per-target finding limit reached"))
+        for c in r["cases"]) for r in reports)
+
+
 def render(reports, plan=None, *, summary=False, references=None):
     plan = plan or {}
     totals = coverage([c for r in reports for c in r.get("cases", [])])
@@ -116,6 +124,8 @@ def render(reports, plan=None, *, summary=False, references=None):
             lines.append("Check repeatability and whether a case depends on earlier calls.")
     if findings:
         lines.append("A difference may be intentional. Reviewers choose the contract.")
+        if plan and not selectable(reports):
+            lines.append("Report only. Resolve unfinished comparisons and request a fresh review.")
         if references:
             lines.append("Copy one reference into [Run workflow](" + references[0] + ") on the default branch. "
                          "Leave skip selected for no change. A fresh base (original, which may fail on this PR) "

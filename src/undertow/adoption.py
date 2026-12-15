@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 
-from . import actions, evidence, planning, project, proposal, workflow
+from . import budget, actions, evidence, planning, project, proposal, workflow
 from .coordinator import verify_and_save
 from .git import snapshots
 from .preparation import digest
@@ -69,6 +69,7 @@ def verify(root, work):
         require(result["verified"] and (destination / "test.txt").read_bytes() == data)
         proof[name] = result["proofs"]
     proposal.check_proofs(group, choice, proof, data)
+    budget.remaining(1)
     stage = root / "proposal"
     stage.mkdir()
     (stage / "test.txt").write_bytes(data)
@@ -78,14 +79,15 @@ def verify(root, work):
 
 def main():
     try:
-        with tempfile.TemporaryDirectory() as work:
+        with budget.invocation() as clock, tempfile.TemporaryDirectory() as work:
             path, side = verify(actions.ROOT, Path(work))
     except Exception:
         actions.append("GITHUB_STEP_SUMMARY", "### Verification refused\n\nCheck the reviewed plan, dependencies, "
                        "public inputs, test layout and both outcomes. The original comparison remains available.")
         return 1
     actions.append("GITHUB_STEP_SUMMARY", f"### Verified `{path}`\n\nSelected **{side}** passed. "
-                   "The opposite revision failed at the recorded assertion. Project CI is separate.")
+                   "The opposite revision failed at the recorded assertion. Project CI is separate. "
+                   f"Verification including reconstruction took {clock.elapsed()} s.")
     return 0
 
 

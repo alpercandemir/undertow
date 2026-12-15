@@ -495,7 +495,7 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         self.assertEqual(job["permissions"], {"contents": "read"})
         self.assertIn("github.event_name == 'pull_request'", job["if"])
         self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", job["if"])
-        checkout = job["steps"][0]["with"]
+        checkout = job["steps"][1]["with"]
         self.assertEqual(checkout["ref"], "${{ github.event.pull_request.base.sha }}")
         self.assertEqual(checkout["fetch-depth"], "0")
         self.assertEqual(checkout["persist-credentials"], "false")

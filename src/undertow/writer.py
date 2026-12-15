@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from urllib.parse import quote
 
-from . import decision, proposal
+from . import budget, decision, proposal
 from .feedback import cell
 from .publication import decode, hash_value, integer, read_archive, require, same
 from .publisher import Review, artifact, github, identifier, read, sha
@@ -149,18 +149,24 @@ def deliver(env, api=github, fetch=read):
             api("POST", "/graphql", {"query": MUTATION, "variables": {"input": values}})
         except Exception:
             pass  # A timeout is not a reason to send a second mutation.
-        oid = reconcile(ctx, before, branch, message, path, data)
+        try:
+            oid = reconcile(ctx, before, branch, message, path, data)
+        except (TimeoutError, ConnectionError):
+            # Only a transient read can be repeated. Never resubmit GraphQL.
+            oid = reconcile(ctx, before, branch, message, path, data)
     except Exception:
         return 1, (f"### Test commit unconfirmed\n\nCheck {phase}. Inspect the branch and original comparison. "
                    "Do not retry an uncertain write. Any new choice requires a current review and fresh dispatch.")
     fix = ("\n\nKeeping base failed on the reviewed PR head. Please fix the implementation in a separate commit."
            if binding["choice"] == "base" else "")
     return 0, (f"### Added one test to PR #{ctx.number}\n\n[`{oid}`](https://github.com/{ctx.repo}/commit/{oid}) "
-               f"· `{path}` · [Verification proof]({link})\n\n{ci(ctx, oid)}{fix}")
+               f"· `{path}` · reconciled against Git · [Verification proof]({link})\n\n{ci(ctx, oid)}{fix}")
 
 
 def main():
-    code, summary = deliver(os.environ)
+    with budget.invocation(840) as clock:
+        code, summary = deliver(os.environ)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
         print(summary, file=stream)
+        print(f"\nWriter elapsed including checks and reconciliation · {clock.elapsed()} s", file=stream)
     return code

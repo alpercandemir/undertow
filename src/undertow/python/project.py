@@ -90,7 +90,7 @@ def install(pins, work, record):
     report = work / "pip.json"
     for _ in range(5):
         tool([sys.executable, "-Im", "pip", "--isolated", "--disable-pip-version-check",
-              "install", "--quiet", "--no-input", "--no-cache-dir", "--only-binary=:all:",
+              "install", "--retries", "1", "--timeout", "15", "--quiet", "--no-input", "--no-cache-dir", "--only-binary=:all:",
               "--no-deps", "--no-compile", "--index-url", "https://pypi.org/simple",
               "--target", packages, "--report", report, *pins], work,
              {"PIP_CONFIG_FILE": os.devnull})

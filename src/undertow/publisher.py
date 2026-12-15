@@ -10,7 +10,8 @@ from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from .feedback import digest, render
+from . import budget
+from .feedback import digest, render, selectable
 from .publication import LIMIT, decode, integer, preview, read_archive, read_plan, require
 
 CALLER = ".github/workflows/undertow.yml"
@@ -186,13 +187,17 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def read(request):
-    with build_opener(NoRedirect()).open(request, timeout=12) as response:
+    with build_opener(NoRedirect()).open(request, timeout=budget.remaining(12)) as response:
         data = response.read(LIMIT + 1)
+        budget.remaining(1)
         require(len(data) <= LIMIT)
         return data
 
 
 def github(method, path, payload=None):
+    require(os.getenv("GH_TOKEN"))
+    if method != "GET":
+        budget.remaining(1, reserve=60)
     request = Request("https://api.github.com" + path, method=method,
                       data=json.dumps(payload).encode() if payload else None,
                       headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
@@ -249,6 +254,7 @@ def verify_workflow(revision, engine, *, name="review", fetch=read):
 def publish(ctx, inputs, verify=verify_workflow):
     phase = "run and PR freshness"
     try:
+        require(inputs['RESULT'] in ('success', 'failure'))
         job = ctx.current()
         phase = "workflow provenance"
         verify(workflow_revision(job), inputs["ENGINE"])
@@ -270,7 +276,8 @@ def publish(ctx, inputs, verify=verify_workflow):
                 keys = {key: prefix + key for r in reports if r["kind"] in ("behavior", "javascript")
                         for f in r["findings"] if counts[key := f["evidence_id"]] == 1}
                 link_form = f"https://github.com/{ctx.repo}/actions/workflows/undertow.yml"
-                text = render(reports, index["plan"], references=(link_form, keys) if keys else None)
+                offer = keys and ctx.attempt == 1 and selectable(reports)
+                text = render(reports, index["plan"], references=(link_form, keys) if offer else None)
             else:
                 text = preview(data, kind, ctx.target, base, ctx.head, inputs["ENGINE"])
             link += f" · [Archive]({ctx.link}/artifacts/{number})"
@@ -296,7 +303,8 @@ def main():
         event = decode(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
         ctx = Context(os.environ["GITHUB_REPOSITORY"], int(os.environ["GITHUB_RUN_ID"]),
                       int(os.environ["GITHUB_RUN_ATTEMPT"]), event, github)
-        status, proof = publish(ctx, os.environ)
+        with budget.invocation(840):
+            status, proof = publish(ctx, os.environ)
     except Exception:
         status, proof = "unavailable", ""
     if status == "unavailable":

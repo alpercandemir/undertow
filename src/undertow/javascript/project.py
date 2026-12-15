@@ -29,6 +29,8 @@ def validate(manifest, lock):
     if lock.get("lockfileVersion") != 3 or "dependencies" in lock:
         raise Gap("Use an npm v3 lockfile.")
     packages = lock["packages"]
+    if len(packages) > 129:
+        raise Gap("Expected up to 128 locked packages.")
     root = packages[""]
     dependencies(manifest)
     dependencies(root)
@@ -97,7 +99,7 @@ def install(spec, work, record):
         (work / name).write_bytes(blob)
     record["npm"] = tool(["npm", "--version"], work).decode().strip()
     tool(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--no-bin-links",
-          "--engine-strict", "--registry=https://registry.npmjs.org/", "--cache", work / "cache"], work)
+          "--fetch-retries=1", "--fetch-timeout=15000", "--engine-strict", "--registry=https://registry.npmjs.org/", "--cache", work / "cache"], work)
     (work / "node_modules").mkdir(exist_ok=True)
     for path, expected in entries.items():
         installed = json.loads((work / path / "package.json").read_bytes())

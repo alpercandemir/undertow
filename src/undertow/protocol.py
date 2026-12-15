@@ -14,7 +14,7 @@ import uuid
 
 from jsonschema import Draft202012Validator
 
-from . import resource
+from . import budget, resource
 from .domain import matches_draft, same_observation
 
 MAX_BYTES = 256 * 1024
@@ -182,8 +182,9 @@ class Adapter:
         request = {"protocol_version": 1, "request_id": uuid.uuid4().hex,
                    "operation": operation, "timeout_ms": timeout_ms, "params": params}
         data = validate_request(request)
-        deadline = time.monotonic() + timeout_ms / 1000
+        deadline = time.monotonic() + budget.remaining(timeout_ms / 1000)
         response = self._exchange(data, snapshot, deadline, params.get("revision"))
+        budget.remaining(1)
         validate_response(request, response)
         return response["result"]
 

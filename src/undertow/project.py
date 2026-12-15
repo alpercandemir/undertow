@@ -11,6 +11,7 @@ import tomllib
 
 import yaml
 
+from . import budget
 from .command.config import Loader, load
 from .git import environment, path_in_snapshot, revisions
 from .preparation import Gap, Tree, digest, runtime_digest
@@ -98,6 +99,7 @@ def prepare(work, head, requirements, *, inputs=None, configs=None):
         record = evidence[side] = {"revision": revision, "packages": [], "layout": "unresolved",
                                    "status": "skipped"}
         try:
+            budget.remaining(1)
             tree = left if side == "base" else right
             if side == "base":
                 policy = tree.files.get(POLICY)
@@ -108,6 +110,8 @@ def prepare(work, head, requirements, *, inputs=None, configs=None):
             for config in configs:
                 prepared = detect(tree, config, record, target, requirements)
             plans[side] = prepared
+        except budget.Expired:
+            record.update(status="unavailable", reason="Setup deadline reached.")
         except Gap as error:
             record.update(status="unavailable", reason=str(error))
         except (ValueError, TypeError, AttributeError, KeyError, RecursionError):
@@ -125,10 +129,14 @@ def prepare(work, head, requirements, *, inputs=None, configs=None):
                 continue
             directory.mkdir()
             try:
+                budget.remaining(1)
                 if install:
                     install(spec, directory, record)
                 record["runtime_sha256"] = runtime_digest(directory)
+                budget.remaining(1)
                 record["status"] = "ready"
+            except budget.Expired:
+                record.update(status="unavailable", reason="Setup deadline reached.")
             except Gap as error:
                 record.update(status="unavailable", reason=str(error))
             except (OSError, ValueError, TypeError, KeyError, RecursionError):
@@ -161,6 +169,8 @@ def save(work, evidence):
             lines.append(f"\n{label} differs between revisions. Check the environment record.")
     if not ready:
         lines.append("\nComparison unavailable. No application cases ran.")
+        if "unfinished" in evidence:
+            lines.append(f"{len(evidence['unfinished'])} planned cases remain unfinished.")
     (work / "environment.json").write_text(json.dumps(evidence, indent=2) + "\n")
     (work / "summary.md").write_text("\n".join(lines) + "\n")
     return ready

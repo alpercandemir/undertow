@@ -71,7 +71,7 @@ class Distribution(unittest.TestCase):
         self.assertEqual(publisher["continue-on-error"], "true")
         self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", publisher["if"])
         self.assertEqual(publisher["concurrency"]["cancel-in-progress"], "false")
-        checkout = publisher["steps"][0]["with"]
+        checkout = publisher["steps"][1]["with"]
         self.assertEqual(checkout["repository"], "alpercandemir/undertow")
         self.assertRegex(checkout["ref"], "^[a-f0-9]{40}$")
         self.assertEqual(checkout["persist-credentials"], "false")
@@ -97,7 +97,8 @@ class Distribution(unittest.TestCase):
             "group": "undertow-write-${{ github.repository }}-${{ needs.verify.outputs.pr }}",
             "cancel-in-progress": "false"})
         self.assertIn("needs.verify.outputs.artifact", writer["if"])
-        load, commit = writer["steps"]
+        guard, load, commit = writer["steps"]
+        self.assertIn("started_at", guard["run"])
         self.assertEqual(load["with"]["repository"], "alpercandemir/undertow")
         self.assertEqual(load["with"]["ref"], checkout["ref"])
         self.assertEqual(load["with"]["persist-credentials"], "false")
@@ -109,7 +110,8 @@ class Distribution(unittest.TestCase):
         self.assertIn("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)", preview["if"])
         self.assertEqual(preview["permissions"], reads)
         self.assertEqual(adopt["jobs"]["refuse"].get("permissions", {}), {})
-        load, decide, *steps = preview["steps"]
+        clock, load, decide, *steps = preview["steps"]
+        self.assertIn("UNDERTOW_STARTED", clock["run"])
         for step in steps:
             self.assertIn("steps.decision.outputs.pr", step["if"])
             self.assertNotIn("GH_TOKEN", step.get("env", {}))
