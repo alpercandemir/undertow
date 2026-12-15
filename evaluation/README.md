@@ -1,44 +1,34 @@
-# Undertow evaluation
+# Evaluation and reproducibility
 
-The [benchmark results](benchmark.md) compare Undertow local, Undertow with Gemini, and Copilot CLI on the same revision pairs, with per-finding judgments and saved run records. The [competitive pilot instructions](competitive-pilot.md) cover reproduction and independent assessment.
+Choose the evidence that matches your question. Controlled examples demonstrate behavior under known conditions. Only prospective reviews can tell us whether a maintainer changed a decision.
 
-The [Click stdin trial](click-replay.md) contrasts passing upstream suites with a generated regression test. The [runtime verification trial](runtime-verification.md) replays selected findings against both Git revisions. The [v0.5.0 source benchmark](benchmark.md#v050-rerun) also checks the frozen corpus and supplemental regression against both revisions.
-
-## v0.3.0 historical baseline
-
-On November 20, 2026, the released worker at `cbf43c4b7174c306c9f24bf4f3ebcb5d400a48a6` ran in credential-free local mode on 20 merged public PRs. The [case manifest](historical.json) pins the actual merge commit and its first parent for each PR, including squash merges. It contains 10 Click PRs and 10 HTTPX PRs, with nine bug fixes, seven intentional changes and four runtime behavior controls. The sample was selected for clear upstream evidence and includes a private-helper refactor, an annotation-only change and documentation/test controls. [Click changes](https://click.palletsprojects.com/en/stable/changes/) · [HTTPX changelog](https://github.com/encode/httpx/blob/master/CHANGELOG.md)
-
-The [run record](baselines/v0.3.0-local.json) shows 20 completed comparisons, 18 with reviewable source regions, and **zero findings**. The 16 behavior-changing PRs contain 18 labeled outcomes, none of which the worker reported. The labels use upstream diffs and tests as evidence. They have not had a second review or been independently replayed against both revisions.
-
-| Metric | v0.3.0 local result |
+| Question | Where to start |
 | --- | --- |
-| Precision | Undefined. No findings to adjudicate. |
-| Recall on supported patterns | Undefined. All 18 labeled outcomes fall outside the v0.3.0 local patterns. |
-| Incorrect findings per PR | 0 across 20 comparisons |
-| Incorrect findings per runtime control | 0 across 4 controls |
-| Signal quality | Undefined. No findings with examples. |
-| Actionable yield | Unmeasured. No reviewer follow-through was collected. |
-| Median worker time | 0.69 s per PR on the recorded local host, including Git reads and report writes |
-| Model cost | No model calls in the local run |
+| Can I reproduce a difference locally? | [Five runnable examples](replay-examples/README.md), [Click stdin](click-replay.md) and [HTTPX query parameters](../docs/behavior-replay.md#replay-an-httpx-query-change) |
+| What did existing tests miss? | [Historical benchmark](benchmark.md), [comparison protocol](competitive-pilot.md) and [Click option cases](click-options-pilot.md) |
+| How does GitHub review handle missing inputs and test choices? | [Hosted observations](evidence/23-hosted-evidence.json), [local checks](evidence/23-local-evidence.json) and [migration](../docs/actions-migration.md#tested-transition) |
+| Do maintainers use the results? | [External pilot](maintainer-replay-pilot.md), [assessment form](maintainer-assessment.md) and [internal pytest pilot](pytest-export-pilot.md) |
 
-The v0.3.0 baseline used only local rules. The head-to-head report covers the later Gemini run. Mocked requests in CI exercise fallback and request validation. The historical sample is small, selected for clear upstream evidence, and Python-only. Its results describe these comparisons.
+## GitHub preview
 
-## Local rules on the same corpus
+The tested [workflow](https://github.com/alpercandemir/undertow/commit/d298be5e9549b038e4cb4d0c8fb1b543705b411d) used [this engine](https://github.com/alpercandemir/undertow/commit/3116da23cb3e0cde1506ce9ca4c14b148f6b5b89). Eleven synthetic reviews planned 38 cases. All 35 attempts compared, with 26 matches and nine confirmed differences. Three cases were unavailable before execution. Repeated scenarios count more than once. Two rollback controls are separate.
 
-The [local run with threshold and caller tracing](baselines/thresholds-and-callers-local.json) reused the frozen manifest, labels, mode, and exact Git revisions from v0.3.0. The worker was snapshotted from the checkout and identified by `worker_sha256` in the record.
+Automatic review generated no tests. Each of two explicit choices added one verified test. Independent project CI passed for the head choice. Preserving base required an author fix. A skipped choice and a stale reference left the branch unchanged. Command and HTTP findings offered no test. An excluded file still produced partial coverage after a fix.
 
-| Historical metric | v0.3.0 | Local rules with threshold and caller tracing |
-| --- | ---: | ---: |
-| Completed compared PRs | 20 | 20 |
-| PRs with reviewable source | 18 | 18 |
-| Findings | 0 | 0 |
-| Labeled outcomes detected | 0 of 18 | 0 of 18 |
-| New false positives | — | 0, including all 4 runtime controls |
-| Median worker time on the recorded host | 0.69 s | 0.18 s |
+As of 15 December 2026, neither external project had enrolled. All ten prospective reviews and ten internal pilot slots remained open. Independent first-use time, demand and follow-through remain unknown. Real fork exclusion has yet to be verified.
 
-The historical sample yielded zero additional true positives. Precision and recall against the frozen supported-pattern labels remain undefined. The run used local rules with zero model calls. The controlled fixtures below show the gains in specific patterns.
+## Repeat the checks
 
-## Reproduce a run
+Run the [contributor checks](../AGENTS.md#checks-from-the-repository-root) with Git history available. Keep new outputs separate from the [recorded evidence](evidence/). The [discovery fixtures](automatic_discovery.py) and [reliability matrix](actions_reliability.py) expose their inputs through `--help`. For the matrix, supply the candidate wheel and all wheels for the pytest extra in a fresh directory. Use its generated caller, the exact engine commit and the workflow commit.
+
+```sh
+python3 -B evaluation/actions_reliability.py --wheels "$wheels" --caller "$build/undertow.yml" \
+  --engine "$engine" --revision "$workflow" --output "$(mktemp -d)/matrix"
+```
+
+## Historical source benchmark
+
+The following commands score the earlier source-inspection worker. For runtime replay, start with the examples above.
 
 From a checkout of Undertow with the release commit in Git history, create bare clones under an ignored local directory. Use Python 3.11+ and Git. The runner uses the worker from the released Git object and reads only committed source from the target repositories.
 
@@ -71,18 +61,5 @@ For private cases, keep the manifest, bare clones, reports and reviews in an ign
 2. Review each finding against the cited source and its example. For `score --adjudications PATH`, use a JSON object keyed by case ID, then by finding fingerprint from `run.json` in report order. Each value has a `verdict` of `correct`, `incorrect` or `unverified`. A correct finding also has `changes` containing the IDs it establishes and `concrete` as a Boolean for a concrete input with accurate outcomes on both revisions. Use an empty `changes` list for a verified finding outside the original labels. Missing verdicts remain unverified.
 3. Report precision over adjudicated findings and signal quality over the same denominator. Supported recall counts each matched supported outcome once. Recall and incorrect-finding rates use labeled PRs whose findings have all been adjudicated. Score an empty report as zero findings. Use the separate count of unavailable comparisons when interpreting results. Record actions only when a reviewer can link a finding to a test, fix, policy confirmation or release decision. Record model cost only from measured usage. Keep those observations with the run.
 
-## Controlled fixtures and known limitations
 
-The [regression suite](../tests/) builds deterministic two-revision repositories with Git. Run `python3 -m unittest discover -s tests -v`. The controlled cases cover a numeric boundary, a literal return change and added/removed HTTP routes, with quiet controls for comments and formatting or private-name changes. The suite also checks Markdown escaping, model request bounds and fallback, publication against current PR revisions, and the Action's source-only execution path. These checks use synthetic data and are separate from the historical scores.
-
-The local rules detect the named and multiline thresholds and resolve the imported caller in the three fixtures below. The suite also covers statement reflow, equivalent integer boundaries, ignored lookalikes, constant shadowing and rebinding, and verified versus candidate calls. The controlled negative fixtures produced zero new findings or unrelated caller links. Two cases remain `expectedFailure` and CI will flag an unexpected pass.
-
-| Case | v0.3.0 | Local rules with threshold and caller tracing |
-| --- | --- | --- |
-| Named threshold constant | Missed | `age_days = 30` changes from true to false, with links to the declaration and predicate. |
-| Multiline threshold | Missed | Produces the same distinguishing input and links the full comparison on both revisions. |
-| Unrelated same-name symbols | False caller association | The imported caller is verified and the unrelated caller is absent. |
-| Configuration table | Expected failure | Table entries still lack a downstream witness. |
-| Helper with a local assignment | Expected failure | Local assignment tracking still lacks a witness. |
-
-Results are inferred from source. Coverage limits and skipped file types can also contribute to an empty report. The Action guide describes those bounds. [Business change review](../docs/change-review.md)
+The [controlled fixtures](../tests/) include two known expected failures. An unexpected pass requires review. The [original assessments](../CONTRIBUTING.md#historical-reference) include the detailed historical results and runtime trial recipe.

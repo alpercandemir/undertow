@@ -1,7 +1,5 @@
 # Replay a Python workflow on two Git revisions
 
-> **Adapter reference.** Teams use the [GitHub Actions PR check](pull-requests.md). The commands below are for contributors reproducing or debugging a comparison.
-
 Behavior replay compares named cases or generated inputs on two Git revisions. After CI passes, choose a public API scenario to investigate. The report accounts for each planned case and records both outcomes for every confirmed difference. A reviewer decides which behavior the contract calls for. [Click stdin regression](../evaluation/click-replay.md)
 
 ## Use the installed command
@@ -99,19 +97,11 @@ When migrating a reader, treat missing v1 coverage as unknown. Use the original 
 
 The evidence ID is the lowercase SHA-256 hex digest of the finding without `evidence_id`, encoded with Python's `json.dumps(finding, sort_keys=True, separators=(",", ":")).encode("utf-8")`. This preserves v1 IDs. Neither display position nor the limit affects the ID. Use the report's commit pair alongside the ID to identify a particular comparison.
 
-## Dispatch from GitHub Actions
+## GitHub Actions
 
-For automatic reviews on trusted internal PRs, use the [PR check](pull-requests.md).
-The automatic job supports an optional project `undertow.yml` and stops
-at comparison. The [manual choice](pull-requests.md#select-one-finding) can
-verify and commit one test on the PR branch. Leave `skip` for no action.
-The older manual Python Action below is retained for historical reproduction. It accepts explicit commits, a probe and modules.
+Use the [PR check](pull-requests.md) for automatic reviews. A writer can [select a finding](pull-requests.md#select-one-finding) to verify and commit one test.
 
-Copy the example to `.github/workflows/behavior-replay.yml` on the default branch. Add the dependencies needed by the scenario. When the candidate's CI has passed, dispatch the workflow from a reviewed branch containing the probe. Enter the full base and candidate SHAs, the path to the probe on the reviewed branch, and the project modules it uses. The candidate checkout must contain both commits. Use the local CLI if the necessary commits are in different repositories. [Manual workflow](examples/behavior-replay.yml)
-
-Read `steps.replay.outputs.status` even when the job succeeds. The [checkout Action](../actions/behavior-replay/action.yml) appends the Markdown to the job summary and offers the report directory for upload when **both** files exist, including an unavailable comparison. If either is missing it reports `unavailable`, writes a fallback summary and skips upload. The manual example pins an older revision that emits v1. To use v2 in another repository, pin a reviewed published commit containing these changes.
-
-Download the report and run the draft exporter with the same probe after reviewing the observed outcomes. Keep the replay job ephemeral, read-only and free of secrets and persisted checkout credentials. [Showcase run](https://github.com/alpercandemir/undertow-showcase/actions/workflows/behavior-replay.yml)
+For reproducibility, the [legacy manual workflow](examples/behavior-replay.yml) pins a v1 report producer and takes explicit commits, a probe and modules. The [checkout Action](../actions/behavior-replay/action.yml) exposes `steps.replay.outputs.status` independently of step success. Only a complete report and summary pair can be uploaded. See the [historical reference](../CONTRIBUTING.md#historical-reference) for that setup.
 
 ## Coverage
 
@@ -131,7 +121,7 @@ The terminal and `summary.md` show how much of the plan replay compared. In `rep
 | `unavailable` | A required batch failed or an adapter could not observe this case. Some inputs may already have run. | Planned only |
 | `not_evaluated` | The coordinator reached the target's finding limit or ran out of time. A worker may already have executed these inputs in a batch. | Planned only |
 
-In one local replay all targets share a 45-second comparison budget. The [Actions candidate](adr/0020-actions-deadlines.md) also limits the complete invocation across groups. Each discovery, batch execution or single-case confirmation gets at most eight seconds within that budget, including the snapshot copy. A confirmation that times out leaves the current input unconfirmed. Replay retains earlier findings and tries later inputs while time remains.
+In one local replay all targets share a 45-second comparison budget. The [Actions workflow](architecture.md#deadlines) also limits the complete invocation across groups. Each discovery, batch execution or single-case confirmation gets at most eight seconds within that budget, including the snapshot copy. A confirmation that times out leaves the current input unconfirmed. Replay retains earlier findings and tries later inputs while time remains.
 
 If one case returns the same value and another consistently changes from `ValueError` to `TypeError` even when run alone, replay reports 2 of 2 comparable with one finding. Check the planned total even at 100%. If the first of six inputs produces a finding, replay compares one of one attempted and leaves five unevaluated. Coverage is partial whenever any planned case lacks a comparison.
 
@@ -142,3 +132,73 @@ Python replay and exported tests identify an exception by `type(error).__name__`
 Each repeat batch and each single-case confirmation starts in a fresh process with its own copy of the committed files and probe. Cases within a batch still share memory and files. If an earlier case creates a file that a later difference depends on, replay marks that difference `unconfirmed` and tries later candidates within the time budget. Each verification side also gets a fresh snapshot and test copy.
 
 Use trusted code. Resetting these directories leaves external effects such as writes outside the snapshots, database changes and network requests untouched. See the [security guidance](../SECURITY.md).
+
+## Replay an HTTPX query change
+
+An [HTTPX refactor](https://github.com/encode/httpx/pull/3364) changed no tests. The [existing suite passed on both commits](../evaluation/benchmark.md#what-the-probes-added) in a retrospective run that excluded external network tests. Would you expect this request to keep `?a=1`?
+
+```python
+httpx.Request("GET", "https://example.invalid/?a=1", params={})
+```
+
+Our [probe](../evaluation/probes/httpx_query_params.py) varied only `params`. Here’s the resulting path and query.
+
+| `params` | Before the refactor | After the refactor |
+| --- | --- | --- |
+| `None` | `/?a=1` | `/?a=1` |
+| **`{}`** | **`/?a=1`** | **`/`** |
+| `{"page": "2"}` | `/?a=1&page=2` | `/?page=2` |
+
+**An empty dictionary now clears the query.** We chose to keep that behavior. Undertow generated a [standalone pytest test](../evaluation/results/httpx-query-params/test_undertow_regression.py) and [ran it on both commits](../evaluation/results/httpx-query-params/verification.json). It failed before the refactor and passed after it. HTTPX later [added its own test for the same behavior](https://github.com/encode/httpx/pull/3440).
+
+### Try it locally
+
+Use a fresh [Undertow environment](installation.md#install-for-your-project) without credentials. [Replay runs code from both commits](../SECURITY.md). Install the HTTPX dependencies and check out the refactor. Its first parent is the version we want to compare.
+
+```sh
+python -m pip install 'httpcore==1.0.9' 'anyio==4.9.0'
+demo=$(mktemp -d)
+git clone --quiet --no-checkout https://github.com/encode/httpx.git "$demo/httpx"
+cd "$demo/httpx"
+git checkout --quiet --detach 3f76571d3429497c4ee4ecf5d8bc034b6f765957
+```
+
+Save this as `undertow.yml` in the HTTPX root. The module list tells Undertow which imports to check against each commit.
+
+```yaml
+version: 1
+name: query
+python:
+  probe: ./undertow_probe.py
+  modules: [httpx._models]
+```
+
+Save this as `undertow_probe.py` beside it. The probe builds a request and returns its URL without sending it. You can write it before you know which result to keep.
+
+```python
+"""Observe how request construction handles an existing query string."""
+
+import httpx
+
+
+CASES = {
+    "Use the URL as supplied": None,
+    "Empty query parameters": {},
+    "Supply a replacement query": {"page": "2"},
+}
+
+
+def probe(params):
+    request = httpx.Request("GET", "https://example.invalid/?a=1", params=params)
+    return str(request.url)
+```
+
+Python replay normally stops at the first confirmed difference. Here `--max-findings 2` lets you see both. At the prompts, choose **`1`** for the empty dictionary, then **`head`** to keep the new behavior.
+
+```sh
+undertow doctor
+undertow review --max-findings 2 --output .undertow/query
+undertow export --evidence .undertow/query --expect ask --output .undertow/keep
+```
+
+Look for `base fail · head pass`. Open `.undertow/keep/test_undertow_regression.py` to see the assertion.

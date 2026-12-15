@@ -1,4 +1,4 @@
-"""Session 22 synthetic matrix. No GitHub access, only disposable Git histories."""
+"""Synthetic Actions reliability matrix. No GitHub access, only disposable Git histories."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor

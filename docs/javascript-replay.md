@@ -1,22 +1,10 @@
 # Replay JavaScript and TypeScript exports
 
-> **Adapter reference.** Teams use the [GitHub Actions PR check](pull-requests.md). The commands below are for contributors reproducing or debugging a comparison.
-
 Does an empty options object clear a query? Call the same function with no arguments, with `{}` and with `null`. The last call rejects. In these examples only the second call changes. A reviewer chooses whether to preserve that change.
 
 Use Linux or macOS, Python 3.11+, Git with both commits available, and **Node.js 24 or 26** on PATH. Use a trusted toolchain outside the target project. Replay runs code with your permissions. Review both commits, the inputs and the adapter. Use a disposable environment without credentials and exclude private inputs and results. See [SECURITY.md](../SECURITY.md).
 
-## Installed example
-
-With the [installed command](installation.md) active, create the example commits below. From the project root run these commands against HEAD and its parent. The checkout commands below remain available from the Undertow source root.
-
-```sh
-cd "$repo"
-undertow doctor
-undertow review --output .undertow/example
-```
-
-For discovery, [install the locked compiler](installation.md#optional-native-tools) and run `undertow init` on a comparison without a configuration. The examples already include a reviewed file. After review run `undertow export --evidence .undertow/example --expect base` to verify that behavior.
+For the installed CLI, follow the [local review guide](installation.md#review-your-branch) after creating the example commits below. For discovery, [install the locked compiler](installation.md#optional-native-tools).
 
 ## Try both projects
 
@@ -106,7 +94,7 @@ Discovery exits 0 when suggestions exist and 1 when none are available. It never
 
 ## Read the evidence
 
-Argument object key order matters at every nesting level. The [input identity rule](adr/0010-ordered-input-identity.md) includes that order in the canonical hash. Reordering keys requires a new review, even if the outputs happen to match. For a review made before this rule, rerun it if any argument contains an object with two or more keys. Return value comparison still ignores object key order.
+Argument object key order matters at every nesting level. The [input identity rule](architecture.md#evidence-and-identity) includes that order in the canonical hash. Reordering keys requires a new review, even if the outputs happen to match. For a review made before this rule, rerun it if any argument contains an object with two or more keys. Return value comparison still ignores object key order.
 
 Native report v1 has `kind: javascript`. Read `summary.md` and `report.json` together. Check the commit pair, reviewed scenario, ordered cases, dispositions and [coverage](behavior-replay.md#coverage). Each confirmed finding includes the case, both revision-tagged observations and the [canonical evidence ID](behavior-replay.md#behavior-report-schema). The same status rules apply as for command replay. A finding or a comparable run without a target diagnostic exits 0. Unavailable replay exits 1. See [Keep one behavior](#keep-one-behavior) for optional export.
 
@@ -121,7 +109,7 @@ Each input runs in a fresh process and copy with a temporary home and temporary 
 
 ## Keep one behavior
 
-The adapter supports `execute`, `discover`, `generate` and `verify`. Export uses the built-in [node:test runner](adr/0007-native-test-runner.md) on Node 24 or 26. There is no extra test package. Use the same example repository and commits as above. Review the finding before choosing which behavior to keep.
+The adapter supports `execute`, `discover`, `generate` and `verify`. Export uses the built-in [node:test runner](architecture.md#isolated-verification) on Node 24 or 26. There is no extra test package. Use the same example repository and commits as above. Review the finding before choosing which behavior to keep.
 
 ```sh
 id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["findings"][0]["evidence_id"])' "$demo/review/report.json")

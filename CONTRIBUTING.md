@@ -1,16 +1,16 @@
 # Contributing
 
-Start with the [PR experience](docs/pull-requests.md) and [delivery queue](docs/roadmap.md#implementation-queue). The commands here exercise the engine for development and historical reproduction. Keep user onboarding in GitHub Actions.
+Start with the [development setup](#development-setup) and the [architecture and decisions](docs/architecture.md). Keep examples reproducible and use synthetic data. Explain what a reviewer would see, including gaps in coverage.
 
 ## GitHub Actions changes
 
-Follow the [session checks](docs/sessions.md#actions-sessions) and the selected plan's hosted test. Include caller and callee revisions, permissions and the result seen by a reviewer. Cover stale evidence and an unavailable comparison before expanding write access. Keep ZIP handling and local setup out of the planned reviewer journey. See [the migration inventory](docs/plans/15-actions-transition.md#entry-points).
+For changes to [PR review](docs/pull-requests.md), test stale evidence and unavailable comparisons. Record the caller and reusable workflow revisions, effective permissions and reviewer-visible results. Protect the boundaries in [Security](SECURITY.md).
 
 The [caller source](docs/examples/undertow-pr.yml) installs at
 `.github/workflows/undertow.yml` in the **consumer**. The same path in
-Undertow retains the original Session 14 callee for compatibility. Keep
+Undertow retains the legacy callee for compatibility. Keep
 the old input contract and the [payment reference](tests/data/payment/session14.json)
-under test. The [candidate workflow](docs/release-notes.md#current-dry-run)
+under test. The [candidate workflow](.github/workflows/release.yml)
 generates a caller pinned to its own commit for external validation.
 
 ```sh
@@ -25,7 +25,7 @@ python3 -B -m unittest discover -s tests -p test_automatic.py -v
 actionlint .github/workflows/{ci,review,adopt,release,undertow}.yml docs/examples/undertow-pr.yml
 ```
 
-The [selected test checks](docs/adr/0019-selected-test-commit.md) use disposable
+The [selected test checks](docs/architecture.md#isolated-verification) use disposable
 histories and a local GitHub transport. Verify normal project discovery,
 the exact single-file diff and the expected-head race. Repeat the native
 placement tests on both Node majors. Hosted acceptance requires separate
@@ -45,7 +45,7 @@ bash scripts/check-install.sh
 
 The [check](scripts/check-install.sh) builds a local source archive and a wheel from it, installs the wheel with the pytest extra, checks requirements and installs the locked compiler inside that disposable environment. It runs [installed tests](tests/installed_cli.py) from the extracted archive outside the checkout with isolated Python. Tests temporarily remove dependencies and package files within that environment. Keep this separate from ordinary discovery. Installed workflow checks access public PyPI and npm with small synthetic projects. They include missing and conflicting dependency controls. No upload is involved.
 
-Check the [local demo](docs/installation.md#first-review) in a new environment. Record prerequisite time separately. Measure from the start of [installation](docs/installation.md#install-for-your-project) through review and export. Record whether you used the pinned GitHub revision or the [local checkout](docs/installation.md#install-locally). Check the six inputs, numeric zero and boolean false, both commits and both proofs. Keep generated artifacts outside the checkout. See [the receipt decision](docs/adr/0009-installed-review.md).
+Check the [local demo](docs/installation.md#first-review) in a new environment. Record prerequisite time separately. Measure from the start of [installation](docs/installation.md#install-for-your-project) through review and export. Record whether you used the pinned GitHub revision or the [local checkout](docs/installation.md#install-locally). Check the six inputs, numeric zero and boolean false, both commits and both proofs. Keep generated artifacts outside the checkout. See [the receipt decision](docs/architecture.md#evidence-and-identity).
 
 ## Adapter contract
 
@@ -95,7 +95,7 @@ python3 -B tests/test_adapter_contract.py python3 -IB "$PWD/tests/javascript_con
 python3 -B -m unittest discover -s tests -p 'test_javascript*.py' -v
 ```
 
-Run the same commands on Node 24 and 26. The built-in [node:test runner](docs/adr/0007-native-test-runner.md) follows the Node version. The [standalone commands](docs/javascript-replay.md#run-the-saved-test-independently) cover JavaScript source and a clean TypeScript emit. For focused generation, verification and checkout checks run
+Run the same commands on Node 24 and 26. The built-in [node:test runner](docs/architecture.md#isolated-verification) follows the Node version. The [standalone commands](docs/javascript-replay.md#run-the-saved-test-independently) cover JavaScript source and a clean TypeScript emit. For focused generation, verification and checkout checks run
 
 ```sh
 python3 -B -m unittest discover -s tests -p 'test_javascript_adapter.py' -k NativeProof -v
@@ -134,7 +134,9 @@ Each CLI check creates a disposable Git history and compares the terminal, JSON 
 
 The Action checks run the [composite Bash step](actions/behavior-replay/action.yml) with local runner files. All three statuses can accompany step success. A complete pair supplies the summary and upload directory. Losing either file gives an unavailable summary and no directory. These checks inspect the upload condition and path locally. Hosted dispatch and artifact delivery remain separate checks.
 
-## Reference commands for the Python migration
+<a id="reference-commands-for-the-python-migration"></a>
+
+## Reproduce a Python review
 
 Use the [five examples](evaluation/replay-examples/README.md) to exercise generated inputs. The following commands retain one branch review, an exact-SHA comparison and a separate draft from its report. Use fresh output on each run.
 
@@ -158,3 +160,7 @@ cat "$work/review/verification.json"
 Expect numeric zero on base and false on head for `probe(2)`. Four of six planned cases compare. Only branch review verifies the test here. Its record should show base pass and head fail. The [focused suite](tests/test_behavior_replay.py) also checks named probes, selection by full ID and saved v1/v2 reports.
 
 When reporting a problem, include both commit IDs, a shareable probe, the selected finding and the outcomes on each revision. Exclude secrets and private inputs. See the [replay guide](docs/behavior-replay.md), [product benchmark](evaluation/benchmark.md) and [showcase](https://github.com/alpercandemir/undertow-showcase).
+
+## Historical reference
+
+The [earlier design records and development notes](https://github.com/alpercandemir/undertow/tree/55588a10a84d8cadd4cf61ee86e6e914a8249cbf/docs) and [original assessments](https://github.com/alpercandemir/undertow/tree/55588a10a84d8cadd4cf61ee86e6e914a8249cbf/evaluation) remain available at the last revision before consolidation. Use that checkout to interpret paths in frozen evidence. Keep new results separate from the [evaluation corpus](evaluation/README.md).

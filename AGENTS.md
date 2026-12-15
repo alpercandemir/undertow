@@ -2,13 +2,12 @@
 
 Undertow compares caller-visible behavior across two committed revisions. A reviewer chooses the contract. Preserve the distinction between a reproducible difference and a bug.
 
-## Start a session
+## Working agreements
 
-1. Read [the roadmap](docs/roadmap.md), [glossary](GLOSSARY.md) and the selected plan's decision records. For current behavior consult [the architecture](docs/architecture.md), [local guide](docs/behavior-replay.md) and the checkout. Planned commands and interfaces may not exist yet.
-2. When asked for the next plan, follow the selection rules in the roadmap. Verify prerequisite changes are present in this checkout. Inspect `git status --short --branch` and existing diffs before editing. Preserve unrelated work, including untracked files.
-3. Use the selected plan's tests, boundaries and acceptance criteria. Implement one session at a time unless the user asks otherwise. For a partial session resume from its evidence and first unmet criterion.
-4. Work in small reviewable changes. Reproduce one behavior at a public boundary, see the test fail for the intended reason, implement the smallest fix and repeat. Characterize existing behavior before moving it. Record consequential changes of direction in [docs/adr](docs/adr/).
-5. Run the checks below plus the plan's own checks. Document outcomes and remaining gaps using the [handoff procedure](docs/sessions.md#handoff). Stop after the selected plan.
+1. Inspect `git status --short --branch` and existing diffs before editing. Preserve unrelated work, including untracked files.
+2. Consult the [glossary](GLOSSARY.md), [architecture and decisions](docs/architecture.md) and the relevant [PR](docs/pull-requests.md) or [local](docs/installation.md) guide as needed. Check current behavior against the checkout.
+3. Work in small reviewable changes. Reproduce one behavior at a public boundary, see the test fail for the intended reason, implement the smallest fix and repeat. Characterize existing behavior before moving it.
+4. Record consequential decisions and their rationale in the relevant architecture section. Run the checks below and any task-specific checks. Report results, limitations and remaining gaps.
 
 ## Checks from the repository root
 
@@ -37,4 +36,4 @@ The [command fixtures](CONTRIBUTING.md#command-replay) use Node.js and a C compi
 - Preserve exact commit identities, scenario identity, repeatability, isolation and type distinctions such as zero versus false. Account for unavailable comparisons and limitations explicitly.
 - Save a verified test only after it passes on the chosen side and fails at its assertion with the recorded outcome on the other. Keep draft generation distinct from verification.
 - Keep historical evidence and frozen pilot inputs reproducible. Write new results separately. Keep changes to runtime-specific behavior within its adapter as the migration proceeds.
-- Use English for public project content. Keep documentation synchronized with shipped behavior and the roadmap synchronized with the work actually completed.
+- Use English for all repository content. Keep documentation synchronized with shipped behavior.

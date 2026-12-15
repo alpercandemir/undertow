@@ -14,8 +14,8 @@ test "$(grep -c "@$GITHUB_SHA$" "$output/undertow.yml")" = 2
   echo "## Undertow candidate $GITHUB_SHA (dry run)"
   echo
   version=$(python -Ic 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
-  echo "Python package $version. Proposed prerelease name v0.10.0-rc.1. No publication or stable approval."
-  echo "Trusted internal PRs only. Real fork exclusion remains unverified until after release under ADR 0017."
+  echo "Python package $version. No publication or stable approval."
+  echo "Trusted internal PRs only. Real fork exclusion remains unverified."
   echo "Install the standalone undertow.yml from this build as .github/workflows/undertow.yml on the default branch."
   echo "Check both pins against the candidate SHA above. The source example may pin an earlier preview."
   echo
@@ -30,7 +30,7 @@ test "$(grep -c "@$GITHUB_SHA$" "$output/undertow.yml")" = 2
   echo "[Compatibility and setup](https://github.com/alpercandemir/undertow/blob/$GITHUB_SHA/docs/pull-requests.md) · [Migration](https://github.com/alpercandemir/undertow/blob/$GITHUB_SHA/docs/actions-migration.md)"
   echo
   echo "### Changes since $previous"
-  git log --format='- %h %s' "$previous..$GITHUB_SHA"
+  echo "[Changelog](https://github.com/alpercandemir/undertow/blob/$GITHUB_SHA/CHANGELOG.md) · [Full comparison](https://github.com/alpercandemir/undertow/compare/$previous...$GITHUB_SHA)"
 } > "$output/NOTES.md"
 cd "$output"
 sha256sum *.whl *.tar.gz undertow.yml NOTES.md > SHA256SUMS

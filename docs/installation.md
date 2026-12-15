@@ -1,4 +1,4 @@
-# Local reference for contributors
+# Install and run Undertow locally
 
 For pull requests, [set up GitHub Actions](pull-requests.md). The commands below reproduce reviews outside Actions.
 
@@ -6,23 +6,19 @@ Use Linux or macOS, Git, `cp` and a current Python 3.11+ with venv, pip and `tar
 
 ## Install for your project
 
-Run this from any directory.
+Run this from any directory. The example installs the Python package from the same commit as the [preview workflow](pull-requests.md#set-up-once).
 
 ```sh
 python3 -m venv "$HOME/.venvs/undertow"
 . "$HOME/.venvs/undertow/bin/activate"
-revision=69ebbc312a46852b6c3b75e63c8840181cd994dc
+revision=d298be5e9549b038e4cb4d0c8fb1b543705b411d
 python -m pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git@$revision"
 undertow --version
 ```
 
 Expect `undertow 0.10.0`. [Installation help](#troubleshooting)
 
-<a id="first-review"></a>
-<a id="run-the-examples"></a>
-
-<details>
-<summary><strong>Try a self-contained Python demo</strong></summary>
+## First review
 
 Create two commits that return different values for an empty stock count.
 
@@ -63,8 +59,6 @@ undertow export --evidence .undertow/stock --expect base --output .undertow/keep
 ```
 
 Expect `base pass · head fail`. The verified test is in `.undertow/keep/test_undertow_regression.py`. See [how the type change affects a shopper](architecture.md#a-change-the-existing-tests-missed).
-
-</details>
 
 In a new shell, reactivate that environment and check which commands are available.
 
@@ -236,7 +230,7 @@ Both review and export create fresh directories under REPO/.undertow by default.
 | No single merge base | Check both refs and fetch the relevant history. For unrelated histories or multiple common ancestors choose an explicit shared commit as the reference. |
 | No suggestion | Confirm a supported declaration changed between the commits or [write a scenario by hand](#write-a-scenario-by-hand). |
 | Invalid configuration | Check the indicated property against the [schema](../schema/undertow-v1.schema.json). Supply one adapter per file. Python cases live in the probe. |
-| Unavailable or partial comparison | Read the case reasons in summary.md. Check imports, preparation, source paths, fixture reset and [timeouts](architecture.md#confirming-a-difference). A small batch helps stay within the deadline. |
+| Unavailable or partial comparison | Read the case reasons in summary.md. Check imports, preparation, source paths, fixture reset and [timeouts](architecture.md#deadlines). A small batch helps stay within the deadline. |
 | Failed verification | Inspect verification.json. A missing dependency, unexpected observation or unrelated assertion cannot verify the selected outcome. For native projects also check the runner and clean build. |
 | Existing output, edited evidence or interrupted run | Preserve the old directory. Retry with a fresh destination. Recreate an incomplete review before export. |
 

@@ -16,7 +16,7 @@ Grant only Actions read, pull requests read and contents write on that call.
 The verification job reduces contents to read. A wrong ref reaches a denial
 without checkout. Skip ends after checking the dispatch and current authority.
 
-[Selection](docs/adr/0018-decision-preview.md) requires the writer's current
+[Selection](docs/architecture.md#isolated-verification) requires the writer's current
 identity, matching caller and workflow pins, an open internal PR and the
 original successful upload. Keep workflow inputs public. The read token is
 scoped to the decision step and checkout credentials are never persisted.
@@ -27,17 +27,14 @@ authors remain trusted. A compromised runner could misrepresent execution.
 The [isolated writer](src/undertow/writer.py) uses a fresh hosted runner,
 pinned Undertow code and standard library only. Never execute a consumer
 checkout or artifact in this job. Only a selected verification with matching
-proofs can add one new file. See [delivery and race limits](docs/adr/0019-selected-test-commit.md#delivery).
+proofs can add one new file. See [delivery and race limits](docs/architecture.md#isolated-verification).
 A previous preview or a rerun cannot approve a write.
 
-During [hosted verification](docs/plans/21-test-commit.md#hosted-acceptance)
-the verifier received read-only grants and the writer received contents write,
-Actions read and pull requests read. GitHub held both PR workflows for
-approval after each test commit. Inspect every listed workflow and the exact
-commit before approving. A separate project suite run can verify the branch
-without approving other pending jobs.
+A test commit can leave several workflows awaiting approval. Inspect each
+workflow and the exact commit before approving. Run project CI separately
+when possible.
 
-The [Session 22 candidate](docs/adr/0020-actions-deadlines.md) also reads
+The [handoff check](docs/architecture.md#deadlines) reads
 the first job start from GitHub before privileged checkout. Missing or late
 handoffs cannot authorize work. Checkpoints remain on the read-only runner.
 After a lost commit response only Git reads can be retried. An unverifiable
@@ -54,8 +51,8 @@ broader PR capabilities than the specific comment operations used here.
 Protect workflow changes on all branches. Never grant contents write,
 pass personal credentials or switch to a privileged target event.
 
-[ADR 0016](docs/adr/0016-pr-feedback.md) describes the provenance checks,
-bounded ZIP reader and publisher step that binds a comment ID to its body.
+The [publication protocol](docs/architecture.md#pr-feedback) uses provenance checks,
+a bounded ZIP reader and a publisher step that binds a comment ID to its body.
 A marker or checksum alone grants no authority. Missing records, conflicting
 identities and uncertain API outcomes require inspection. Check the current
 head and run before trusting feedback. The last freshness check and comment
@@ -87,15 +84,15 @@ exist on a public registry. Disabled setup scripts cannot protect against
 code in an imported package. The disposable directories share a runner and
 user account. They do not sandbox hostile code or prevent network access.
 
-Only the read-only comparison and verification jobs install project dependencies. It uses
-separate installer homes and cache state, drops inherited installer settings
-and omits raw installer output. Summaries can show public dependency names
+Only the read-only comparison and verification jobs install project dependencies. They use
+separate installer homes and cache state, drop inherited installer settings
+and omit raw installer output. Summaries can show public dependency names
 and versions. Archives retain digests and selected results. Treat those
 outputs as potentially identifying, even when the inputs are hashed.
 
-## Planned GitHub Actions permissions
+## GitHub Actions permissions
 
-The advisory comment and [selected test commit](docs/adr/0013-test-adoption.md) require different grants.
+The advisory comment and [selected test commit](docs/pull-requests.md#choose-a-test) require different grants.
 Keep permissions at job scope. Deny unspecified access. A reusable workflow
 can only [retain or reduce the caller's grant](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations).
 Test the effective permissions in the consumer repository.
@@ -106,7 +103,7 @@ Test the effective permissions in the consumer repository.
 | Comment publication | Read run evidence and PR state, write PR comments | Use trusted publisher code alone. Validate the origin and current head. Escape and bound all rendered fields. |
 | Manual selection and verification | Read run artifacts, repository and PR state | Check current authority and dispatch. Prepare both revisions and verify only one choice. |
 | Commit selected test | Read proof and PR state, write repository contents | Fresh runner, trusted code only. Never install dependencies, check out or run the candidate here. |
-| Release | Separate maintainer-approved publish job in Undertow | Bind approval to a reviewed SHA and tested artifacts. No release access in consumer workflows. |
+| Release rehearsal | No publication permissions | The [rehearsal](.github/workflows/release.yml) checks the commit and artifact digest. Publication is disabled. |
 
 Never pass secrets or writable credentials to project code. Treat PR content,
 workflow inputs, generated test bytes and artifacts as untrusted data across
@@ -129,7 +126,7 @@ The older source-review engine reads Git objects as data. Its Action fetches can
 
 The default local analysis does not send source to a model provider. Setting `GEMINI_API_KEY` sends source excerpts and filenames to Google. Path filters and credential-pattern redaction have limited coverage. Use provider access consistent with your repository's data policy. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
 
-Opt-in [behavior replay](docs/behavior-replay.md) and [pytest replay](docs/test-replay.md) execute project code. Run them in a separate job on an ephemeral runner with read-only permissions and without secrets or persisted checkout credentials. Publish from a fresh same-repository PR job with comment permissions. Keep project checkout and runtime execution in the read-only job. Use trusted revisions for local replay. [GitHub's workflow security guidance](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)
+Opt-in [behavior replay](docs/behavior-replay.md) and pytest replay execute project code. Run them in a separate job on an ephemeral runner with read-only permissions and without secrets or persisted checkout credentials. Publish from a fresh same-repository PR job with comment permissions. Keep project checkout and runtime execution in the read-only job. Use trusted revisions for local replay. [GitHub's workflow security guidance](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)
 
 [Local HTTP replay](docs/http-replay.md) runs preparation commands and foreground services with your permissions. Its client connects directly to a reserved IPv4 loopback listener, ignores proxy settings and rejects redirects. These restrictions apply only to the replay client. Project code can access files, start listeners, use the network and write outside temporary storage. Use a disposable runner with separate network restrictions, trusted tools and no credentials. Avoid shared databases. Use synthetic inputs and inspect selected response fields for private values, including reflected input. Case names, rules and selected observations can appear in reports. Hashes of low-entropy data can be guessed.
 

@@ -8,82 +8,72 @@
   <a href="https://github.com/alpercandemir/undertow/actions/workflows/ci.yml"><img src="https://github.com/alpercandemir/undertow/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
 </p>
 
-**Your tests passed. What changed for callers?** Undertow runs the same inputs on two commits in GitHub Actions. It shows differences that repeat, including when the input runs alone. You decide which behavior to keep.
+**See what changed before you decide what to assert.**
 
-[Set up the PR check](docs/pull-requests.md#set-up-once) · [See a payment PR](https://github.com/alpercandemir/undertow-showcase/pull/9) · [Supported projects](#supported-projects)
+Undertow is an experimental differential testing tool for Git. It runs the same inputs on two commits and compares what callers observe. Choose an outcome and Undertow can turn it into a verified test.
 
-## GitHub Actions
+[Try the local demo](docs/installation.md#first-review) · [Review a pull request](#review-a-pull-request) · [Architecture](docs/architecture.md) · [Evaluation](evaluation/README.md)
 
-**[Tested on GitHub](docs/plans/21-test-commit.md#hosted-acceptance).** Copy [one caller](docs/pull-requests.md#set-up-once) to `.github/workflows/undertow.yml`. Undertow discovers [supported changes](docs/pull-requests.md#automatic-cases) without a scenario. Add a [reviewed scenario](docs/engineering-teams.md#choose-the-cases-together) on the target branch for extra inputs. Open a trusted internal PR and read the [Actions summary](https://github.com/alpercandemir/undertow-showcase/actions/runs/49494590612#summary-152369310890). Undertow [prepares dependencies](docs/pull-requests.md#project-dependencies) separately for each commit, compares the results and stops at the evidence. Supported projects need no dependency inputs or local installation.
+## What can Undertow find on its own?
 
-**A repository writer can commit one test to the PR branch** by copying
-a current finding reference into [Run workflow](docs/pull-requests.md#select-one-finding)
-and choosing `base` or `head`. The default `skip` leaves the branch unchanged.
-Keeping base can require an author fix. Check the project's own CI and any pending workflow approvals separately.
+In this [GitHub Actions demo](https://github.com/alpercandemir/undertow-showcase/actions/runs/49494590612#summary-152369310890), a fee waiver changes from `amount >= 100` to `amount > 100`. Undertow reads the threshold from the Python function and generates three inputs.
 
-**Unpublished preview** · [GitHub walkthrough and release assessment](evaluation/release-validation-2026-12-15.md#github-walkthrough)
-
-1. **Add one workflow.** Open a PR. Undertow prepares dependencies and finds supported changes automatically. Add scenarios for cases specific to your callers.
-2. **Review the PR.** Read the check and a single updated comment when something needs attention. A difference can be intentional.
-3. **Protect a decision.** Choose the original or changed behavior in GitHub Actions. For a supported layout, Undertow can add one verified test if the reviewed branch still matches. Leave the finding open and no test is generated.
-
-The preview pins a full commit. An isolated job can update [one PR comment](docs/pull-requests.md#planned-pr-feedback). Release approval remains pending. [Current setup and limitations](docs/pull-requests.md) · [Security](SECURITY.md)
-
-## What reviewers see
-
-In this [historical payment PR](https://github.com/alpercandemir/undertow-showcase/pull/9), both existing tests passed. The [Actions summary](https://github.com/alpercandemir/undertow-showcase/actions/runs/49479365949#summary-152318783359) showed six comparable cases. Five matched. That run predates the decision form and test commit.
-
-| Payment | Original fee | PR fee |
+| Call | Before | After |
 | --- | --- | --- |
-| 99 | 5 | 5 |
-| **100** | **0** | **5** |
-| 101 | 0 | 0 |
+| `fee(99)` | 5 | 5 |
+| **`fee(100)`** | **0** | **5** |
+| `fee(101)` | 0 | 0 |
 
-If the waiver starts at 100, request a fix and keep the original behavior in a test. A reproducible difference can also be intentional, so the check stays green. An unavailable comparison fails the check. Always check how many planned cases ran.
+Only `fee(100)` changed. Undertow confirms the difference by repeating the calls on both commits and rerunning `fee(100)` alone. The reviewer decides whether 100 should qualify for the waiver.
 
 <a id="what-changed-in-httpx"></a>
 
-## What changed in HTTPX?
+## When do you need a probe?
 
-[HTTPX PR #3364](https://github.com/encode/httpx/pull/3364) refactored how requests handle query parameters. In our [retrospective run](evaluation/benchmark.md#what-the-probes-added), **1,425 tests passed on each commit** with external network tests excluded. Would a client still send `?a=1` if it passed an empty dictionary?
+In our [retrospective run of HTTPX #3364](evaluation/benchmark.md#what-the-probes-added), 1,425 tests passed on each commit with external network tests excluded. Undertow's [automatic discovery](docs/pull-requests.md#automatic-cases) skipped the `Request` class and **ran zero cases**.
+
+We wrote a [probe](evaluation/probes/httpx_query_params.py) to build a request and return its URL. We supplied `params={}` without specifying an expected result.
 
 ```python
-httpx.Request("GET", "https://example.invalid/?a=1", params={})
+def probe(params):
+    request = httpx.Request("GET", "https://example.invalid/?a=1", params=params)
+    return str(request.url)
 ```
 
-Our [probe](evaluation/probes/httpx_query_params.py) builds the request and returns its URL without sending it. We varied one argument and left the expected result open.
+```diff
+- https://example.invalid/?a=1
++ https://example.invalid/
+```
 
-| Caller passes | Before the PR | After the PR |
-| --- | --- | --- |
-| `params=None` | `/?a=1` | `/?a=1` |
-| **`params={}`** | **`/?a=1`** | **`/`** |
-| `params={"page": "2"}` | `/?a=1&page=2` | `/?page=2` |
+The empty dictionary now clears the query. HTTPX [added its own test](https://github.com/encode/httpx/pull/3440) for that behavior after the refactor. We chose the new URL and [verified](evaluation/results/httpx-query-params/verification.json) that the [generated test](evaluation/results/httpx-query-params/test_undertow_regression.py) passed on the new commit and failed on the old one.
 
-**An empty dictionary now clears the query.** We chose to keep that change. Undertow [generated a pytest test](evaluation/results/httpx-query-params/test_undertow_regression.py) and [verified it on both commits](evaluation/results/httpx-query-params/verification.json). It passed after the refactor and failed at the expected assertion before it.
+[Reproduce the HTTPX comparison](docs/behavior-replay.md#replay-an-httpx-query-change)
 
-<a id="choose-a-workflow"></a>
+<a id="historical-benchmark"></a>
+
+> In an [earlier benchmark](evaluation/benchmark.md#what-we-measured) across 21 Click and HTTPX comparisons, automatic discovery found no eligible functions. Four reusable probes reproduced **6 of 18** behavior changes known in advance.
+
+## Review a pull request
+
+**Trusted internal branches only.** The GitHub Actions preview executes code from both commits. Read the [security requirements](SECURITY.md) first.
+
+1. Copy the [pinned workflow](docs/examples/undertow-pr.yml) to `.github/workflows/undertow.yml` on the default branch. You can [add your own cases](docs/pull-requests.md#add-business-cases).
+2. Open a PR and [check how many cases ran](docs/pull-requests.md#read-the-check). A confirmed difference can pass the check. An unavailable comparison fails it. Zero attempts mean unknown coverage.
+3. A repository writer can [choose one finding](docs/pull-requests.md#select-one-finding) and keep the original (`base`) or changed (`head`) behavior in a test. Automatic review and `skip` leave the branch unchanged.
+
+Undertow adds a test to the PR branch only after [verifying it on both commits](docs/architecture.md#isolated-verification). The test must pass on the chosen commit and fail at the generated assertion with the recorded result on the other.
 
 ## Supported projects
 
 | Scenario | What it compares | Verified test |
 | --- | --- | --- |
-| [Python](docs/engineering-teams.md#choose-the-cases-together) | Return values and exception class names | pytest |
-| [JS / TS](examples/javascript-replay/javascript/undertow.yml) | Function results, throws and rejections | `node:test` |
-| [Commands](examples/command-replay/python/undertow.yml) | Exit status, stdout and stderr | Report only |
-| [Local HTTP](examples/http-replay/undertow.yml) | Status codes and selected response fields | Report only |
+| [Python](docs/behavior-replay.md) | Return values and exception class names | pytest |
+| [JavaScript and TypeScript](docs/javascript-replay.md) | Function results, throws and rejections | `node:test` |
+| [Commands](docs/command-replay.md) | Exit status, stdout and stderr | Report only |
+| [Local HTTP](docs/http-replay.md) | Status codes and selected response fields | Report only |
 
-<a id="three-regressions-that-pass-the-existing-suite"></a>
-<a id="historical-benchmark-for-complementary-behavioral-coverage"></a>
-<a id="historical-benchmark"></a>
+[Automatic inputs](docs/pull-requests.md#automatic-cases) cover selected single-argument Python functions and named JavaScript or TypeScript exports. Commands and HTTP require explicit scenarios.
 
-[More examples](evaluation/replay-examples/README.md) · [Engineering teams](docs/engineering-teams.md) · [Architecture](docs/architecture.md) · [Benchmarks](evaluation/benchmark.md) · [Roadmap](docs/roadmap.md)
+[Setup](docs/pull-requests.md#set-up-once) · [Dependencies](docs/pull-requests.md#project-dependencies) · [Test layouts](docs/pull-requests.md#choose-a-test) · [Workflow migration](docs/actions-migration.md)
 
-<a id="install-the-cli"></a>
-<a id="first-review"></a>
-<a id="run-the-examples"></a>
-<a id="review-your-branch"></a>
-<a id="run-on-demand"></a>
-<a id="use-the-python-checkout-script-on-your-pr"></a>
-<a id="which-behavior-should-the-test-keep"></a>
-
-[Contributor reference](CONTRIBUTING.md) · [Reproduce earlier results](docs/installation.md#first-review)
+[Five runnable examples](evaluation/replay-examples/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Glossary](GLOSSARY.md)

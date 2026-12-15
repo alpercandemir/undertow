@@ -1,22 +1,10 @@
 # Replay a local HTTP service
 
-> **Adapter reference.** Teams use the [GitHub Actions PR check](pull-requests.md). The commands below are for contributors reproducing or debugging a comparison.
-
 An order still returns 201 Created, but its discount changed from numeric zero to JSON null. Does the client treat those values differently? Replay the order against two commits, ignoring only the generated request ID. A reviewer decides which behavior to keep.
 
 Use Linux or macOS, Git with both revisions, Python 3.11+ and a trusted service that can accept a listening socket. The [order example](../examples/http-replay/) uses the Python standard library. No running server, database, credentials or external network is needed. Review the scenario and both revisions first. Use synthetic fixtures and public outputs in a disposable environment. Read [Security](../SECURITY.md) before running project code.
 
-## Installed example
-
-With the [installed command](installation.md) active, create the example commits below. From the project root run these commands against HEAD and its parent. The checkout commands below remain available from the Undertow source root.
-
-```sh
-cd "$repo"
-undertow doctor
-undertow review --output .undertow/example
-```
-
-This adapter supplies replay evidence only.
+For the installed CLI, follow the [local review guide](installation.md#review-your-branch) after creating the example commits below. This adapter supplies replay evidence only.
 
 ## Try the example
 
@@ -119,7 +107,7 @@ The client connects directly to the reserved socket and rejects redirects, inclu
 
 Use a fresh `--output` directory. HTTP report version 1 (`kind: http`) is independent of configuration and protocol versions. Inspect `report.json` and `summary.md` for both commit IDs, [coverage and case dispositions](behavior-replay.md#coverage), ordered response rules and confirmed observations. Service logs, arguments, paths and request payloads stay out of the evidence. **Selected responses are public**, including any echoed data. Use only shareable names, inputs and outputs. Hashes can reveal guessable inputs. Keep the reviewed configuration privately for reproduction.
 
-The scenario records its name and the canonical SHA-256 of its v1 definition. Each case has its ID and the hash of `{"steps": [...]}` with [JSON request key order](adr/0010-ordered-input-identity.md) included for multi-key objects. Each finding hashes its saved fields excluding `evidence_id`, including those identities, both exact commits and observations, using [canonical JSON](behavior-replay.md#behavior-report-schema). Reuse the same commits, settings and tools to repeat a review. Exit 0 means a finding or a comparable run without a target diagnostic, 1 means unavailable and 2 means invalid usage or configuration. HTTP replay has no test export.
+The scenario records its name and the canonical SHA-256 of its v1 definition. Each case has its ID and the hash of `{"steps": [...]}` with [JSON request key order](architecture.md#evidence-and-identity) included for multi-key objects. Each finding hashes its saved fields excluding `evidence_id`, including those identities, both exact commits and observations, using [canonical JSON](behavior-replay.md#behavior-report-schema). Reuse the same commits, settings and tools to repeat a review. Exit 0 means a finding or a comparable run without a target diagnostic, 1 means unavailable and 2 means invalid usage or configuration. HTTP replay has no test export.
 
 Chunked HTTP/1 responses require hexadecimal sizes, CRLF delimiters, a zero-sized final chunk and a complete trailer section ending in a blank line. This applies to readiness and status-only requests too. The client bounds chunk size lines and trailers together to 64 KiB, separately from the 64 KiB decoded body. It discards trailers and marks chunk extensions unsupported. An incomplete step makes the whole sequence unavailable.
 

@@ -1,4 +1,4 @@
-"""Session 18 synthetic comparison corpus. Always write to a new location."""
+"""Synthetic comparison corpus for automatic discovery. Always write to a new location."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
