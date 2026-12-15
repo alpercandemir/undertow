@@ -44,3 +44,31 @@ artifact types and effective permissions against the original run. A previous
 reference or a rerun cannot authorize a new commit. Inspect any pending or
 uncertain writes before proceeding. Changing workflows leaves existing
 test commits and past evidence intact.
+
+## Tested transition
+
+15 December 2026 · [Hosted evidence](plans/23-hosted-evidence.json) ·
+[Assessment](../evaluation/release-validation-2026-12-15.md)
+
+One trusted draft PR exercised all three stages on a disposable target.
+For each change the maintainer replaced the entire caller on the target,
+then merged that target into the PR branch. Only the fee change remained
+in the comparison. The default branch kept the new caller. No manual
+decision was requested on the migration branches.
+
+| Stage | Workflow SHA and caller SHA-256 | Observed result |
+| --- | --- | --- |
+| Previous | `17d7811dab5700572c585a149ead189273af16da` · `45c6c12fc2a3cc45bc33361148b77dae3ef601df3bf4869e81dd674caf78a209` | Preview warning. Review plus tests archive with verified base and head options. |
+| Upgrade | `d298be5e9549b038e4cb4d0c8fb1b543705b411d` · `0932d40ac9aa5360b4b9f849b78b8b3dd1efc27ef48342de82228f98169cfa56` | Commit warning. Review archive alone. |
+| Rollback | Previous file restored byte for byte | Preview warning and both verified options returned. Original target and PR Git trees restored at new commits. |
+
+Both event handlers, default `skip`, review grants and review cancellation
+stayed the same. The upgrade changed both pins, the choice warning and
+manual contents permission from read to write. It removed caller-level
+decision serialization. The new writer serializes by PR. On each head
+GitHub ran one comparison and one independent project suite. Read-only
+comparison and a separate PR publisher retained the same effective grants.
+Two controls matched and the fee at 100 changed from 0 to 5 every time.
+The same advisory comment was created, updated and updated again. Check
+the head even when a finding ID recurs. The separate stale submission on
+the base-preserving PR was refused without another write.

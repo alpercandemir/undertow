@@ -7,6 +7,50 @@ commit and manifest digest. See [setup](pull-requests.md#set-up-once) and
 [migration and rollback](actions-migration.md). The real fork exercise
 remains unverified under [ADR 0017](adr/0017-hosted-fork-validation.md).
 
+## Session 23 candidate
+
+15 December 2026 · **Continue evaluation.** The proposed name
+`v0.10.0-rc.1` remains unassigned by this rehearsal. The archive and wheel
+contain Python package `0.10.0`. These notes accompany the
+[tested build](https://github.com/alpercandemir/undertow/actions/runs/49537684083/attempts/1)
+and [assessment](../evaluation/release-validation-2026-12-15.md). No tag,
+release, alias, Marketplace listing or package publication was created.
+
+| Identity | Verified value |
+| --- | --- |
+| Both external workflows | `d298be5e9549b038e4cb4d0c8fb1b543705b411d` |
+| Engine and trusted templates | `3116da23cb3e0cde1506ce9ca4c14b148f6b5b89` |
+| [Artifact ZIP](https://github.com/alpercandemir/undertow/actions/runs/49537684083/artifacts/16878412444) SHA-256 | `e2038163154235cd2321a941b18445c3306f533751977d82d42a944443481568` |
+| `SHA256SUMS` SHA-256 | `0088127ee1d87b6a60707ec6560eb47098efa866f0d2027f983991788bc4fcff` |
+| Standalone caller SHA-256 | `0932d40ac9aa5360b4b9f849b78b8b3dd1efc27ef48342de82228f98169cfa56` |
+
+The [build record](plans/23-hosted-evidence.json) includes all file hashes.
+The ZIP has 14-day retention. Both pins in the generated caller match the
+tested consumer. The source archive contains the previous example pins.
+
+- Run only on trusted internal PRs with public synthetic data. The
+  comparison reads contents. A separate publisher reads Actions and
+  contents and writes PR feedback. Automatic review generates no tests.
+  The real cross-repository fork check remains unverified until after
+  release under [ADR 0017](adr/0017-hosted-fork-validation.md).
+- The consumer used Ubuntu 24.04 and Python 3.12.16. Native review and
+  selected verification use Node 24.24.0 and TypeScript 5.9.3. Separate
+  CI jobs exercised Node 24 and 26. See [supported manifests](pull-requests.md#project-dependencies)
+  for public wheels and npm lockfile v3. This trial used dependency-free
+  project snapshots. Command and HTTP comparisons remain report-only.
+- A writer can choose one current finding on the default branch. Verification
+  has read access to contents, Actions and PRs. Only a fresh isolated writer
+  gets contents write plus Actions and PR read. Inspect the test and project
+  CI separately. Keeping base can require an author fix. Matching inputs
+  can leave a partial-coverage comment when discovery excludes a file.
+- [Upgrade and rollback](actions-migration.md#tested-transition) preserved
+  one review per event. Restore the complete previous caller and grants to
+  recover the read-only preview. The [candidate guide](https://github.com/alpercandemir/undertow/blob/d298be5e9549b038e4cb4d0c8fb1b543705b411d/docs/pull-requests.md)
+  needs the [quiet feedback clarification](pull-requests.md#pr-feedback)
+  before promotion. Any changed SHA requires a fresh rehearsal and
+  consumer validation. Publication requires separate explicit maintainer
+  approval of the exact candidate and manifest.
+
 ## What the first Actions release must demonstrate
 
 A maintainer adds one caller file on the default branch. Reviewers open

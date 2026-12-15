@@ -21,7 +21,7 @@ a current finding reference into [Run workflow](docs/pull-requests.md#select-one
 and choosing `base` or `head`. The default `skip` leaves the branch unchanged.
 Keeping base can require an author fix. Check the project's own CI and any pending workflow approvals separately.
 
-**Unpublished preview** · [Validation status](docs/roadmap.md#implementation-queue)
+**Unpublished preview** · [GitHub walkthrough and release assessment](evaluation/release-validation-2026-12-15.md#github-walkthrough)
 
 1. **Add one workflow.** Open a PR. Undertow prepares dependencies and finds supported changes automatically. Add scenarios for cases specific to your callers.
 2. **Review the PR.** Read the check and a single updated comment when something needs attention. A difference can be intentional.

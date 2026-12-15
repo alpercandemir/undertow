@@ -1,6 +1,6 @@
 # Undertow roadmap
 
-**2026-12-15 · Session 23 in progress.** [Release validation](plans/23-release-validation.md) · [Current PR guide](pull-requests.md) · [Actions design](adr/0012-actions-lifecycle.md) · [Migration](plans/15-actions-transition.md) · [Sessions](sessions.md) · [Architecture](architecture.md) · [Glossary](../GLOSSARY.md)
+**2026-12-15 · Session 23 complete.** [Release assessment](../evaluation/release-validation-2026-12-15.md) · [Current PR guide](pull-requests.md) · [Actions design](adr/0012-actions-lifecycle.md) · [Migration](actions-migration.md) · [Sessions](sessions.md) · [Architecture](architecture.md) · [Glossary](../GLOSSARY.md)
 
 Help reviewers answer two questions on a pull request. What changed for callers? Which behavior should the project protect with a test?
 
@@ -25,7 +25,14 @@ Help reviewers answer two questions on a pull request. What changed for callers?
 
 The [independent audit](../evaluation/audit-2026-12-14.md) led to [three high-severity fixes](../evaluation/audit-fixes-2026-12-14.md), [four medium-severity fixes](../evaluation/audit-medium-2026-12-14.md) and [three low-severity fixes](../evaluation/audit-low-2026-12-14.md). The configured rehearsals use synthetic projects. Broader validation and the adoption decision remain open.
 
-**Delay v1.0.** The [local assessment](../evaluation/readiness-2026-12-14.md) supports trusted, on-demand review on the tested macOS and Linux systems. Both full suites ran 242 tests with two expected historical failures each. Nine selected exports reproduced both outcomes independently. That assessment included uncommitted code. Check the manifest and hosted CI on a reviewed commit before reconsidering release. A completed assessment grants no release approval.
+**Continue evaluation. Defer a prerelease proposal and keep v1.0 on hold.**
+The [Session 23 assessment](../evaluation/release-validation-2026-12-15.md)
+extends the [earlier local assessment](../evaluation/readiness-2026-12-14.md).
+The [candidate](release-notes.md#session-23-candidate) passed hosted CI
+and its dry run. Nine private synthetic PRs exercised both choices, skip,
+project CI, recovery and rollback. Before proposing a prerelease, carry the
+feedback clarification into the distribution, observe independent newcomer
+setup and recheck the exact proposed build. No publication is approved.
 
 Adoption remains open with 0/2 external projects and 0/10 external reviews recorded. Enroll two maintainers before their next five qualifying reviews each. Reassess linked actions, voluntary requests and effort after those ten slots. The Actions product direction is accepted. Keep the original pilot enrollment, fixed inputs and scoring separate from automatic runs, internal exporter decisions and Java/Kotlin demand.
 
@@ -43,9 +50,10 @@ Session 19 is complete under the [revised scope](adr/0017-hosted-fork-validation
 | 20 | Decide | [Choose a finding in Actions](plans/20-review-decision.md) | 19 | Done |
 | 21 | Protect | [Verify and commit one test](plans/21-test-commit.md) | 20 | Done |
 | 22 | Validate | [Performance, security and recovery](plans/22-actions-reliability.md) | 21 | Done |
-| 23 | Release and validate | [Showcase, pilot and release decision](plans/23-release-validation.md) | 22 | In progress |
+| 23 | Release and validate | [Showcase, pilot and release decision](plans/23-release-validation.md) | 22 | Done |
 
-Session 22 is complete. Resume [Session 23](plans/23-release-validation.md#handoff) from the first unmet check. No release or pilot authorization carries forward. The [decision preview](adr/0018-decision-preview.md) grants no future approval.
+Session 23 completes the planned queue. The [handoff](plans/23-release-validation.md#handoff)
+records what remains open. No release or pilot authorization carries forward.
 
 ### Completed foundations
 
@@ -103,6 +111,11 @@ A **Blocked** row needs a specific reason and resume condition in its plan. A **
 Use test-driven development, small PRs and independent reviews. Prefer deterministic, editable suggestions during onboarding. Postpone browser and mobile testing, model-generated probes, a hosted dashboard, blocking every PR and a coordinator rewrite.
 
 ## First comparison
+
+The [Session 23 walkthrough](../evaluation/release-validation-2026-12-15.md#timing)
+reached its first comparable input about 96 seconds after opening the
+guide. The caller, signed-in GitHub session and initial synthetic project
+were ready. Independent newcomer time remains unknown.
 
 The [Session 22 trial](../evaluation/actions-reliability-2026-12-15.md#github-timing)
 measured 20 hosted reviews. All 12 normal runs had visible feedback within

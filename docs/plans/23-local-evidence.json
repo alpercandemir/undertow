@@ -1,0 +1,99 @@
+{
+  "session": 23,
+  "date": "2026-12-15",
+  "candidate": "d298be5e9549b038e4cb4d0c8fb1b543705b411d",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "python": "3.12.13",
+  "tools": [
+    "pytest 8.3.5",
+    "jsonschema 4.25.1",
+    "PyYAML 6.0.3",
+    "build 1.6.1",
+    "TypeScript 5.9.3",
+    "actionlint 1.7.12",
+    "Apple clang 21.0.0"
+  ],
+  "full": {
+    "ran": 369,
+    "skips": 0,
+    "expected_failures": [
+      "test_configuration_table_threshold",
+      "test_threshold_assigned_inside_helper"
+    ]
+  },
+  "focused": {
+    "actions_distribution": 6,
+    "actions_reliability": 12,
+    "adapter_contract": 29,
+    "adoption": 10,
+    "automatic": 24,
+    "behavior_replay": 53,
+    "command": 22,
+    "command_fixtures": 3,
+    "coordinator": 6,
+    "decision": 15,
+    "http": 24,
+    "project_setup": 23,
+    "python_adapter": 13,
+    "replay_comment": 21,
+    "replay_reliability": 10,
+    "writer": 9
+  },
+  "shared_contract_per_adapter": 6,
+  "per_node": {
+    "versions": [
+      "24.24.0",
+      "26.9.0"
+    ],
+    "native": 42,
+    "planning": 9,
+    "placement": 2,
+    "installed": 40,
+    "proof_subset": 12,
+    "export_subset": 9
+  },
+  "examples": {
+    "projects": 5,
+    "existing_passed_per_side": 21,
+    "dispositions": {
+      "unchanged": 38,
+      "confirmed_difference": 5,
+      "not_evaluated": 35
+    },
+    "verified_base": 4,
+    "verified_head": 1
+  },
+  "discovery": {
+    "automatic": {
+      "pairs_with_findings": 11,
+      "dispositions": {
+        "unchanged": 24,
+        "confirmed_difference": 14
+      }
+    },
+    "supplement": {
+      "pairs_with_findings": 15,
+      "dispositions": {
+        "confirmed_difference": 19,
+        "unchanged": 25
+      }
+    }
+  },
+  "reliability": {
+    "samples": 20,
+    "dispositions": {
+      "unchanged": 92,
+      "confirmed_difference": 44,
+      "unavailable": 12
+    },
+    "missing_reviews": 0,
+    "empty_plans": 4
+  },
+  "offline_demo_seconds": {
+    "setup": 1.445,
+    "install": 0.642,
+    "review": 2.519,
+    "export": 3.475
+  },
+  "local_fork_guards": "Caller, review and publication rejected fork events in a local expression check. Live fork validation remains open under ADR 0017."
+}

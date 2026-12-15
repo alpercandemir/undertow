@@ -27,8 +27,8 @@ artifacts. See [security guidance](../SECURITY.md).
 must end in the reviewed workflow commit. The [source example](examples/undertow-pr.yml)
 can point to a previous preview. The build replaces both pins. Undertow's
 own `.github/workflows/undertow.yml` is a legacy reusable workflow.
-The [Session 22 build](https://github.com/alpercandemir/undertow/actions/runs/49531370205/attempts/1)
-used `c6aecbfc8924cf95af2449de1502fc28dc7d3b76` for both calls.
+In this checkout the example matches the [Session 23 build](release-notes.md#session-23-candidate).
+Both calls use `d298be5e9549b038e4cb4d0c8fb1b543705b411d`.
 See [migration and rollback](actions-migration.md) before replacing an existing job.
 
 1. In your repository open **Code → Add file → Create new file**.
@@ -245,7 +245,7 @@ The [workflow](adr/0016-pr-feedback.md) separates code execution, comment access
 | Evidence | PR conversation | Advisory check and run summary |
 | --- | --- | --- |
 | Confirmed difference | Update one comment with the input, both outcomes and run link | Review complete. List any skipped cases too. |
-| All planned inputs match | Remove obsolete feedback. Stay quiet on new PRs. | Show how many planned inputs matched. |
+| All inputs match with no exclusions, skipped targets or omitted cases | Remove obsolete feedback. Stay quiet on new PRs. | Show how many planned inputs matched. |
 | No eligible target | Clear stale findings. No new comment. | Say that nothing qualified. Coverage is unknown. |
 | Partial comparison | Keep valid findings. Explain actionable gaps in the same comment. | Show attempted and comparable counts, omissions and reasons. |
 | Comparison unavailable | Explain the cause and recovery step once | Show the failure to compare. Leave the behavior question open. |
@@ -256,6 +256,12 @@ unstable repeats, unavailable inputs, skipped cases or a difference that
 failed isolated confirmation. Zero attempts give unknown coverage.
 An empty plan says **Skipped** and the GitHub review job succeeds.
 An unavailable comparison, invalid scenario or failed setup fails that job.
+
+After an author fix, discovery can exclude the new test because it exists
+only on the PR branch. In the [release rehearsal](../evaluation/release-validation-2026-12-15.md#github-walkthrough)
+all four target cases matched and the earlier finding disappeared. The
+same comment then showed **Partial comparison** with one excluded file
+and no choice to submit. Check exclusions even at 100% comparable coverage.
 
 Open **review / publish** separately. The summary says whether the job
 created, updated or cleared feedback, stayed quiet, found current feedback

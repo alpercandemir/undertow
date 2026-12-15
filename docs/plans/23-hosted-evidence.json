@@ -1,0 +1,656 @@
+{
+  "session": 23,
+  "date": "2026-12-15",
+  "scope": "One private synthetic GitHub consumer. All attempts were 1. Consumer links, exact Git identities, artifact IDs, archive hashes and timestamps remain in the private ledger.",
+  "candidate": {
+    "sha": "d298be5e9549b038e4cb4d0c8fb1b543705b411d",
+    "branch": "codex/release-candidate/session23",
+    "parent": "c6aecbfc8924cf95af2449de1502fc28dc7d3b76",
+    "engine": "3116da23cb3e0cde1506ce9ca4c14b148f6b5b89",
+    "trigger": "push",
+    "attempt": "https://github.com/alpercandemir/undertow/actions/runs/49537684083/attempts/1",
+    "approval_inputs": {},
+    "conclusion": "success",
+    "jobs": {
+      "ci / action-source": "success",
+      "ci / native-replay (26)": "success",
+      "ci / command-fixtures": "success",
+      "ci / native-replay (24)": "success",
+      "ci / public-content": "success",
+      "candidate": "success",
+      "publish": "skipped"
+    },
+    "grants": {
+      "Contents": "read",
+      "Metadata": "read"
+    },
+    "artifact": {
+      "id": 16878412444,
+      "name": "undertow-candidate-d298be5e9549b038e4cb4d0c8fb1b543705b411d-1",
+      "digest": "sha256:e2038163154235cd2321a941b18445c3306f533751977d82d42a944443481568",
+      "size_in_bytes": 2381964,
+      "expires_at": "2026-12-29T12:20:29Z",
+      "files": {
+        "NOTES.md": "cf594660122564983684244a6e4a57da3eb2f5d787a08bacf5463cd6878c6d48",
+        "SHA256SUMS": "0088127ee1d87b6a60707ec6560eb47098efa866f0d2027f983991788bc4fcff",
+        "undertow-0.10.0-py3-none-any.whl": "bd9d3a36fd11f621c447f93f06611998b6f538da780b4c56a64e583da1dd8407",
+        "undertow-0.10.0.tar.gz": "cabb0055542d50c7b69b7708028a8f8293fbf8e350b10666b1f891fee81ce056",
+        "undertow.yml": "0932d40ac9aa5360b4b9f849b78b8b3dd1efc27ef48342de82228f98169cfa56"
+      },
+      "link": "https://github.com/alpercandemir/undertow/actions/runs/49537684083/artifacts/16878412444"
+    }
+  },
+  "generated_caller_matches_consumer": true,
+  "runtimes": {
+    "consumer": [
+      "Ubuntu 24.04 x86-64",
+      "Python 3.12.16",
+      "Node 24.24.0 for native comparison and selected verification",
+      "TypeScript 5.9.3",
+      "pytest 8.3.5 for project CI"
+    ],
+    "compiler_lock_sha256": "55a8aa635dc458a342bd023617579f7b6163a2247cb715dfddc28f7af3bae59b",
+    "consumer_packages": [],
+    "native_ci": [
+      "24.22.3",
+      "26.13.1"
+    ]
+  },
+  "previous": {
+    "workflows": "17d7811dab5700572c585a149ead189273af16da",
+    "engine": "7637c99610a8469694fb19180fd6d06520240240",
+    "caller_sha256": "45c6c12fc2a3cc45bc33361148b77dae3ef601df3bf4869e81dd674caf78a209",
+    "restored_target_and_head_trees": true
+  },
+  "observed_grants": {
+    "review / publish": {
+      "Actions": "read",
+      "Contents": "read",
+      "Metadata": "read",
+      "PullRequests": "write"
+    },
+    "review / review": {
+      "Contents": "read",
+      "Metadata": "read"
+    },
+    "payments": {
+      "Contents": "read",
+      "Metadata": "read"
+    },
+    "adopt / verify": {
+      "Actions": "read",
+      "Contents": "read",
+      "Metadata": "read",
+      "PullRequests": "read"
+    },
+    "adopt / write": {
+      "Actions": "read",
+      "Contents": "write",
+      "Metadata": "read",
+      "PullRequests": "read"
+    }
+  },
+  "setup_seconds": {
+    "guide_to_caller_commit_approx": 54,
+    "guide_to_comparable_approx": 96.3,
+    "guide_to_first_comment_upper": 115,
+    "guide_to_observation_approx": 117.7,
+    "independent_newcomer": null
+  },
+  "counts": [
+    "planned",
+    "attempted",
+    "comparable",
+    "unchanged",
+    "confirmed",
+    "unavailable",
+    "skipped targets",
+    "excluded files"
+  ],
+  "seconds": [
+    "queue",
+    "engine install step",
+    "dependency preparation",
+    "discovery",
+    "first comparable from first job start",
+    "comment upper bound from first job start",
+    "completion from first job start",
+    "creation to completion"
+  ],
+  "project_ci": [
+    "queue seconds",
+    "runner to completion seconds",
+    "tests passed",
+    "tests failed"
+  ],
+  "missing": "Null time means unavailable. No coverage percentage exists with zero attempts. Step times are included in their job times.",
+  "reviews": [
+    {
+      "stage": "automatic",
+      "version": "candidate",
+      "result": "success",
+      "comment": "created",
+      "counts": [
+        3,
+        3,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "seconds": [
+        3,
+        9,
+        0.0203,
+        0.026,
+        15.803,
+        34,
+        37,
+        40
+      ],
+      "project_ci": [
+        3,
+        11,
+        2,
+        0
+      ]
+    },
+    {
+      "stage": "keep head",
+      "version": "candidate",
+      "result": "success",
+      "comment": "created",
+      "counts": [
+        6,
+        6,
+        6,
+        5,
+        1,
+        0,
+        0,
+        0
+      ],
+      "seconds": [
+        3,
+        9,
+        0.0391,
+        0.0132,
+        15.882,
+        37,
+        39,
+        42
+      ],
+      "project_ci": [
+        3,
+        10,
+        2,
+        0
+      ]
+    },
+    {
+      "stage": "keep base",
+      "version": "candidate",
+      "result": "success",
+      "comment": "created",
+      "counts": [
+        6,
+        6,
+        6,
+        5,
+        1,
+        0,
+        0,
+        0
+      ],
+      "seconds": [
+        3,
+        7,
+        0.0156,
+        0.005,
+        14.161,
+        29,
+        33,
+        36
+      ],
+      "project_ci": [
+        3,
+        10,
+        2,
+        0
+      ]
+    },
+    {
+      "stage": "author fix",
+      "version": "candidate",
+      "result": "success",
+      "comment": "updated",
+      "counts": [
+        4,
+        4,
+        4,
+        4,
+        0,
+        0,
+        0,
+        1
+      ],
+      "seconds": [
+        3,
+        10,
+        0.0205,
+        0.0045,
+        16.357,
+        38,
+        40,
+        43
+      ],
+      "project_ci": [
+        3,
+        20,
+        3,
+        0
+      ]
+    },
+    {
+      "stage": "JS and TS",
+      "version": "candidate",
+      "result": "success",
+      "comment": "created",
+      "counts": [
+        6,
+        6,
+        6,
+        4,
+        2,
+        0,
+        0,
+        0
+      ],
+      "seconds": [
+        3,
+        8,
+        0.0277,
+        0.3665,
+        23.258,
+        43,
+        47,
+        50
+      ],
+      "project_ci": [
+        3,
+        10,
+        2,
+        0
+      ]
+    },
+    {
+      "stage": "command",
+      "version": "candidate",
+      "result": "success",
+      "comment": "created",
+      "counts": [
+        3,
+        3,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "seconds": [
+        3,
+        6,
+        0.0057,
+        0.006,
+        10.978,
+        34,
+        37,
+        40
+      ],
+      "project_ci": [
+        3,
+        12,
+        2,
+        0
+      ]
+    },
+    {
+      "stage": "HTTP",
+      "version": "candidate",
+      "result": "success",
+      "comment": "created",
+      "counts": [
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "seconds": [
+        3,
+        8,
+        0.0189,
+        0.0191,
+        14.298,
+        36,
+        39,
+        42
+      ],
+      "project_ci": [
+        3,
+        9,
+        2,
+        0
+      ]
+    },
+    {
+      "stage": "missing import",
+      "version": "candidate",
+      "result": "failure",
+      "comment": "created",
+      "counts": [
+        3,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0
+      ],
+      "seconds": [
+        2,
+        9,
+        0.0126,
+        0.0161,
+        null,
+        30,
+        31,
+        33
+      ],
+      "project_ci": [
+        4,
+        7,
+        2,
+        0
+      ]
+    },
+    {
+      "stage": "repaired import",
+      "version": "candidate",
+      "result": "success",
+      "comment": "updated",
+      "counts": [
+        3,
+        3,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "seconds": [
+        3,
+        8,
+        0.0227,
+        0.0069,
+        14.043,
+        35,
+        37,
+        40
+      ],
+      "project_ci": [
+        2,
+        8,
+        2,
+        0
+      ]
+    },
+    {
+      "stage": "unsupported",
+      "version": "candidate",
+      "result": "success",
+      "comment": "quiet",
+      "counts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "seconds": [
+        2,
+        8,
+        0.0223,
+        0.0134,
+        null,
+        null,
+        38,
+        40
+      ],
+      "project_ci": [
+        2,
+        11,
+        2,
+        0
+      ]
+    },
+    {
+      "stage": "old caller",
+      "version": "previous",
+      "result": "success",
+      "comment": "created",
+      "counts": [
+        3,
+        3,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "seconds": [
+        2,
+        8,
+        null,
+        0.0066,
+        null,
+        32,
+        34,
+        36
+      ],
+      "project_ci": [
+        2,
+        12,
+        2,
+        0
+      ]
+    },
+    {
+      "stage": "upgrade",
+      "version": "candidate",
+      "result": "success",
+      "comment": "updated",
+      "counts": [
+        3,
+        3,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "seconds": [
+        2,
+        6,
+        0.0075,
+        0.0056,
+        12.221,
+        29,
+        33,
+        35
+      ],
+      "project_ci": [
+        2,
+        7,
+        2,
+        0
+      ]
+    },
+    {
+      "stage": "rollback",
+      "version": "previous",
+      "result": "success",
+      "comment": "updated",
+      "counts": [
+        3,
+        3,
+        3,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "seconds": [
+        2,
+        7,
+        null,
+        0.0062,
+        null,
+        36,
+        39,
+        41
+      ],
+      "project_ci": [
+        2,
+        7,
+        2,
+        0
+      ]
+    }
+  ],
+  "manual_seconds": {
+    "skip": {
+      "queue": 5,
+      "runner": 9,
+      "elapsed": 14,
+      "transition": null,
+      "jobs": {
+        "adopt / verify": 8
+      },
+      "steps": {
+        "Validate one fresh choice": 1
+      },
+      "result": "success"
+    },
+    "head": {
+      "queue": 5,
+      "runner": 69,
+      "elapsed": 74,
+      "transition": 3,
+      "jobs": {
+        "adopt / verify": 38,
+        "adopt / write": 28
+      },
+      "steps": {
+        "Validate one fresh choice": 8,
+        "Verify the selected test": 11,
+        "Commit only the verified test at the reviewed head": 22
+      },
+      "result": "success",
+      "ci": {
+        "queue": 4,
+        "runner": 13,
+        "elapsed": 17,
+        "transition": null,
+        "jobs": {
+          "payments": 13
+        },
+        "steps": {
+          "Check the exact payment revision": 6
+        },
+        "result": "success",
+        "passed": 3,
+        "failed": 0
+      },
+      "test_sha256": "5dbc7bf7e7ac75bdc361ae9bfeb5e4c641960baa621f255330f0e2c255723d59"
+    },
+    "base": {
+      "queue": 4,
+      "runner": 60,
+      "elapsed": 64,
+      "transition": 3,
+      "jobs": {
+        "adopt / verify": 30,
+        "adopt / write": 26
+      },
+      "steps": {
+        "Validate one fresh choice": 7,
+        "Verify the selected test": 9,
+        "Commit only the verified test at the reviewed head": 20
+      },
+      "result": "success",
+      "ci": {
+        "queue": 4,
+        "runner": 11,
+        "elapsed": 15,
+        "transition": null,
+        "jobs": {
+          "payments": 10
+        },
+        "steps": {
+          "Check the exact payment revision": 5
+        },
+        "result": "failure",
+        "passed": 2,
+        "failed": 1
+      },
+      "test_sha256": "ed22909d580c8b0b3db4ed29a84b94ceefde643ea1c4b50f48e82a7a16150a51"
+    },
+    "stale": {
+      "queue": 4,
+      "runner": 10,
+      "elapsed": 14,
+      "transition": null,
+      "jobs": {
+        "adopt / verify": 9
+      },
+      "steps": {
+        "Validate one fresh choice": 2
+      },
+      "result": "failure"
+    }
+  },
+  "manual_ci_note": "Separate project workflow on the delivered test commit. The payments job ran on its own runner. Automatic approvals remained untouched.",
+  "action_required": {
+    "runs": 4,
+    "jobs_started": 0,
+    "approved": 0,
+    "wait_seconds": null
+  },
+  "pilot": {
+    "external_projects": 0,
+    "external_reviews": 0,
+    "external_slots_planned": 10,
+    "linked_changes_recorded": 0,
+    "voluntary_repeats_recorded": 0,
+    "internal_reviews": 0,
+    "internal_slots_planned": 10,
+    "setup_minutes": null,
+    "review_minutes": null,
+    "upkeep_minutes": null
+  }
+}

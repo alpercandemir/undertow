@@ -17,9 +17,9 @@ Follow the proposed quickstart on a new repository using only GitHub. The histor
 
 ## Acceptance
 
-- [ ] A reviewer completes the supported path without local installation, CLI, manual test download, third-party account or source edit by Undertow. Show one intentional change, one requested fix and one case left open.
-- [ ] Report coverage and adoption denominators against [roadmap criteria](../roadmap.md#pilot-running-alongside-engineering). Record unknowns and retain the stable hold for incomplete adoption or unresolved checks.
-- [ ] Publishable notes match tested behavior, version compatibility and rollback evidence. Record a decision and next condition. Finishing the assessment creates no tag, release, major alias or Marketplace listing.
+- [x] A reviewer completes the supported path without local installation, CLI, manual test download, third-party account or source edit by Undertow. Show one intentional change, one requested fix and one case left open.
+- [x] Report coverage and adoption denominators against [roadmap criteria](../roadmap.md#pilot-running-alongside-engineering). Record unknowns and retain the stable hold for incomplete adoption or unresolved checks.
+- [x] Publishable notes match tested behavior, version compatibility and rollback evidence. Record a decision and next condition. Finishing the assessment creates no tag, release, major alias or Marketplace listing.
 
 ## Hosted check
 
@@ -46,3 +46,43 @@ Scope covers the distributed quickstart, GitHub reviewer journey, migration,
 release rehearsal and separate adoption assessment. Preserve historical
 records, pending approvals, frozen inputs, main and its index. No inherited
 authorization for hosted work, enrollment or release.
+
+### 2026-12-15 · Completed assessment
+
+**Done.** [Assessment](../../evaluation/release-validation-2026-12-15.md) ·
+[Hosted record](23-hosted-evidence.json) · [Local record](23-local-evidence.json) ·
+[Notes](../release-notes.md#session-23-candidate) · [Rollback](../actions-migration.md#tested-transition)
+
+The Session 22 archive failed the required caller-path check and omitted
+the fork disclosure from generated notes. Integrated the 58 outstanding
+paths from this checkout, migration guide and build script in a separate
+full-history copy. After explicit approval pushed only
+`d298be5e9549b038e4cb4d0c8fb1b543705b411d` to
+`codex/release-candidate/session23`. Review `c6aecbf..d298be5`.
+The new distribution passed both checks. [CI and rehearsal](https://github.com/alpercandemir/undertow/actions/runs/49537684083/attempts/1)
+passed with no approval inputs. Publish skipped. Checked the ZIP,
+manifest, all file hashes, both workflow pins and exact consumer bytes.
+
+The separately approved private trial covered nine drafts. A reviewer
+used the GitHub form for skip and both choices. Two verified single-file
+additions, one rejected stale reference, four untouched approval waits
+and independent CI runs are documented in the assessment. The author's
+separate fix passed all three tests. The same comment retained a partial
+coverage warning for the excluded test file. Clarified the quiet rule
+locally against that result. The final README, example pins, PR guide,
+notes, migration results, roadmap, plan, assessment and two evidence
+records are checkout changes after the candidate. Private links and raw
+records remain in ignored storage.
+
+Local full suite 369, zero skips, two expected historical failures.
+Hosted general CI 369 with the same two expected failures and 50 optional
+Node skips. Both native jobs ran both placement checks. Five examples,
+discovery, adapter, installed, Actions, reliability, archive, actionlint,
+public content and whitespace checks passed.
+
+Continue evaluation. No release, major alias, listing or package upload.
+Independent setup time and adoption remain unknown. Preserve 0/2 external
+projects, 0/10 external and 0/10 internal reviews. Reassess after prospective
+enrollment and the original qualifying slots. Revalidate any changed build
+before a separate publication decision. Real fork validation remains open
+under [ADR 0017](../adr/0017-hosted-fork-validation.md). Stop after Session 23.
