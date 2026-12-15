@@ -234,3 +234,12 @@ class PublisherAPI(unittest.TestCase):
             with self.assertRaises(ValueError):
                 artifact(self.context, 51, "review", "f"*64)
             item[key] = old
+
+    def test_api_posts_json_to_the_fixed_repository_endpoint(self):
+        from unittest.mock import patch
+        from undertow.publisher import github
+        with patch.dict("os.environ", GH_TOKEN="fixture"), patch("undertow.publisher.read", return_value=b'{"id":1}') as send:
+            self.assertEqual(github("POST", "/repos/example/project/issues/3/comments", {"body": "text"}), {"id": 1})
+        request, = send.call_args.args
+        self.assertEqual(request.full_url, "https://api.github.com/repos/example/project/issues/3/comments")
+        self.assertEqual(json.loads(request.data), {"body": "text"})

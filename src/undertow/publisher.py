@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+import json
 import os
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
