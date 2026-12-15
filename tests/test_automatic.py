@@ -220,3 +220,42 @@ def ticket(x: int):
         self.assertEqual(result["coverage"]["counts"], {"unchanged": 3, "unconfirmed": 1})
         self.assertEqual(result["status"], "unavailable")
         self.assertIn("Unconfirmed 1", (self.review / "summary.md").read_text())
+
+    @requires_node
+    @requires_typescript
+    def test_native_later_target_cannot_bypass_environment_validation(self):
+        source = "export function change() {return true}"
+        self.history({"a/api.mjs": source, "z.mjs": source, "a/package.json": "{}",
+                      "a/package-lock.json": '{"lockfileVersion":3,"packages":{"":{}}}'},
+                     {"a/api.mjs": source.replace("true", "false"), "z.mjs": source.replace("true", "false")})
+        summary = self.job(expected=1)
+        self.assertIn("selected root", summary)
+        self.assertFalse(self.review.exists())
+
+    @requires_node
+    @requires_typescript
+    def test_native_diagnostics_record_parser_and_exclusion_reason_without_project_setup(self):
+        self.history({"api.ts": "export function pick() {return 0}"},
+                     {"api.ts": "export function pick(x { return x"})
+        result = self.job()
+        self.assertIn("invalid declaration", (self.review / "summary.md").read_text())
+        self.assertEqual(result["plan"]["parser"]["typescript"], "5.9.3")
+        self.assertRegex(result["plan"]["parser"]["node"], "^v(24|26)[.]")
+
+    def test_ambiguous_reviewed_probe_fails_before_project_execution(self):
+        config = "version: 1\nname: stock\npython: {probe: ./probe.py, modules: [api]}"
+        probe = "from api import stock\ndef probe(x: int): return stock(x)\ndef probe(y: int): return stock(y)"
+        self.history({"api.py": "def stock(x: int): return x"},
+                     {"api.py": "def stock(x: int): return x or False"},
+                     {"undertow.yml": config, "probe.py": probe})
+        self.assertIn("Invalid configuration", self.job(expected=1))
+        self.assertFalse(self.review.exists())
+
+    @requires_node
+    @requires_typescript
+    def test_native_does_not_call_a_typed_callback_with_zero(self):
+        source = "export function check(callback: () => boolean) { return callback() }"
+        self.history({"api.ts": source}, {"api.ts": source.replace("return ", "return !")})
+        plan = self.discover()
+        self.assertEqual(plan["eligible"], 0)
+        self.assertIn("type", plan["targets"][0]["reason"])

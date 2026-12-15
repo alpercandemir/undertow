@@ -136,3 +136,9 @@ def forwarded_call(probe, modules):
             or call.args[0].id != arg.arg):
         return None
     return [imported.module, alias.name]
+
+
+def validate_probe(source):
+    functions, rebound = declarations(source)
+    if len(functions.get("probe", [])) != 1 or "probe" in rebound:
+        raise ValueError("Expected one unambiguous reviewed probe.")

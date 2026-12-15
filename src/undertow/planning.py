@@ -1,6 +1,7 @@
 """Ordered Actions plans. Only reviewed inputs and public projections leave the runner."""
 
 import json
+import platform
 from pathlib import Path
 
 from . import project
@@ -50,11 +51,13 @@ def inspect(inputs):
                 reason = "invalid source or layout"
         if reason:
             excluded.append({"path": str(path), "reason": reason})
+    parser = {"python": platform.python_version()}
     if pairs:
-        found, notes = native.inspect_pairs(pairs)
+        found, notes, versions = native.inspect_pairs(pairs)
+        parser.update(versions)
         targets.extend(found)
         excluded.extend(notes)
-    return targets, excluded
+    return targets, excluded, parser
 
 
 def group(config, folder, source, target):
@@ -99,8 +102,8 @@ def supplement(item, values, configured):
 
 def make(inputs, work, config):
     target, left, right = inputs
-    targets, excluded = inspect(inputs)
-    plan = {"target": target.revision, "base": left.revision, "head": right.revision,
+    targets, excluded, parser = inspect(inputs)
+    plan = {"parser": parser, "target": target.revision, "base": left.revision, "head": right.revision,
             "limits": {"files": MAX_FILES, "targets": MAX_TARGETS, "cases_per_target": MAX_CASES,
                        "batch_seconds": 8, "replay_seconds_per_group": 45},
             "targets": [], "excluded_files": excluded, "groups": []}

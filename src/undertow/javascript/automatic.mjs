@@ -5,10 +5,26 @@ import { exportsIn } from "./declarations.mjs";
 
 if (ts.version !== "5.9.3") throw Error("unexpected compiler");
 
+function parameterKind(node) {
+  const type = node.parameters[0]?.type;
+  if (!type) return "inferred";
+  const variants = ts.isUnionTypeNode(type) ? type.types : [type];
+  const concrete = variants.filter(t => t.kind !== ts.SyntaxKind.UndefinedKeyword &&
+    !(ts.isLiteralTypeNode(t) && t.literal.kind === ts.SyntaxKind.NullKeyword));
+  if (concrete.length !== 1) return null;
+  const [value] = concrete;
+  const primitives = [ts.SyntaxKind.BooleanKeyword, ts.SyntaxKind.StringKeyword, ts.SyntaxKind.NumberKeyword];
+  if (primitives.includes(value.kind)) return value.kind;
+  if (ts.isTypeLiteralNode(value) && value.members.length &&
+      value.members.every(f => ts.isPropertySignature(f) && ts.isIdentifier(f.name) &&
+        f.questionToken && primitives.includes(f.type?.kind))) return value.kind;
+  return null;
+}
+
 function samples(node) {
   if (!node.parameters.length) return [[]];
   const [arg] = node.parameters;
-  const kind = arg.type?.kind;
+  const kind = parameterKind(node);
   const properties = new Map();
   const values = [];
   function addProperty(key, type) {
@@ -72,6 +88,10 @@ for (const [path, before, after] of pairs) {
       item.reason = a?.reason ?? b?.reason ?? "missing or changed signature";
       continue;
     }
+    if (!parameterKind(a.node) || parameterKind(a.node) !== parameterKind(b.node)) {
+      item.reason = "unsupported or changed parameter type";
+      continue;
+    }
     item.call = {module: "./" + path, export: name};
     const samplesByValue = new Map();
     for (const args of [...samples(a.node), ...samples(b.node)]) samplesByValue.set(JSON.stringify(args), args);
@@ -80,4 +100,4 @@ for (const [path, before, after] of pairs) {
   }
   if (targets.length === count) excluded.push({path, reason: "no changed direct export"});
 }
-writeFileSync(process.argv[3], JSON.stringify({targets, excluded}));
+writeFileSync(process.argv[3], JSON.stringify({targets, excluded, node: process.version, typescript: ts.version}));

@@ -1,5 +1,6 @@
 """Read-only PR comparison and existing eager verification, run from the target checkout."""
 
+from collections import Counter
 import html
 import json
 import os
@@ -132,6 +133,8 @@ def review(inputs, config, work):
              f"Discovery {seconds} s · comparison {elapsed} s"]
     if partial:
         lines.append("Partial coverage. See plan.json for exclusions and case limits.")
+        reasons = Counter(item["reason"] for item in plan["targets"] + plan["excluded_files"] if "reason" in item)
+        lines.extend(f"- {reason} · {count}" for reason, count in sorted(reasons.items()))
     if counts["confirmed_difference"]:
         lines.append("A reproducible difference may be intentional.")
     summary = "\n\n".join([*lines, *summaries, environment])

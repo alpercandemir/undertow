@@ -8,7 +8,7 @@ import time
 from ..command.config import validate
 from ..command.process import run, Unavailable
 from ..command.runtime import environment
-from ..preparation import Gap
+from ..preparation import Gap, digest
 from .runtime import check_node
 
 SUFFIXES = {".js", ".ts", ".mjs", ".cjs", ".jsx", ".tsx", ".mts", ".cts"}
@@ -44,7 +44,9 @@ def inspect_pairs(pairs):
                 configuration(item["call"], {"sample": []})
             except ValueError:
                 item["reason"] = "unsupported module or export name"
-    return data["targets"], data["excluded"]
+    parser = {"node": data["node"], "typescript": data["typescript"],
+              "compiler_lock_sha256": digest(Path(__file__).with_name("package-lock.json").read_bytes())}
+    return data["targets"], data["excluded"], parser
 
 
 def configuration(call, cases):

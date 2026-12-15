@@ -1,4 +1,4 @@
-"""Prepare both committed environments for a configured read-only Actions job."""
+"""Prepare both committed environments for a read-only Actions job."""
 
 import json
 import os
@@ -74,9 +74,12 @@ def reviewed(target):
     config = load(scenario, adapter=None)
     if "python" in config:
         probe = Path(config["python"]["probe"])
-        if target.read(probe) != path_in_snapshot(Path.cwd(), probe).read_bytes():
+        source = target.read(probe)
+        if source != path_in_snapshot(Path.cwd(), probe).read_bytes():
             raise Gap("Check the committed target probe.")
+        from .python.automatic import validate_probe
         from .python.cli import configured_probe
+        validate_probe(source)
         configured_probe(Path.cwd(), config)
     return config
 
@@ -103,7 +106,8 @@ def prepare(work, head, requirements, *, inputs=None, configs=None):
             # Check every module path. Within one adapter all targets share
             # the same reviewed project root and manifest pair.
             for config in configs:
-                plans[side] = detect(tree, config, record, target, requirements)
+                prepared = detect(tree, config, record, target, requirements)
+            plans[side] = prepared
         except Gap as error:
             record.update(status="unavailable", reason=str(error))
         except (ValueError, TypeError, AttributeError, KeyError, RecursionError):
