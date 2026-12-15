@@ -20,6 +20,12 @@ def payloads(steps):
     return (step["json"] for step in steps if "json" in step)
 
 
+def public_case(case):
+    steps = case["input"]
+    return {"id": case["id"], "input_sha256": fingerprint({"steps": steps}, ordered_inputs=payloads(steps)),
+            "responses": [step.get("response", {}) for step in steps]}
+
+
 def report_at(repo, base, head, config):
     adapter = Adapter([sys.executable, "-IB", Path(__file__).with_name("worker.py")])
     workflow = plan(config)
@@ -27,11 +33,7 @@ def report_at(repo, base, head, config):
     identity = {"id": config["name"], "definition_sha256": fingerprint(workflow["scenario"]["definition"])}
 
     def public(record):
-        case = record["case"]
-        steps = case["input"]
-        projected = {"id": case["id"], "input_sha256": fingerprint({"steps": steps}, ordered_inputs=payloads(steps)),
-                     "responses": [step.get("response", {}) for step in steps]}
-        return dict(record, scenario=identity, case=projected)
+        return dict(record, scenario=identity, case=public_case(record["case"]))
 
     with snapshots(repo, base, head) as trees:
         result = replay(adapter, trees, [workflow], limit=limit, repeats=repeats,

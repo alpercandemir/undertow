@@ -93,17 +93,17 @@ def display(report):
             print("Replay evidence only. Native test export is unsupported.")
 
 
-def export(args):
+def export(args, *, prepared=None, probe_root=None):
     record, data, report = evidence.read(args.evidence)
     overrides = record["overrides"]
-    config = settings(args, overrides)
+    config = prepared or settings(args, overrides)
     base, head = commits(args)
     if "command" in config or "http" in config:
         raise ValueError("Command and HTTP provide replay evidence only. Native test export is unsupported.")
     if record != evidence.receipt(config, overrides, data, base, head):
         raise ValueError("Stale configuration or revisions. Review these commits again.")
     if "python" in config:
-        probe, modules = probe_for(args.repo, config)
+        probe, modules = probe_for(probe_root or args.repo, config)
         adapter = Adapter(python.probe_command(probe, modules))
         workflow, = adapter.call("discover", revision=head)["suggestions"]
         filenames = "draft.py", "test_undertow_regression.py"

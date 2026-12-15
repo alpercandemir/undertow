@@ -12,7 +12,7 @@ import tomllib
 import yaml
 
 from .command.config import Loader, load
-from .git import environment, revisions
+from .git import environment, path_in_snapshot, revisions
 from .preparation import Gap, Tree, digest, runtime_digest
 from .python import project as python
 from .javascript import project as javascript
@@ -28,7 +28,7 @@ def local(value):
     return Path(value)
 
 
-def detect(tree, config, record, target, requirements):
+def selected_root(target, record):
     selected = None
     if POLICY in target.files:
         data = target.read(POLICY)
@@ -37,6 +37,11 @@ def detect(tree, config, record, target, requirements):
         if policy.keys() != {"root"}:
             raise Gap("Unsupported setup policy. Only root is available.")
         selected = Path(".") if policy["root"] == "." else local(policy["root"])
+    return selected
+
+
+def detect(tree, config, record, target, requirements):
+    selected = selected_root(target, record)
     if CALLER in target.files or requirements:
         try:
             caller = yaml.load(target.read(CALLER), Loader=Loader)
@@ -54,17 +59,32 @@ def detect(tree, config, record, target, requirements):
     return None, None
 
 
-def prepare(work, head, requirements):
+def context(head):
     target = Tree(subprocess.check_output(["git", "rev-parse", "HEAD"], env=environment(), text=True).strip())
+    base, head = revisions(Path.cwd(), target.revision, head)
+    return target, Tree(base), Tree(head)
+
+
+def reviewed(target):
     scenario = Path("undertow.yml")
-    if target.read(scenario) != scenario.read_bytes():
+    if scenario not in target.files:
+        return None
+    if target.read(scenario) != path_in_snapshot(Path.cwd(), scenario).read_bytes():
         raise Gap("Check the committed target scenario.")
     config = load(scenario, adapter=None)
     if "python" in config:
         probe = Path(config["python"]["probe"])
-        if target.read(probe) != probe.read_bytes():
+        if target.read(probe) != path_in_snapshot(Path.cwd(), probe).read_bytes():
             raise Gap("Check the committed target probe.")
-    base, head = revisions(Path.cwd(), target.revision, head)
+        from .python.cli import configured_probe
+        configured_probe(Path.cwd(), config)
+    return config
+
+
+def prepare(work, head, requirements, *, inputs=None, configs=None):
+    target, left, right = inputs or context(head)
+    configs = configs or [reviewed(target) or {}]
+    base, head = left.revision, right.revision
     evidence = {"version": 1, "target": target.revision, "python": platform.python_version()}
     evidence["engine"] = os.getenv("UNDERTOW_ENGINE", "local")
     evidence["platform"] = f"{platform.system()}-{platform.machine()}"
@@ -75,12 +95,15 @@ def prepare(work, head, requirements):
         record = evidence[side] = {"revision": revision, "packages": [], "layout": "unresolved",
                                    "status": "skipped"}
         try:
-            tree = Tree(revision)
+            tree = left if side == "base" else right
             if side == "base":
                 policy = tree.files.get(POLICY)
             elif tree.files.get(POLICY) != policy:
                 raise Gap("Changed install policy. Review target setup separately.")
-            plans[side] = detect(tree, config, record, target, requirements)
+            # Check every module path. Within one adapter all targets share
+            # the same reviewed project root and manifest pair.
+            for config in configs:
+                plans[side] = detect(tree, config, record, target, requirements)
         except Gap as error:
             record.update(status="unavailable", reason=str(error))
         except (ValueError, TypeError, AttributeError, KeyError, RecursionError):
@@ -145,6 +168,6 @@ if __name__ == "__main__":
     try:
         result = prepare(work, os.environ["HEAD_SHA"], os.getenv("REQUIREMENTS", ""))
         raise SystemExit(0 if save(work, result) else 1)
-    except (Gap, OSError, ValueError, subprocess.SubprocessError, RecursionError, KeyError):
+    except (Gap, OSError, SyntaxError, ValueError, subprocess.SubprocessError, RecursionError, KeyError):
         print("Review incomplete. Check the target scenario, history and setup.")
         raise SystemExit(1)

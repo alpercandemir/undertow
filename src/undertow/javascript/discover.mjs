@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { exportsIn } from "./declarations.mjs";
 import ts from "./node_modules/typescript/lib/typescript.js";
 
 if (ts.version !== "5.9.3") throw Error("unexpected compiler");
@@ -17,39 +18,6 @@ function sources(root, dir = "", files = new Map()) {
     }
   }
   return files;
-}
-
-function exportsIn(path, text) {
-  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
-  if (file.parseDiagnostics.length) return null;
-  const declarations = new Map();
-  for (const node of file.statements) {
-    if (ts.isExportDeclaration(node) || ts.isExportAssignment(node)) {
-      declarations.set("indirect export #" + declarations.size,
-                       { text: node.getText(file), reason: "requires a direct function declaration" });
-      continue;
-    }
-    if (!node.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)) continue;
-    if (ts.isVariableStatement(node)) {
-      for (const value of node.declarationList.declarations) {
-        const name = value.name.text ?? "binding #" + declarations.size;
-        declarations.set(name, { text: value.getText(file), reason: "variable declaration" });
-      }
-      continue;
-    }
-    const name = node.name?.text ?? "unnamed";
-    const declaration = { text: node.getText(file) };
-    if (!ts.isFunctionDeclaration(node) || !node.body || node.asteriskToken ||
-        node.modifiers.some(m => m.kind === ts.SyntaxKind.DefaultKeyword)) {
-      declaration.reason = "requires a named non-generator function declaration";
-    } else if (node.parameters.length > 1 || node.parameters.some(p => !ts.isIdentifier(p.name) || p.dotDotDotToken)) {
-      declaration.reason = "requires zero or one simple parameter";
-    } else {
-      declaration.arity = node.parameters.length;
-    }
-    declarations.set(name, declaration);
-  }
-  return declarations;
 }
 
 function compare(path, before, after) {
