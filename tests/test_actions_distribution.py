@@ -84,19 +84,27 @@ class Distribution(unittest.TestCase):
         self.assertEqual(dispatch["choice"]["options"], ["skip", "base", "head"])
         job = caller["jobs"]["adopt"]
         adopt = workflow(WORKFLOWS / "adopt.yml")
-        self.assertEqual(job["permissions"], {})
+        reads = {"actions": "read", "contents": "read", "pull-requests": "read"}
+        self.assertEqual(job["permissions"], reads)
         self.assertEqual(adopt["permissions"], {})
         self.assertEqual(job["concurrency"], {
             "group": "undertow-adopt-${{ github.repository }}", "cancel-in-progress": "false"})
-        self.assertEqual(set(adopt["jobs"]), {"disabled"})
-        disabled = adopt["jobs"]["disabled"]
-        self.assertEqual(job["if"], "github.event_name == 'workflow_dispatch' && "
-                         "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)")
-        self.assertEqual(disabled["if"], job["if"])
-        self.assertEqual(disabled.get("permissions", {}), {})
-        self.assertEqual(len(disabled["steps"]), 1)
-        self.assertNotIn("${{", disabled["steps"][0]["run"])
-        self.assertIn("disabled", disabled["steps"][0]["run"])
+        self.assertEqual(set(adopt["jobs"]), {"preview", "refuse"})
+        preview = adopt["jobs"]["preview"]
+        self.assertEqual(job["if"], "github.event_name == 'workflow_dispatch'")
+        self.assertIn("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)", preview["if"])
+        self.assertEqual(preview["permissions"], reads)
+        self.assertEqual(adopt["jobs"]["refuse"].get("permissions", {}), {})
+        load, decide = preview["steps"]
+        self.assertEqual(load["with"]["repository"], "alpercandemir/undertow")
+        self.assertEqual(load["with"]["persist-credentials"], "false")
+        self.assertEqual(load["with"]["ref"], checkout["ref"])
+        self.assertEqual(decide["env"]["ENGINE"], checkout["ref"])
+        self.assertNotIn("${{", decide["run"])
+        self.assertIn("undertow.decision", decide["run"])
+        self.assertIn("undertow-review-${{ github.run_attempt }}-${{ steps.comparison.outputs.artifact-id }}-"
+                      "${{ steps.comparison.outputs.artifact-digest }}",
+                      [step.get("name") for step in review["jobs"]["review"]["steps"]])
         for key in ("finding", "choice"):
             self.assertEqual(dispatch[key]["required"], "true")
             self.assertEqual(job["with"][key], "${{ inputs." + key + " }}")

@@ -9,7 +9,7 @@ from .protocol import unique_object
 from .reports import fingerprint, invocation_id
 
 
-def receipt(config, overrides, data, base, head):
+def configuration_digest(config):
     cases = config.get("cases", {})
     settings = {"config": config, "order": list(cases)}
     inputs = ()
@@ -18,8 +18,12 @@ def receipt(config, overrides, data, base, head):
     elif "http" in config:
         from .http.cli import payloads
         inputs = (body for steps in cases.values() for body in payloads(steps))
+    return fingerprint(settings, ordered_inputs=inputs)
+
+
+def receipt(config, overrides, data, base, head):
     record = {"version": 1, "base": base, "head": head, "overrides": overrides,
-              "configuration_sha256": fingerprint(settings, ordered_inputs=inputs),
+              "configuration_sha256": configuration_digest(config),
               "report_sha256": hashlib.sha256(data).hexdigest()}
     if setup := os.getenv("UNDERTOW_SETUP"):
         from .preparation import runtime_digest

@@ -114,6 +114,7 @@ def review(inputs, config, work):
     partial = bool(plan["skipped"] or plan["excluded_files"] or totals["planned"] != totals["comparable"]
                    or any(t.get("omitted_cases") for t in plan["targets"]))
     results = [{"path": location(i).relative_to(OUTPUT).as_posix(), "status": report["status"],
+                "binding_sha256": identity([plan["groups"][i], evidence.configuration_digest(jobs[i][0])]),
                 "coverage": report["coverage"], "findings": [f["evidence_id"] for f in report["findings"]]}
                for i, report in enumerate(reports)]
     result = {"version": 1, "results": results, "plan": plan, "plan_sha256": identity(plan), "receipt_sha256": receipts,

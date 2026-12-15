@@ -77,7 +77,7 @@ def row(index, report, finding, group):
     return "| " + " | ".join(map(cell, (label, value, *results))) + " |"
 
 
-def render(reports, plan=None, *, summary=False):
+def render(reports, plan=None, *, summary=False, references=None):
     plan = plan or {}
     totals = coverage([c for r in reports for c in r.get("cases", [])])
     counts = totals["counts"]
@@ -116,12 +116,22 @@ def render(reports, plan=None, *, summary=False):
             lines.append("Check repeatability and whether a case depends on earlier calls.")
     if findings:
         lines.append("A difference may be intentional. Reviewers choose the contract.")
-        lines.append("| Scenario · case | Input | Base | PR head |\n| --- | --- | --- | --- |")
+        if references:
+            lines.append("Copy one reference into [Run workflow](" + references[0] + ") on the default branch. "
+                         "Preview only for this PR branch. Choose skip, base (original, which may fail on this PR) "
+                         "or head (changed). No commit or future approval.")
+        columns = ["Scenario · case", "Input", "Base", "PR head"]
+        if references:
+            columns.append("Finding reference")
+        lines.append("| " + " | ".join(columns) + " |\n|" + " --- |" * len(columns))
         rows = []
         for i, report in enumerate(reports):
             group = plan["groups"][i] if plan else {}
             for finding in report["findings"]:
                 entry = row(i + 1, report, finding, group)
+                if references:
+                    key = references[1].get(finding["evidence_id"])
+                    entry += (f" `{key}` |" if key else " Report only |")
                 if sum(map(len, rows)) + len(entry) > 40000:
                     break
                 rows.append(entry)

@@ -107,6 +107,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: undertow-review-${{ github.run_attempt }}-${{ steps.comparison.outputs.artifact-id }}-${{ steps.comparison.outputs.artifact-digest }}
+        if: steps.comparison.outcome == 'success'
+        run: echo 'Recorded the comparison upload for this attempt.'
+
       - name: Save setup diagnostics without a comparison
         id: diagnostics
         if: ${{ !cancelled() && steps.review.outputs.setup_failed == 'true' }}

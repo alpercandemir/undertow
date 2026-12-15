@@ -220,7 +220,7 @@ def check_plan(plan):
     require({name for name, _ in calls} == set(eligible))
 
 
-def read_plan(files, target, base, head, engine):
+def read_plan(files, target, base, head, engine, *, decision=False):
     index = decode(files.pop("plan.json"))
     integer(index["version"], 1, 1)
     plan = index["plan"]
@@ -250,8 +250,11 @@ def read_plan(files, target, base, head, engine):
         require(digest(raw) == receipt["report_sha256"])
         report = decode(raw)
         check_report(report, group, base, head)
-        same(result, {"path": path, "status": report["status"], "coverage": report["coverage"],
-                      "findings": [f["evidence_id"] for f in report["findings"]]})
+        expected = {"path": path, "status": report["status"]}
+        if decision or "binding_sha256" in result:
+            expected["binding_sha256"] = digest(encode([group, receipt["configuration_sha256"]]))
+        expected.update(coverage=report["coverage"], findings=[f["evidence_id"] for f in report["findings"]])
+        same(result, expected)
         reports.append(report)
     require(not files)
     totals = coverage([c for r in reports for c in r["cases"]])
@@ -263,7 +266,7 @@ def read_plan(files, target, base, head, engine):
     partial = bool(plan["skipped"] or plan["excluded_files"] or totals["planned"] != totals["comparable"]
                    or any(integer(t.get("omitted_cases", 0)) for t in plan["targets"]))
     require(index["partial"] is partial)
-    return render(reports, plan)
+    return index, reports
 
 
 def preview(data, kind, target, base, head, engine):
@@ -275,4 +278,5 @@ def preview(data, kind, target, base, head, engine):
                 + ". Check package versions, manifests and the selected root in setup diagnostics. "
                 "No cases ran. Coverage unknown.")
     require(kind == "review")
-    return read_plan(files, target, base, head, engine)
+    index, reports = read_plan(files, target, base, head, engine)
+    return render(reports, index["plan"])

@@ -1,5 +1,6 @@
 """Reconcile a current internal pull request on GitHub.com. No project imports."""
 
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 import json
@@ -9,8 +10,8 @@ from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from .feedback import digest
-from .publication import LIMIT, decode, integer, preview, require
+from .feedback import digest, render
+from .publication import LIMIT, decode, integer, preview, read_archive, read_plan, require
 
 CALLER = ".github/workflows/undertow.yml"
 MARK = re.compile(r"<!-- undertow-feedback-v1 ([1-9][0-9]*) ([1-9][0-9]*) ([1-9][0-9]*) -->\n")
@@ -26,26 +27,30 @@ def identifier(value):
     return integer(value, 1, 2**63 - 1)
 
 
+def repository_name(value):
+    require(re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+", value) and value.split("/")[1] not in (".", ".."))
+    return value
+
+
 @dataclass
-class Context:
+class Review:
     repo: str
     run: int
     attempt: int
-    event: dict
+    repository: int
+    number: int
+    target: str
+    head: str
     api: object
 
     def __post_init__(self):
-        require(re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+", self.repo)
-                and self.repo.split("/")[1] not in (".", ".."))
+        repository_name(self.repo)
         identifier(self.run)
         identifier(self.attempt)
-        self.number = identifier(self.event["number"])
-        self.repository = identifier(self.event["repository"]["id"])
-        require(self.event["action"] in ("opened", "reopened", "synchronize"))
-        self.check_repo(self.event["repository"])
-        pull = self.event["pull_request"]
-        self.target, self.head = sha(pull["base"]["sha"]), sha(pull["head"]["sha"])
-        self.check_pull(pull)
+        identifier(self.number)
+        identifier(self.repository)
+        sha(self.target)
+        sha(self.head)
         self.root = f"/repos/{self.repo}"
         self.issue = f"{self.root}/issues/{self.number}"
         self.link = f"https://github.com/{self.repo}/actions/runs/{self.run}"
@@ -70,19 +75,38 @@ class Context:
                 and self.number in [identifier(p["number"]) for p in job["pull_requests"]])
         return workflow_revision(job)
 
-    def current(self):
+    def current(self, *, completed=False, branch=None):
         job = self.get(f"/actions/runs/{self.run}")
         self.check_origin(job, self.run, self.attempt)
-        require(job["status"] == "in_progress" and job["head_sha"] == self.head)
+        require(job["head_sha"] == self.head)
+        if completed:
+            require(job["status"] == "completed" and job["conclusion"] == "success")
+        else:
+            require(job["status"] == "in_progress")
         workflow = identifier(job["workflow_id"])
         runs = self.get(f"/actions/workflows/{workflow}/runs?event=pull_request&head_sha={self.head}&per_page=100")
-        require(runs["total_count"] == len(runs["workflow_runs"]))
-        require(any(r["id"] == self.run for r in runs["workflow_runs"]))
+        require(integer(runs["total_count"], 1, 100) == len(runs["workflow_runs"]))
+        current, = [r for r in runs["workflow_runs"] if identifier(r["id"]) == self.run]
+        require(identifier(current["run_attempt"]) == self.attempt
+                and identifier(current["run_number"]) == identifier(job["run_number"]))
         for other in runs["workflow_runs"]:
             if identifier(other["run_number"]) > identifier(job["run_number"]):
-                require(other["pull_requests"] and all(p["number"] != self.number for p in other["pull_requests"]))
-        self.check_pull(self.get(f"/pulls/{self.number}"))
+                require(other["pull_requests"] and all(identifier(p["number"]) != self.number for p in other["pull_requests"]))
+        pull = self.get(f"/pulls/{self.number}")
+        self.check_pull(pull)
+        if branch is not None:
+            require(pull["head"]["ref"] == branch)
         return job
+
+
+class Context(Review):
+    def __init__(self, repo, run, attempt, event, api):
+        require(event["action"] in ("opened", "reopened", "synchronize"))
+        pull = event["pull_request"]
+        super().__init__(repo, run, attempt, event["repository"]["id"], event["number"],
+                         pull["base"]["sha"], pull["head"]["sha"], api)
+        self.check_repo(event["repository"])
+        self.check_pull(pull)
 
 
 def receipt(identifier, attempt, body):
@@ -190,8 +214,9 @@ def github(method, path, payload=None):
 def artifact(ctx, number, kind, checksum):
     info = ctx.get(f"/actions/artifacts/{identifier(number)}")
     source = info["workflow_run"]
-    require(source["id"] == ctx.run and source["repository_id"] == source["head_repository_id"] == ctx.repository
-            and source["head_sha"] == ctx.head and info["id"] == number and info["expired"] is False
+    require(identifier(source["id"]) == ctx.run and identifier(source["repository_id"]) == ctx.repository
+            and identifier(source["head_repository_id"]) == ctx.repository
+            and source["head_sha"] == ctx.head and identifier(info["id"]) == number and info["expired"] is False
             and info["name"] == f"undertow-{kind}-{ctx.attempt}"
             and info["digest"] == "sha256:" + checksum)
     size = integer(info["size_in_bytes"], 1, LIMIT)
@@ -203,20 +228,21 @@ def artifact(ctx, number, kind, checksum):
 def workflow_revision(job):
     path = "alpercandemir/undertow/.github/workflows/"
     refs = job["referenced_workflows"]
+    require(len(refs) == 2)
     revisions = {sha(ref["sha"]) for ref in refs}
     revision, = revisions
     require({ref["path"] for ref in refs} == {path + name + ".yml@" + revision for name in ("adopt", "review")})
     return revision
 
 
-def verify_workflow(revision, engine):
+def verify_workflow(revision, engine, *, name="review", fetch=read):
     # A workflow cannot contain its own commit ID. Compare the actual callee
     # with the template in the trusted code checkout, substituting only its pins.
-    path = ".github/workflows/review.yml"
+    path = f".github/workflows/{name}.yml"
     template = Path(path).read_bytes()
-    old, = re.findall(rb"REVISION: ([a-f0-9]{40})", template)
-    require(template.count(old) == 3)
-    remote = read(f"https://raw.githubusercontent.com/alpercandemir/undertow/{revision}/{path}")
+    old, = re.findall(rb"ENGINE: ([a-f0-9]{40})", template)
+    require(template.count(old) == (3 if name == "review" else 2))
+    remote = fetch(f"https://raw.githubusercontent.com/alpercandemir/undertow/{revision}/{path}")
     require(remote == template.replace(old, sha(engine).encode()))
 
 
@@ -237,7 +263,16 @@ def publish(ctx, inputs, verify=verify_workflow):
             checksum = inputs["DIGEST"].removeprefix("sha256:")
             data = artifact(ctx, number, kind, checksum)
             phase = "evidence validation"
-            text = preview(data, kind, ctx.target, base, ctx.head, inputs["ENGINE"])
+            if kind == "review" and inputs["RESULT"] == "success":
+                index, reports = read_plan(read_archive(data), ctx.target, base, ctx.head, inputs["ENGINE"], decision=True)
+                counts = Counter(f["evidence_id"] for r in reports for f in r["findings"])
+                prefix = f"ut1.{ctx.number}.{ctx.run}.{ctx.attempt}.{number}.{checksum}."
+                keys = {key: prefix + key for r in reports if r["kind"] in ("behavior", "javascript")
+                        for f in r["findings"] if counts[key := f["evidence_id"]] == 1}
+                link_form = f"https://github.com/{ctx.repo}/actions/workflows/undertow.yml"
+                text = render(reports, index["plan"], references=(link_form, keys) if keys else None)
+            else:
+                text = preview(data, kind, ctx.target, base, ctx.head, inputs["ENGINE"])
             link += f" · [Archive]({ctx.link}/artifacts/{number})"
         else:
             require(inputs["RESULT"] == "failure" and not inputs["ARTIFACT_ID"] and not inputs["DIGEST"])
