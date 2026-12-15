@@ -155,7 +155,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-      pull-requests: write
+      pull-requests: read
     concurrency:
       group: undertow-publish-${{ github.repository }}-${{ github.event.pull_request.number }}
       cancel-in-progress: false
