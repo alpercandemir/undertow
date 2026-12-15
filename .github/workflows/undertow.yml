@@ -1,0 +1,162 @@
+name: Undertow PR review
+
+on:
+  workflow_call:
+    inputs:
+      requirements:
+        description: Reviewed pip requirements for both commits, relative to the target root
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    # Enable only where you trust the code pushed to branches in this repository.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Get the target branch scenario and full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Undertow and scenario dependencies
+        id: install
+        env:
+          REQUIREMENTS: ${{ inputs.requirements }}
+          REVISION: 69ebbc312a46852b6c3b75e63c8840181cd994dc
+        run: |
+          python3 -Im venv "$RUNNER_TEMP/undertow-env"
+          source "$RUNNER_TEMP/undertow-env/bin/activate"
+          python -Im pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git@$REVISION"
+          if [[ -n "$REQUIREMENTS" ]]; then
+            python -Im pip install -r "$REQUIREMENTS"
+          fi
+          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
+
+          python -I - >> "$GITHUB_OUTPUT" <<'PYTHON'
+          from pathlib import Path
+          from undertow.command.config import load
+
+          try:
+              config = load(Path("undertow.yml"), adapter=None)
+          except (OSError, ValueError, RecursionError):
+              # The review step reports setup errors in the job summary.
+              config = {}
+          if "javascript" in config:
+              print("native=true")
+          PYTHON
+
+      - name: Set up Node for JavaScript and TypeScript
+        if: steps.install.outputs.native == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install the locked compiler
+        if: steps.install.outputs.native == 'true'
+        run: |
+          cd "$(python -IB -c 'import undertow.javascript as js; print(js.__path__[0])')"
+          npm ci --ignore-scripts --no-audit
+
+      - name: Compare the merge base with the exact PR head
+        id: review
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          directory="$RUNNER_TEMP/undertow-review"
+          result=0
+          undertow review --against HEAD --head "$HEAD_SHA" --output "$directory" || result=$?
+          for file in summary.md report.json review.json; do
+            if [[ ! -s "$directory/$file" ]]; then
+              echo '### Review incomplete. Check the setup and step log.' >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+          done
+          cat "$directory/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "complete=true" >> "$GITHUB_OUTPUT"
+          exit "$result"
+
+      - name: Save the comparison and receipt
+        if: ${{ !cancelled() && steps.review.outputs.complete == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: undertow-review-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/undertow-review/summary.md
+            ${{ runner.temp }}/undertow-review/report.json
+            ${{ runner.temp }}/undertow-review/review.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Verify test options for each finding
+        id: verify
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python -I - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+
+          root = Path(os.environ["RUNNER_TEMP"])
+          review = root / "undertow-review"
+          report = json.loads((review / "report.json").read_bytes())
+          if report["kind"] not in ("behavior", "javascript") or not report["findings"]:
+              raise SystemExit(0)
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print("### Choose a regression test", file=summary)
+              print("Keep at most one option per finding. Base preserves the original behavior. Head keeps the change.", file=summary)
+              print("\n| Finding | Base | Head |\n| --- | --- | --- |", file=summary)
+              saved = False
+              for number, finding in enumerate(report["findings"], 1):
+                  options = []
+                  for side in ("base", "head"):
+                      folder = f"{number}/{side}"
+                      output = root / "undertow-exports" / folder
+                      result = subprocess.run([
+                          "undertow", "export", "--against", "HEAD", "--head", os.environ["HEAD_SHA"],
+                          "--evidence", review, "--finding", finding["evidence_id"], "--expect", side,
+                          "--output", output,
+                      ])
+                      if result.returncode == 0:
+                          destination = root / "undertow-tests" / folder
+                          destination.parent.mkdir(parents=True, exist_ok=True)
+                          output.rename(destination)
+                          saved = True
+                          options.append(f"Verified · `{folder}`")
+                      else:
+                          options.append("Unavailable · check the verification log")
+                  print(f"| {number} · `{finding['evidence_id'][:12]}` | {options[0]} | {options[1]} |", file=summary)
+              if saved:
+                  with open(os.environ["GITHUB_OUTPUT"], "a") as outputs:
+                      print("tests=true", file=outputs)
+          PY
+
+      - name: Save verified tests and their proofs
+        id: tests
+        if: steps.verify.outputs.tests == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: undertow-tests-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/undertow-tests/*/*/test_undertow_regression.py
+            ${{ runner.temp }}/undertow-tests/*/*/regression.test.mjs
+            ${{ runner.temp }}/undertow-tests/*/*/verification.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Link verified options from the summary
+        if: steps.tests.outputs.artifact-url != ''
+        env:
+          TEST_URL: ${{ steps.tests.outputs.artifact-url }}
+        run: |
+          printf '[Download verified tests and proofs](%s). Inspect the selected file before adding it.\n' "$TEST_URL" >> "$GITHUB_STEP_SUMMARY"
