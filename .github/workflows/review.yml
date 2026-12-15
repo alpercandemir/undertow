@@ -33,18 +33,17 @@ jobs:
         with:
           python-version: '3.12.16'
 
-      - name: Install Undertow and scenario dependencies
+      - name: Install Undertow in its own environment
         id: install
         env:
-          REQUIREMENTS: ${{ inputs.requirements }}
-          REVISION: 69ebbc312a46852b6c3b75e63c8840181cd994dc
+          REVISION: 1be1651d5d0d538039ff83903cd347530b86d8b0
         run: |
           python3 -Im venv "$RUNNER_TEMP/undertow-env"
           source "$RUNNER_TEMP/undertow-env/bin/activate"
-          python -Im pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git@$REVISION"
-          if [[ -n "$REQUIREMENTS" ]]; then
-            python -Im pip install -r "$REQUIREMENTS"
-          fi
+          cd "$RUNNER_TEMP"
+          python -Im pip install --disable-pip-version-check "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git@$REVISION" >/dev/null 2>&1
+          echo "UNDERTOW_ENGINE=$REVISION" >> "$GITHUB_ENV"
+          cd "$GITHUB_WORKSPACE"
           echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
 
           python -I - >> "$GITHUB_OUTPUT" <<'PYTHON'
@@ -71,13 +70,28 @@ jobs:
         if: steps.install.outputs.native == 'true'
         run: |
           cd "$(python -IB -c 'import undertow.javascript as js; print(js.__path__[0])')"
-          npm ci --ignore-scripts --no-audit
+          npm ci --ignore-scripts --no-audit --no-fund >/dev/null 2>&1
+
+      - name: Report unavailable tools
+        if: failure()
+        run: echo '### Comparison unavailable. Check checkout, runtime and locked tool installation.' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Compare the merge base with the exact PR head
         id: review
         env:
+          REQUIREMENTS: ${{ inputs.requirements }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          export UNDERTOW_SETUP="$RUNNER_TEMP/undertow-setup"
+          if ! python -Im undertow.project; then
+            if [[ -s "$UNDERTOW_SETUP/summary.md" ]]; then
+              cat "$UNDERTOW_SETUP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+              echo "setup_failed=true" >> "$GITHUB_OUTPUT"
+            else
+              echo '### Review incomplete. Check the target scenario, setup and history.' >> "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 1
+          fi
           directory="$RUNNER_TEMP/undertow-review"
           result=0
           undertow review --against HEAD --head "$HEAD_SHA" --output "$directory" || result=$?
@@ -87,6 +101,9 @@ jobs:
               exit 1
             fi
           done
+          cp "$UNDERTOW_SETUP/environment.json" "$directory/"
+          printf '\n' >> "$directory/summary.md"
+          cat "$UNDERTOW_SETUP/summary.md" >> "$directory/summary.md"
           cat "$directory/summary.md" >> "$GITHUB_STEP_SUMMARY"
           echo "complete=true" >> "$GITHUB_OUTPUT"
           exit "$result"
@@ -100,6 +117,18 @@ jobs:
             ${{ runner.temp }}/undertow-review/summary.md
             ${{ runner.temp }}/undertow-review/report.json
             ${{ runner.temp }}/undertow-review/review.json
+            ${{ runner.temp }}/undertow-review/environment.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Save setup diagnostics without a comparison
+        if: ${{ !cancelled() && steps.review.outputs.setup_failed == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: undertow-setup-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/undertow-setup/summary.md
+            ${{ runner.temp }}/undertow-setup/environment.json
           if-no-files-found: error
           retention-days: 14
 
@@ -108,6 +137,7 @@ jobs:
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          export UNDERTOW_SETUP="$RUNNER_TEMP/undertow-setup"
           python -I - <<'PY'
           import json
           import os

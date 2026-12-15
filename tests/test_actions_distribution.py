@@ -55,7 +55,9 @@ class Distribution(unittest.TestCase):
         install = next(s for s in steps if s.get("id") == "install")
         self.assertRegex(install["env"]["REVISION"], "^[0-9a-f]{40}$")
         self.assertIn("git+https://github.com/alpercandemir/undertow.git@$REVISION", install["run"])
-        self.assertEqual(install["env"]["REQUIREMENTS"], "${{ inputs.requirements }}")
+        self.assertNotIn("REQUIREMENTS", install["run"])
+        review = next(s for s in steps if s.get("id") == "review")
+        self.assertEqual(review["env"]["REQUIREMENTS"], "${{ inputs.requirements }}")
 
     def test_permissions_and_manual_contract(self):
         caller = workflow(CALLER)

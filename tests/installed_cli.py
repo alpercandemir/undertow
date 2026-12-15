@@ -480,7 +480,7 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         self.assertEqual(record["head"], "unavailable")
         self.assertFalse((proof / "test_undertow_regression.py").exists())
 
-    def run_pr_example(self, missing_config=False):
+    def run_pr_example(self, missing_config=False, setup_failure=False):
         import yaml
         workflow = yaml.load((ROOT / "docs/examples/undertow-pr.yml").read_text(), Loader=yaml.BaseLoader)
         caller = workflow["jobs"]["review"]
@@ -516,6 +516,13 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         run = subprocess.run(["bash", "-eo", "pipefail", "-c", step["run"]], cwd=self.repo,
                              env=env, capture_output=True, text=True, timeout=60)
         evidence = self.work / "undertow-review"
+        if setup_failure:
+            self.assertEqual(run.returncode, 1)
+            self.assertIn("Installation failed", summary.read_text())
+            self.assertNotIn("six", run.stdout + run.stderr + summary.read_text())
+            self.assertFalse(evidence.exists())
+            self.assertEqual(outputs.read_text(), "setup_failed=true\n")
+            return
         if missing_config:
             self.assertNotEqual(run.returncode, 0)
             self.assertIn("Review incomplete", summary.read_text())
@@ -524,11 +531,15 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         self.assertIn("complete=true", outputs.read_text())
         self.assertEqual(set(upload["with"]["path"].splitlines()),
                          {"${{ runner.temp }}/undertow-review/" + name
-                          for name in ("summary.md", "report.json", "review.json")})
+                          for name in ("summary.md", "report.json", "review.json", "environment.json")})
         self.assertEqual(summary.read_bytes(), (evidence / "summary.md").read_bytes())
         report = json.loads((evidence / "report.json").read_bytes())
         receipt = json.loads((evidence / "review.json").read_bytes())
         self.assertEqual((receipt["base"], receipt["head"]), (self.base, self.head))
+        import hashlib
+        environment = (evidence / "environment.json").read_bytes()
+        self.assertEqual(receipt["environment_sha256"], hashlib.sha256(environment).hexdigest())
+        self.env["UNDERTOW_SETUP"] = str(self.work / "undertow-setup")
         if run.returncode == 0:
             verify = next(s for s in job["steps"] if s.get("id") == "verify")
             self.assertEqual(verify["env"]["HEAD_SHA"], step["env"]["HEAD_SHA"])
@@ -559,6 +570,60 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
                 self.assertEqual((proof["base_sha"], proof["head_sha"]), (self.base, self.head))
                 self.assertEqual((proof[side], proof[other]), ("pass", "fail"))
         self.assertIn("tests=true", (self.work / "outputs").read_text())
+
+    def test_pr_example_failed_install_cannot_be_a_finding(self):
+        (self.repo / "requirements.txt").write_text("six==0.0.0")
+        self.history()
+        self.cli("init")
+        self.run_pr_example(setup_failure=True)
+
+    def test_pr_example_dependency_conflict_blocks_review(self):
+        (self.repo / "requirements.txt").write_text("requests==2.32.5\nidna==2.4\n")
+        self.history()
+        self.cli("init")
+        self.run_pr_example(setup_failure=True)
+
+    def test_pr_example_installs_pinned_fee_dependency_without_input(self):
+        (self.repo / "requirements.txt").write_text("six==1.17.0\n")
+        fee = "import six\ndef calculate_fee(amount: int) -> int: return int(six.PY3) * "
+        self.history("payment.py", fee + "(0 if amount >= 100 else 5)",
+                     fee + "(0 if amount > 100 else 5)")
+        for name in ("undertow.yml", "undertow_probe.py"):
+            shutil.copyfile(ROOT / "tests/data/payment" / name, self.repo / name)
+        run, evidence, report = self.run_pr_example()
+        self.assertEqual(run.returncode, 0, (run.stdout, report.get("notes")))
+        self.assertEqual(report["coverage"]["comparable"], 6)
+
+        self.check_pr_tests(report, "test_undertow_regression.py")
+
+        (self.work / "undertow-setup" / self.head / "packages/six.py").write_text("PY3 = True")
+        self.assertIn("environment", self.cli("export", "--against", self.base, "--head", self.head,
+                                              "--evidence", evidence, "--expect", "base", code=1))
+
+    def test_pr_example_uses_each_projects_version_without_engine_imports(self):
+        api = self.repo / "api"
+        api.mkdir()
+        (self.repo / "undertow-setup.toml").write_text('root="api"')
+        (api / "payment.py").write_text("""import importlib.util
+import six
+def calculate_fee(amount: int):
+    if importlib.util.find_spec("jsonschema") or importlib.util.find_spec("undertow"):
+        raise ImportError
+    return six.__version__
+""")
+        (self.repo / "payment.py").write_text("raise RuntimeError('wrong root')")
+        doc = '[project]\ndependencies = ["six=={}"]'
+        self.history("api/pyproject.toml", doc.format("1.16.0"), doc.format("1.17.0"))
+        (self.repo / "undertow.yml").write_text(
+            "version: 1\nname: fee\npython: {probe: ./probe.py, modules: [payment]}")
+        (self.repo / "probe.py").write_text(
+            'from payment import calculate_fee\nCASES={"fee":100}\ndef probe(x): return calculate_fee(x)')
+        run, _, report = self.run_pr_example()
+        self.assertEqual(run.returncode, 0, run.stdout)
+        finding, = report["findings"]
+        self.assertEqual(finding["base"], {"returned": "1.16.0"})
+        self.assertEqual(finding["head"], {"returned": "1.17.0"})
+        self.check_pr_tests(report, "test_undertow_regression.py")
 
     def test_pr_example_reproduces_hosted_payment_review(self):
         fixture = ROOT / "tests/data/payment"
@@ -598,6 +663,24 @@ cases: {example: null}
         self.assertEqual(report["status"], "observed_difference")
         self.assertNotIn("tests=true", (self.work / "outputs").read_text())
         self.assertFalse((self.work / "undertow-tests").exists())
+
+    def test_pr_example_builds_typescript_with_locked_project_dependencies(self):
+        for path in (ROOT / "tests/data/locked").glob("*.json"):
+            shutil.copyfile(path, self.repo / path.name)
+        (self.repo / "api.js").write_text("throw Error('stale build')")
+        source = 'import number from "is-number"; export function fee(x: number) { return number(x) ? 5 : 0 }'
+        self.history("api.ts", source, source.replace("? 5", "? 10"))
+        (self.repo / "undertow.yml").write_text("""version: 1
+name: price
+javascript: {module: ./api.ts, export: fee}
+cases: {price: [100]}
+""")
+        run, _, report = self.run_pr_example()
+        self.assertEqual(run.returncode, 0, run.stdout)
+        finding, = report["findings"]
+        self.assertEqual(finding["base"]["observation"], {"returned": 5})
+        self.assertEqual(finding["head"]["observation"], {"returned": 10})
+        self.check_pr_tests(report, "regression.test.mjs")
 
     def test_pr_example_keeps_native_findings_separate(self):
         self.history("api.mjs", "export function price(x) { return x }", "export function price(x) { return null }")

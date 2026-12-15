@@ -15,7 +15,7 @@ test "$(grep -c "@$GITHUB_SHA$" "$output/undertow.yml")" = 2
   echo
   echo "Install undertow.yml under .github/workflows/ in place of the previous caller and copied job."
   echo "Keep the reviewed root scenario. Trusted internal PRs only. Contents read only."
-  echo "Python 3.12.16, optional target requirements, Node 24.24.0 and the locked compiler."
+  echo "Isolated project dependencies, Python 3.12.16 and optional Node 24.24.0 with the locked compiler."
   echo "Adoption and publishing are disabled. Restore the previous files together to roll back."
   echo
   echo "### Changes since $previous"
