@@ -16,8 +16,12 @@ def environment(directory, definition):
     tmp = directory / "tmp"
     home.mkdir()
     tmp.mkdir()
-    return {"PATH": path or os.defpath, "LC_ALL": "C.UTF-8", "HOME": str(home), "TMPDIR": str(tmp),
-            **definition.get("env", {})}
+    env = {"PATH": path or os.defpath, "LC_ALL": "C.UTF-8", "HOME": str(home), "TMPDIR": str(tmp)}
+    if runtime := os.getenv("UNDERTOW_RUNTIME"):
+        packages = Path(runtime) / "packages"
+        if packages.is_dir():
+            env["PYTHONPATH"] = str(shutil.copytree(packages, directory / "packages"))
+    return {**env, **definition.get("env", {})}
 
 
 def check_paths(argv, tree, *, preparing=False):

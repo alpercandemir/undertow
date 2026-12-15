@@ -1,6 +1,7 @@
 """Undertow v1 bridge for isolated Node processes."""
 
 import argparse
+import os
 from pathlib import Path
 import shutil
 import signal
@@ -26,10 +27,18 @@ def excluded(directory, names):
             or (name.endswith(".js") and (root / name).with_suffix(".ts").exists())}
 
 
+def case_tree(tree, root):
+    project = shutil.copytree(tree, root / "project", symlinks=True, ignore=excluded)
+    if runtime := os.environ.get("UNDERTOW_RUNTIME"):
+        # Only the prepared copy can satisfy package imports in this case.
+        shutil.copytree(Path(runtime) / "node_modules", project / "node_modules")
+    return project
+
+
 def invoke(tree, target, arguments, timeout, deadline):
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        project = shutil.copytree(tree, root / "project", symlinks=True, ignore=excluded)
+        project = case_tree(tree, root)
         source, result = root / "call.json", root / "outcome.json"
         source.write_bytes(encode({"target": target, "args": arguments}))
         try:
@@ -93,7 +102,7 @@ def verify(deadline, revision, expectation, draft):
         tree = Path.cwd()
         if finding["scenario"]["definition"]["javascript"]["module"].endswith(".ts"):
             tree = build(root, deadline)
-        project = shutil.copytree(tree, root / "project", symlinks=True, ignore=excluded)
+        project = case_tree(tree, root)
         runtime = root / "runtime"
         runtime.mkdir()
         return run_test(project, environment(runtime, {}), deadline, revision, expectation, draft)

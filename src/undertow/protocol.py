@@ -183,18 +183,21 @@ class Adapter:
                    "operation": operation, "timeout_ms": timeout_ms, "params": params}
         data = validate_request(request)
         deadline = time.monotonic() + timeout_ms / 1000
-        response = self._exchange(data, snapshot, deadline)
+        response = self._exchange(data, snapshot, deadline, params.get("revision"))
         validate_response(request, response)
         return response["result"]
 
-    def _exchange(self, data, snapshot, deadline):
+    def _exchange(self, data, snapshot, deadline, revision):
+        env = {"PATH": os.environ.get("PATH", os.defpath), "LC_ALL": "C.UTF-8"}
+        if snapshot and revision and "UNDERTOW_SETUP" in os.environ:
+            env["UNDERTOW_RUNTIME"] = str(Path(os.environ["UNDERTOW_SETUP"]) / revision)
         try:
             with tempfile.TemporaryDirectory() as directory:
                 source = Path(directory) / "request.json"
                 target = Path(directory) / "response.json"
                 source.write_bytes(data)
                 with subprocess.Popen([*self.command, source, target], cwd=snapshot or directory,
-                                      env={"PATH": os.environ.get("PATH", os.defpath), "LC_ALL": "C.UTF-8"},
+                                      env=env,
                                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                       stderr=subprocess.DEVNULL, start_new_session=True) as process:
                     try:

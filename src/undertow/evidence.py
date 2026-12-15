@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import os
+from pathlib import Path
 
 from .protocol import unique_object
 from .reports import fingerprint, invocation_id
@@ -16,9 +18,20 @@ def receipt(config, overrides, data, base, head):
     elif "http" in config:
         from .http.cli import payloads
         inputs = (body for steps in cases.values() for body in payloads(steps))
-    return {"version": 1, "base": base, "head": head, "overrides": overrides,
-            "configuration_sha256": fingerprint(settings, ordered_inputs=inputs),
-            "report_sha256": hashlib.sha256(data).hexdigest()}
+    record = {"version": 1, "base": base, "head": head, "overrides": overrides,
+              "configuration_sha256": fingerprint(settings, ordered_inputs=inputs),
+              "report_sha256": hashlib.sha256(data).hexdigest()}
+    if setup := os.getenv("UNDERTOW_SETUP"):
+        from .preparation import runtime_digest
+        raw = (Path(setup) / "environment.json").read_bytes()
+        environment = json.loads(raw)
+        for side, revision in (("base", base), ("head", head)):
+            entry = environment[side]
+            if (entry["revision"] != revision or entry["status"] != "ready"
+                    or entry["runtime_sha256"] != runtime_digest(Path(setup) / revision)):
+                raise ValueError("Prepared environment changed. Repeat the comparison.")
+        record["environment_sha256"] = hashlib.sha256(raw).hexdigest()
+    return record
 
 
 def save(directory, config, overrides, base, head):
@@ -34,6 +47,10 @@ def read(directory):
         record = json.loads((directory / "review.json").read_bytes(), object_pairs_hook=unique_object)
         if type(record["version"]) is not int or record["version"] != 1:
             raise ValueError
+        if "environment_sha256" in record:
+            raw = (directory / "environment.json").read_bytes()
+            if hashlib.sha256(raw).hexdigest() != record["environment_sha256"]:
+                raise ValueError
         overrides = record["overrides"]
         if not isinstance(overrides, dict) or set(overrides) - {"timeout_ms", "max_findings", "repeats"}:
             raise ValueError

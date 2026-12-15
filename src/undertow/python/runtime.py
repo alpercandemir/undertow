@@ -5,6 +5,7 @@ import hashlib
 import importlib
 import json
 import math
+import os
 from pathlib import Path
 import runpy
 import shutil
@@ -113,7 +114,7 @@ def execute(scenario, cases, probe, directory):
             for case, observation in zip(cases, results, strict=True)]
 
 
-def use_snapshot(root):
+def use_snapshot(root, *, verifying=False):
     # The one-shot worker may itself be reviewing Undertow. Keep its bootstrap
     # path and already imported package out of the project's import resolution.
     bootstrap = str(Path(__file__).resolve().parents[2])
@@ -121,6 +122,20 @@ def use_snapshot(root):
     # original site-packages entry with the project's dependencies.
     if sys.path and sys.path[0] == bootstrap:
         sys.path.pop(0)
+    if runtime := os.environ.pop("UNDERTOW_RUNTIME", None):
+        runtime = Path(runtime)
+        packages = shutil.copytree(runtime / "packages", root.parent / "packages")
+        root = root / (runtime / "root").read_text()
+        # One-shot workers have already validated the frame. Drop the engine's
+        # import paths and module cache before importing the application.
+        engine = {bootstrap, *(path for path in sys.path if Path(path).name == "site-packages")}
+        sys.path[:] = [path for path in sys.path if path not in engine] + [str(packages)]
+        for name, module in list(sys.modules.items()):
+            if verifying and name.partition(".")[0] in {"pytest", "_pytest", "pluggy", "iniconfig", "packaging"}:
+                continue
+            filename = getattr(module, "__file__", None)
+            if filename and any(filename.startswith(path + os.sep) for path in engine):
+                del sys.modules[name]
     sys.path[:0] = [str(root / "src"), str(root)]
     for name in list(sys.modules):
         if name == "undertow" or name.startswith("undertow."):

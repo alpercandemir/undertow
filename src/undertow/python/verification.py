@@ -19,7 +19,7 @@ def run_test(test, modules, compares_exceptions):
     import pytest
 
     root = Path.cwd()
-    use_snapshot(root)
+    use_snapshot(root, verifying=True)
 
     class Result:
         call = None
