@@ -36,7 +36,7 @@ jobs:
       - name: Install Undertow in its own environment
         id: install
         env:
-          REVISION: 1be1651d5d0d538039ff83903cd347530b86d8b0
+          REVISION: 90bd93d265d61bb5959c32e2f100e054b17ab5bb
         run: |
           python3 -Im venv "$RUNNER_TEMP/undertow-env"
           source "$RUNNER_TEMP/undertow-env/bin/activate"
