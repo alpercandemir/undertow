@@ -79,7 +79,7 @@ We picked 24 merged pull requests from four well-known projects and wrote down t
 | marshmallow | 5 of 5 | Its tests call functions that return values. |
 | packaging | 3 of 6 | Some new results were generators, whose values Undertow did not show. |
 | Requests | 0 of 4 | Its tests use a local server whose address changes on every run. |
-| Rich | 0 of 5 | Most results are written to a stream, and we found a bug in Undertow. |
+| Rich | 0 of 5 | Two results go to a stream, two were lost to a [bug in Undertow](evaluation/heldout.md#the-bug), and one replaces a method of Python itself. |
 
 A comparison took between 11 seconds and 4 minutes, because your tests run at least twice. [Every hit, miss and limit](evaluation/heldout.md)
 
