@@ -76,7 +76,8 @@ def attempt(python, tree, side, path, test, source, finding):
     # A pytest setting can change the folder that test names start from.
     ran = [name for name in run["tests"] if Path(name.split("::")[0]).name == path.name]
     own = ran[0] if len(ran) == 1 and ran[0].endswith(f"::{test}") else None
-    calls = run["calls"].get(own, {}).get(finding["function"], [])
+    observed, name = run["calls"].get(own, {}), finding["function"]
+    calls = observed.get(name) or observed.get(f"{finding.get('moved_to')}::{name.split('::')[1]}", [])
     seen = calls[0][1] if len(calls) == 1 and calls[0][0] == finding["arguments"] else None
     problems = [reason for name, reason in run["problems"].items() if Path(name.split("::")[0]).name == path.name]
     return {"collected": bool(own), "passed": run["tests"].get(own) == "passed", "outcome": seen,
