@@ -2,16 +2,20 @@
 
 ## 0.11.0 · 2026-12-22
 
-`undertow try` compares more calls, runs on more projects and reports fewer differences that are not real. The commands and the workflow work as before.
+`undertow try` compares more calls, tells you which ones it could not compare, runs on more projects and reports fewer differences that are not real. The commands and the workflow work as before.
 
 ### Added
 
+- `undertow try` lists every call that it could not fully compare, with the reason. Before, it skipped such calls and could still say "No difference". Adding a field to a model was enough to hide a changed result. The report lists them under `not_compared`. If no call could be fully compared, the command fails and says why. [How it works](docs/architecture.md#observed-calls)
+- A function that moved to another file is now compared.
 - Calls that contain the port of a local test server are now compared. The system picks a new port on every run, so these calls never matched. Reports show such a port as `<port>`. A port that your project chooses itself is still compared. [How it works](docs/architecture.md#observed-calls)
 - A returned generator shows the values that the caller reads. Before, it showed `<generator object>`, so moving a `yield` into a helper looked like a change and could hide a real one. [How it works](docs/architecture.md#observed-calls)
 - `undertow try` and `undertow keep` work on projects whose build writes a version file that Git ignores, such as urllib3 and humanize. Before, neither version could be imported. Both versions now get the same copy from your working tree. This covers files that `pyproject.toml` declares for hatch-vcs or setuptools-scm. If the file does not exist yet, the output says how to create it. [How it works](docs/architecture.md#generated-version-files)
 
 ### Fixed
 
+- Long lists, long generators and deeply nested data are read much further. Lists used to end after 400 items and generators after 100 values, and any change after that counted as equal.
+- `undertow try` no longer stops with a misleading message when a change affects thousands of tests.
 - A result that holds the same items in another order is no longer reported when that order changes by itself. Python orders a set of objects by memory address, so such a difference could appear twice by chance. A stable change of order, such as a reversed sort, is still reported. [How it works](docs/architecture.md#observed-calls)
 - Tests that limit their memory no longer break while they handle large `bytes` or `str` values. Undertow wrote such a value as text in full before it shortened it, which could take four times the memory of the value. In urllib3, 16 tests failed on both versions because of this, so changes behind them stayed hidden. [How it works](docs/architecture.md#observed-calls)
 - When pytest stops before it collects a test, for example because `conftest.py` cannot be imported, the output gives the reason. Before, it only said that no test ran.
@@ -24,7 +28,7 @@
 
 ### Known gaps
 
-- Undertow compares a call only if its arguments are equal on both versions. If a change adds a field to a model, calls that receive that model are skipped, and the output can still say "No difference". 0.10.0 does the same.
+- A call with a changed input is listed with both results, but it is not a numbered finding, so you have to judge it yourself and `undertow keep` cannot save it.
 - If a test calls the same function from several threads, their order can vary and look like a change. [Example](evaluation/injected-bugs.md#false-report)
 
 ## 0.10.0 · 2026-12-22
