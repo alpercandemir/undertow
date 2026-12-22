@@ -47,6 +47,7 @@ undertow try
 | Changed, and an existing test now fails | A test from the old commit catches the difference. |
 | Changed for inputs your tests do not use | No test makes this call. Undertow made it by slightly changing a recorded one. Check whether your callers can send such a value. |
 | Existing tests that no longer pass | An old test fails without a different recorded result, or can no longer load. |
+| Tests that fail on both versions | They stop early or never start, often because a dependency is missing. A change behind them stays hidden. |
 | Changed, but no test reached it | Undertow has no evidence for these functions. |
 
 Exit 0 means the comparison ran, with or without differences. Exit 1 means nothing could be compared. The saved `report.json` holds every difference and both commit SHAs. `head.uncommitted` tells whether the head is a temporary commit of your working tree.

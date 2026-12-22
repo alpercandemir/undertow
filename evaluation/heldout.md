@@ -2,7 +2,7 @@
 
 **`undertow try` showed 8 of 20 known changes in projects it had never run on.** On [Click and HTTPX](try.md), which we used to improve the command, it showed 14 of 18. Expect a result closer to this page.
 
-We chose 24 merged pull requests from four other projects and wrote down what each one changes for a caller. We committed that list in [`1096473`](https://github.com/alpercandemir/undertow/commit/10964738853b6c4285c668e2476ee6402e4dc0ee) before the first run. Since then neither the list nor the code of the command has changed. [Labels and rules](heldout.json) · [Recorded reports](results/try-heldout.json) · [Runner](try_benchmark.py)
+We chose 24 merged pull requests from four other projects and wrote down what each one changes for a caller. We committed that list in [`1096473`](https://github.com/alpercandemir/undertow/commit/10964738853b6c4285c668e2476ee6402e4dc0ee) before the first run and have not edited it since. The run used the command exactly as it was at that point. Version 0.10.0 adds [two fixes](#what-we-fixed-afterwards) that came later. [Labels and rules](heldout.json) · [Recorded reports](results/try-heldout.json) · [Runner](try_benchmark.py)
 
 | Project | Changes shown | Controls with a report | Time per pull request |
 | --- | ---: | ---: | ---: |
@@ -37,16 +37,20 @@ We ran the test for each missed change again and read what Undertow recorded.
 | Requests #7505, #7502, #7433 | 3 | **The tests use a local server.** Its port differs on every run and is part of the URL and the response, so the calls never match or their results vary. |
 | Requests #7429 | 1 | No test makes the call. |
 | Rich #4079, #4075 | 2 | **The result is written to a stream.** `Console.print` returns `None` on both versions. |
-| Rich #4076 | 2 | **A bug in Undertow**, described below. |
+| Rich #4076 | 2 | **A bug in Undertow**, [fixed afterwards](#what-we-fixed-afterwards). |
 | Rich #4077 | 1 | The old `isatty` is inherited from Python's own `io` module. Undertow watches only project code, so it has nothing to compare. |
 | packaging #1611 | 2 | The new function returns a generator object, and Undertow shows the object instead of its values. |
 | packaging #1611 | 1 | The new test replaces a function that the old version does not have, so it stops before the call. |
 
-### The bug
+## What we fixed afterwards
 
-Rich keeps a `pytest.ini` inside `tests/`. Pytest then names the same test differently when Undertow repeats only the affected tests. The repeat finds nothing under the first name, so the differences are dropped and wrongly counted as results that varied. **In a project with a pytest configuration inside its test folder, version 0.10.0 therefore shows none of the differences that the tests reveal.** Moving that configuration to the project root avoids it.
+**Differences lost in some projects.** Rich keeps a `pytest.ini` inside `tests/`. Pytest then named the same test differently when Undertow repeated only the affected tests. The repeat found nothing under the first name, so the differences were dropped and wrongly counted as results that varied.
 
-We tried a one-line fix in a separate copy. It confirmed 7 of the 8 differences in the tests of #4076, including the first label. The fix is not in 0.10.0, because this page should describe the code that people install.
+**Tests that never ran went unmentioned.** We noticed this while testing the [pull request workflow](../docs/pull-requests.md), not in this evaluation. A missing dependency could stop most tests on both versions while the output said only that nothing differed. Undertow now lists the tests that fail on both versions.
+
+We ran all 24 pull requests again with both fixes, and the 20 from [Click and HTTPX](try.md). One result changed. Rich #4076 went from no finding to 7, which show its first label, so 0.10.0 shows **9 of 20** here. The controls still have no report. [Reports with the fixes](results/try-heldout-0.10.0.json)
+
+**The fair number stays 8 of 20.** We wrote the first fix because of these pull requests, so they cannot judge it.
 
 ## False reports
 
@@ -65,7 +69,7 @@ The older [automatic discovery](../docs/scenario-review.md) showed **0 of 20**. 
 - We chose the four newest suitable pull requests with a change and the two newest without one in each project. Twenty labels are too few to predict the rate for your project. The spread from 0 of 5 to 5 of 5 says more than the total.
 - The controls mostly change annotations, formatting or comments. They say little about large refactorings.
 - Before the first run we changed two selection rules. Release pull requests that only change a version number were skipped, and pull requests landed by rebase got the right base. Both are recorded in the [rules](heldout.json).
-- One new Rich test (#4079) fails on both versions in our environment.
+- Seven older Rich tests fail on both versions of its four changes in our environment, and so does the new test of #4079. A test that fails early can hide a change.
 
 These pull requests are no longer unseen. A later version that improves on them needs new ones for a fair number.
 
@@ -82,4 +86,4 @@ python evaluation/try_benchmark.py --cases evaluation/heldout.json --repos .unde
   --environments path/to/environments --jobs 3 --output try-heldout.json
 ```
 
-Use a Python that has Undertow installed at [`3b6197e`](https://github.com/alpercandemir/undertow/commit/3b6197efd14deac04f4074bdb2bac6a8effec809), the measured version.
+Use a Python that has Undertow installed at [`3b6197e`](https://github.com/alpercandemir/undertow/commit/3b6197efd14deac04f4074bdb2bac6a8effec809), the measured version. With `v0.10.0` you get the reports with the fixes.

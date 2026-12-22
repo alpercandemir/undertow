@@ -18,6 +18,8 @@ The workflow can only read your repository. It uses no secrets, posts no comment
 
 A difference never fails the check, because Undertow cannot know whether you meant it. No difference covers only the calls that your tests make.
 
+If only some tests could run, the check passes and the summary lists the others with the reason under **Tests that fail on both versions**. A long list there usually means that a dependency is missing.
+
 The two versions are the base branch and the result of merging the pull request into it. GitHub creates that merge commit, so its ID in the summary is not the ID of your last commit. To keep a result as a test, check out the branch and run `undertow try` and [`undertow keep`](installation.md#keep-a-result-as-a-test) there.
 
 ## Dependencies
@@ -33,7 +35,7 @@ We ran this step on Click, HTTPX, marshmallow, packaging, Requests and two versi
 
 - Both versions run with the dependencies of the merged version. A result that changes only because of a new library version is not shown.
 - A private package index needs credentials, which this workflow does not have.
-- Code that must be compiled is missing from the compared versions, so tests that need it fail on both.
+- Code that must be compiled is missing from the compared versions, so tests that need it fail on both and are listed.
 - Each run of the tests may take ten minutes. Undertow runs them at least twice, and the affected ones up to eight times.
 
 ## Review scenarios instead

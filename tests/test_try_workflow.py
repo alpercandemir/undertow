@@ -80,6 +80,7 @@ class PullRequestWorkflow(TrialProject):
         self.assertEqual(status, "failure")
         self.assertIn("Undertow could not compare this pull request", summary)
         self.assertIn("No test ran on both commits", summary)
+        self.assertIn("test_shop.py  ModuleNotFoundError: No module named 'missing_package'", summary)
         self.assertNotIn("What this pull request changed", summary)
 
     def test_a_failed_installation_is_as_visible(self):

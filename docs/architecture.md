@@ -66,7 +66,7 @@ When both units are reserved, the [original feed](../evaluation/replay-examples/
 - **What is compared.** Returned and yielded values, and exception class names. Values are compared as text that keeps `0` and `False` apart. Objects use their own `repr`, or their public attributes without one. Changes that show in neither are missed.
 - **When a difference counts.** The affected tests run again in fresh processes on both commits. A result that varies is counted and left out.
 
-The report puts changes that no test noticed first. It also names changed functions that no test reached, and existing tests that stopped passing. No difference means only that these calls agree.
+The report puts changes that no test noticed first. It also names changed functions that no test reached, existing tests that stopped passing, and tests that fail on both commits. Without the last list, a missing dependency could stop most tests and still look like agreement. No difference means only that these calls agree.
 
 This path does not use the adapter protocol. A finding can become an ordinary test, as described under [kept tests](#kept-tests).
 
@@ -97,7 +97,7 @@ The [pull request workflow](examples/undertow-try.yml) runs `undertow try` and p
 - **What stays.** The scenario review is still the only way to compare JavaScript, TypeScript, commands, HTTP services and hand-written inputs on a pull request. It stays as it is for those. Removing its Python discovery is a separate step, because `undertow init` shares code with it.
 - **Base and merge result.** GitHub's default checkout is the pull request merged into its base, and the first parent of that commit is the base. Two commits of history are enough, and the workflow needs no value from the event.
 - **A failed check means no comparison.** `undertow try` exits 0 with or without differences and 1 when it could not compare. The workflow passes that on. The last step always runs, so a failed installation is as visible as a failed comparison.
-- **Installation is a guess.** The workflow tries the common ways to declare test dependencies. When the guess is wrong the check fails or names tests that could not run. A project can then edit that one step, which is easier to read than a setting would be.
+- **Installation is a guess.** The workflow tries the common ways to declare test dependencies. When the guess is wrong, the check fails if nothing ran, and otherwise lists the tests that fail on both versions with the reason. A project can then edit that one step, which is easier to read than a setting would be.
 
 ### Kept tests
 

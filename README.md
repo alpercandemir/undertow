@@ -46,7 +46,7 @@ Copy [this workflow](docs/examples/undertow-try.yml) to `.github/workflows/under
 
 - **No configuration, no secrets, no comments.** It can only read your repository, so it also works for forks.
 - **A difference never fails the check.** You decide what you meant.
-- **No comparison, no green check.** If Undertow could not compare, the check fails and says why.
+- **No comparison, no green check.** If Undertow could not compare, the check fails and says why. Tests that could not run are listed.
 
 [Guide and limits](docs/pull-requests.md)
 
@@ -72,14 +72,16 @@ Undertow saves the test only after it passes on the side you chose and fails on 
 
 **On projects it had never seen, `undertow try` showed 8 of 20 known behavior changes.** It reported nothing on the 8 pull requests that change no behavior.
 
-We picked 24 merged pull requests from four well-known projects and wrote down the expected changes before the first run. Neither the list nor the command changed after that.
+We picked 24 merged pull requests from four well-known projects and wrote down the expected changes before the first run. We have not edited that list since.
 
 | Project | Shown | What decided it |
 | --- | ---: | --- |
 | marshmallow | 5 of 5 | Its tests call functions that return values. |
 | packaging | 3 of 6 | Some new results were generators, whose values Undertow did not show. |
-| Requests | 0 of 4 | Its tests use a local server whose address changes on every run. |
-| Rich | 0 of 5 | Two results go to a stream, two were lost to a [bug in Undertow](evaluation/heldout.md#the-bug), and one replaces a method of Python itself. |
+| Requests | 0 of 4 | Three go through a local server whose address changes on every run. No test makes the fourth call. |
+| Rich | 0 of 5 | Two results go to a stream, two were lost to a bug in Undertow, and one replaces a method of Python itself. |
+
+This release [fixes that bug](evaluation/heldout.md#what-we-fixed-afterwards) and shows 9 of 20 on the same list. We still quote 8, because a fix cannot be judged by the case that inspired it.
 
 A comparison took between 11 seconds and 4 minutes, because your tests run at least twice. [Every hit, miss and limit](evaluation/heldout.md)
 
@@ -90,7 +92,7 @@ On Click and HTTPX, the projects we used to improve the command, it showed [14 o
 - **Calls that no test makes.** Undertow sees what your tests see. It names changed functions that no test reached, and for some simple functions it also tries [inputs close to the tested ones](docs/architecture.md#inputs-close-to-observed-calls).
 - **Effects that are not results.** It compares returned and yielded values and exception types. Text written to a stream or file, timing, log output and exception messages are not compared.
 - **Results that vary.** Random values, dates and changing ports differ on every run, so they are counted and left out. Tests that call a local server on a random port are a common case.
-- **Everything in a project that keeps its pytest configuration inside the test folder.** This is a [bug in 0.10.0](evaluation/heldout.md#the-bug). Moving the configuration to the project root avoids it.
+- **Whatever a broken test would have shown.** Undertow lists the tests that fail on both versions. A long list usually means that a dependency is missing.
 
 If no test makes the call you care about, you can [write the inputs yourself](docs/installation.md#first-review). That also works for [JavaScript and TypeScript](docs/javascript-replay.md), [commands](docs/command-replay.md) and [local HTTP services](docs/http-replay.md).
 

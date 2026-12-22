@@ -11,7 +11,7 @@ The first release since 0.5.0. Versions 0.6 to 0.9 were never published. Underto
 
 ### Evaluation
 
-- An [independent evaluation](evaluation/heldout.md) on 24 pull requests from four other projects. `undertow try` showed 8 of 20 changes that were written down before the first run, and reported nothing on 8 pull requests without a behavior change. The earlier 14 of 18 comes from projects we used to improve the command.
+- An [independent evaluation](evaluation/heldout.md) on 24 pull requests from four other projects. `undertow try` showed 8 of 20 changes that were written down before the first run, and reported nothing on 8 pull requests without a behavior change. It also exposed a bug that this release [fixes](evaluation/heldout.md#what-we-fixed-afterwards). The earlier 14 of 18 comes from projects we used to improve the command.
 
 ### Zero-input comparison
 
@@ -19,17 +19,13 @@ The first release since 0.5.0. Versions 0.6 to 0.9 were never published. Underto
 - `undertow keep old 1` or `undertow keep new 1` saves one side of a finding as a normal pytest test, such as `assert fee(100) == 0`. The test must first pass on that commit and fail on the other with the recorded result. Methods and calls that need objects are refused. [Details](docs/installation.md#keep-a-result-as-a-test)
 - `undertow try` also finds some changes at values your tests never use, such as `>=` becoming `>`. It tries inputs close to the recorded ones, only in changed functions that a static check shows have no side effects. Methods and functions that use imports are skipped. [How it stays safe](docs/architecture.md#inputs-close-to-observed-calls)
 - Saved reports mark uncommitted work with `head.uncommitted`. A project without pytest gets one sentence that explains the fix.
-- `undertow try` also names changed functions that no test reached and existing tests that stopped passing. It requires Python 3.12 or later and pytest in the project's environment.
+- `undertow try` also names changed functions that no test reached, existing tests that stopped passing, and tests that fail on both versions, for example because a dependency is missing. It requires Python 3.12 or later and pytest in the project's environment.
 
 ### Scenario review in GitHub Actions
 
 - [One caller](docs/scenario-review.md) handles automatic reviews on trusted internal branches. It discovers supported Python, JavaScript and TypeScript changes and combines them with reviewed cases.
 - Each commit uses its own supported dependencies. The summary reports setup failures, skipped targets and incomplete comparisons.
 - A separate publisher updates one advisory comment. Automatic review produces evidence only.
-
-### Known issue
-
-- In a project that keeps a pytest configuration inside its test folder, `undertow try` drops the differences that the tests reveal and counts them as results that varied. Moving the configuration to the project root avoids it. [Details](evaluation/heldout.md#the-bug)
 
 ### Removed
 
