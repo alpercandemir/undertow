@@ -136,9 +136,13 @@ class Recorder:
             return sys.monitoring.DISABLE
         path = origin[0]
         self.executed.add((path, code.co_qualname))
+        frame = sys._getframe(1)
+        if id(frame) in self.open:
+            # The caller starts to read a generator that another function returned.
+            self.active().append(id(frame))
+            return
         if self.test is None or code.co_name.startswith("<") or code.co_name in COMPARISONS:
             return
-        frame = sys._getframe(1)
         caller = frame.f_back and self.origin(frame.f_back.f_code.co_filename)
         frames = self.active()
         from_test = caller is not None and caller[1]
@@ -147,10 +151,7 @@ class Recorder:
         calls = self.calls.setdefault(self.test, {}).setdefault(self.name(path, code, frame), [])
         if len(calls) >= MAX_CALLS:
             return
-        record = [self.arguments(code, frame), None]
-        if code.co_flags & GENERATOR:
-            record[1] = "yields nothing"
-            record.append([])
+        record = [self.arguments(code, frame), None, []]
         calls.append(record)
         self.open[id(frame)] = record
         frames.append(id(frame))
@@ -219,13 +220,34 @@ class Recorder:
         return key, record
 
     def returned(self, code, offset, value):
-        if self.origin(code.co_filename) is None:
-            return sys.monitoring.DISABLE  # Only project code has a record.
+        if self.origin(code.co_filename) is None and not code.co_flags & GENERATOR:
+            return sys.monitoring.DISABLE  # Only project code and the generators it returns have a record.
         key, record = self.leave()
         if record is not None:
-            if not code.co_flags & (GENERATOR | ASYNC_GENERATOR):
-                record[1] = self.describe(value)
             del self.open[key]
+            if code.co_flags & GENERATOR:
+                record[1] = record[1] or "yields nothing"
+            elif isinstance(value, types.GeneratorType):
+                self.follow(value, record)
+            elif not code.co_flags & ASYNC_GENERATOR:
+                record[1] = self.describe(value)
+
+    def follow(self, generator, record):
+        """Note what the caller reads from a returned generator. Reading it here would take the values away."""
+        key = id(generator.gi_frame)
+        if generator.gi_frame is None:
+            record[1] = "yields nothing"
+            return
+        if key in self.open:
+            return  # An earlier call returned the same generator.
+
+        def dropped(_):
+            # Nothing runs when an unread generator goes away, and a later frame can get the same ID.
+            if self.open.get(key) is record:
+                del self.open[key]
+
+        self.open[key] = record
+        record.append(weakref.ref(generator, dropped))
 
     def raised(self, code, offset, error):
         key, record = self.leave()
@@ -317,7 +339,9 @@ def main():
     code = pytest.main(["-q", "-p", "no:cacheprovider", "--continue-on-collection-errors", f"--rootdir={root}",
                         f"--basetemp={temporary}/pytest", *workers, *selection], plugins=[recorder])
     sys.monitoring.set_events(TOOL, 0)
-    calls = {test: {name: [record[:2] for record in records] for name, records in functions.items()}
+    # Without a result there is nothing to compare. A generator function that nobody reads leaves no record either.
+    calls = {test: {name: [record[:2] for record in records if record[1] is not None]
+                    for name, records in functions.items()}
              for test, functions in recorder.calls.items()}
     Path(output).write_text(json.dumps({"code": int(code), "tests": recorder.tests,
                                         "problems": recorder.problems, "failures": recorder.failures,

@@ -209,6 +209,43 @@ class Try(TrialProject):
         self.assertIn("jobs.load(4)\n     before  4\n     after   '4'\n", output)
         self.assertIn("jobs.check(4)\n     before  raises ValueError\n     after   raises KeyError\n", output)
 
+    def test_a_returned_generator_shows_the_values_that_the_caller_reads(self):
+        tags = "made = []\n\n\ndef tags(count):\n    for number in range(count):\n        made.append(number)\n        yield number\n"
+        test = ("from tags import made, tags\n\n\ndef test_tags():\n    unread = tags(9)\n    assert unread and not made\n"
+                "    assert 1 in tags(3)\n    assert made == [0, 1]\n    assert not list(tags(0))\n    assert sum(tags(5))\n")
+        self.commit({"tags.py": tags, "test_tags.py": test})
+        # The function now hands out the generator of another one, which stops earlier.
+        self.commit({"tags.py": tags.replace("def tags(count):", "def tags(count):\n    return _tags(min(count, 4))\n\n\n"
+                                                                 "def _tags(count):")})
+
+        output = self.undertow()
+
+        self.assertIn("tags.tags(5)\n     before  yields 0, 1, 2, 3, 4\n     after   yields 0, 1, 2, 3\n", output)
+        self.assertIn("3 calls compared · 2 same · 1 changed", output)
+        self.assertNotIn("no longer pass", output)
+
+    def test_shows_values_from_every_kind_of_returned_generator(self):
+        shop = "".join(f"def {name}(path):\n    return [path]\n\n\n" for name in ("names", "folders", "broken", "used", "loaded"))
+        changed = ("import os\n\n\ndef names(path):\n    return (name for name in 'ab')\n\n\n"
+                   "def folders(path):\n    return os.walk(path)\n\n\n"
+                   "def broken(path):\n    return (1 / 0 for name in 'ab')\n\n\n"
+                   "def used(path):\n    result = names(path)\n    list(result)\n    return result\n\n\n"
+                   "async def loaded(path):\n    return names(path)\n")
+        self.commit({"shop.py": shop.replace("def loaded", "async def loaded"), "test_shop.py":
+                     "import asyncio\nimport shop\n\n\ndef test_names():\n    assert list(shop.names('no'))\n\n\n"
+                     "def test_folders():\n    assert not list(shop.folders('no'))\n\n\n"
+                     "def test_broken():\n    assert list(shop.broken('no'))\n\n\n"
+                     "def test_used():\n    assert not list(shop.used('no'))\n\n\n"
+                     "def test_loaded():\n    assert next(iter(asyncio.run(shop.loaded('no'))))\n"})
+        self.commit({"shop.py": changed})
+
+        self.undertow()
+
+        self.assertEqual({item["function"]: item["after"] for item in self.report()["differences"]},
+                         {"shop.py::names": "yields 'a', 'b'", "shop.py::folders": "yields nothing",
+                          "shop.py::broken": "raises ZeroDivisionError", "shop.py::used": "yields nothing",
+                          "shop.py::loaded": "yields 'a'"})
+
     def test_compares_a_branch_with_the_main_branch(self):
         self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST})
         self.git("switch", "--quiet", "--create", "refactor")

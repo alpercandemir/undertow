@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `undertow try` compares calls that contain the port of a local test server. The system picks a new port on every run, so these calls never matched. Reports show such a port as `<port>`. A port that your project chooses itself is still compared. [How it works](docs/architecture.md#observed-calls)
+- `undertow try` shows the values that a caller reads from a returned generator. Before, it showed `<generator object>`, so moving a `yield` into a helper looked like a change and could hide a real one. [How it works](docs/architecture.md#observed-calls)
 - `undertow try` spends less time watching code outside your project.
 
 ## 0.10.0 · 2026-12-22
