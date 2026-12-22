@@ -193,6 +193,20 @@ class Try(TrialProject):
             # The project chose this port itself.
             ("'http://127.0.0.1:8080'", "'http://127.0.0.1:9090'")])
 
+    def test_looks_only_once_at_a_call_inside_the_project(self):
+        # Python reports each look to the hook that finds the picked ports, so more of them slow a whole suite down.
+        shop = ("def rate(amount):\n    return amount\n\n\n"
+                "def total(count):\n    return sum(rate(number) for number in range(count))\n")
+        test = ("import sys\nfrom shop import total\n\nlooks = []\n\n\ndef hook(event, arguments):\n"
+                "    if event in ('sys._getframe', 'builtins.id'):\n        looks.append(event)\n\n\n"
+                "def test_total():\n    sys.addaudithook(hook)\n    assert total(1000)\n    assert len(looks) < 1100\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("return sum(", "return 1 + sum(")})
+
+        self.undertow()
+
+        self.assertEqual(self.report()["failing"], [])
+
     def test_observes_generators_and_coroutines(self):
         jobs = ("def chunks():\n    yield 'a'\n    yield ''\n\n\nasync def load(size):\n    return size\n\n\n"
                 "def check(size):\n    if size > 3:\n        raise ValueError(size)\n")

@@ -108,6 +108,7 @@ class Recorder:
         self.describe = Describe(places, self.ports)
         self.files = {}
         self.open = {}
+        self.recorded = set()
         self.local = threading.local()
         self.test = None
         self.calls, self.tests, self.problems, self.failures = {}, {}, {}, {}
@@ -128,6 +129,8 @@ class Recorder:
 
     def start(self, code, offset):
         if code is NEW_SOCKET and not self.audited:
+            if self.test is None:
+                return  # Some libraries open a socket when they are imported.
             # Python calls the hook for every event it knows, so tests without sockets should not pay for it.
             self.audited = True
             sys.addaudithook(self.audit)
@@ -136,13 +139,15 @@ class Recorder:
             return sys.monitoring.DISABLE
         path = origin[0]
         self.executed.add((path, code.co_qualname))
-        frame = sys._getframe(1)
-        if id(frame) in self.open:
-            # The caller starts to read a generator that another function returned.
-            self.active().append(id(frame))
-            return
+        if code.co_flags & GENERATOR and code.co_qualname in self.recorded:
+            key = hash(sys._getframe(1))
+            if key in self.open:
+                # The caller starts to read a generator that another function returned.
+                self.active().append(key)
+                return
         if self.test is None or code.co_name.startswith("<") or code.co_name in COMPARISONS:
             return
+        frame = sys._getframe(1)
         caller = frame.f_back and self.origin(frame.f_back.f_code.co_filename)
         frames = self.active()
         from_test = caller is not None and caller[1]
@@ -153,8 +158,14 @@ class Recorder:
             return
         record = [self.arguments(code, frame), None, []]
         calls.append(record)
-        self.open[id(frame)] = record
-        frames.append(id(frame))
+        frames.append(self.keep(code, frame, record))
+
+    def keep(self, code, frame, record):
+        """Find the record again when this frame returns. Unlike id(), hash() is not reported to the audit hook."""
+        key = hash(frame)
+        self.recorded.add(code.co_qualname)
+        self.open[key] = record
+        return key
 
     def name(self, path, code, frame):
         """Name a decorated function after what the caller sees, not the wrapper around it."""
@@ -212,8 +223,10 @@ class Recorder:
             found = getattr(found, "__wrapped__", None)
         return None
 
-    def leave(self):
-        key = id(sys._getframe(2))
+    def leave(self, code):
+        if code.co_qualname not in self.recorded:
+            return None, None  # Most calls stay inside the project. Looking at each frame would be slow.
+        key = hash(sys._getframe(2))
         record = self.open.get(key)
         if record is not None and key in self.active():
             self.active().remove(key)
@@ -222,7 +235,7 @@ class Recorder:
     def returned(self, code, offset, value):
         if self.origin(code.co_filename) is None and not code.co_flags & GENERATOR:
             return sys.monitoring.DISABLE  # Only project code and the generators it returns have a record.
-        key, record = self.leave()
+        key, record = self.leave(code)
         if record is not None:
             del self.open[key]
             if code.co_flags & GENERATOR:
@@ -234,37 +247,35 @@ class Recorder:
 
     def follow(self, generator, record):
         """Note what the caller reads from a returned generator. Reading it here would take the values away."""
-        key = id(generator.gi_frame)
         if generator.gi_frame is None:
             record[1] = "yields nothing"
             return
-        if key in self.open:
+        if hash(generator.gi_frame) in self.open:
             return  # An earlier call returned the same generator.
 
         def dropped(_):
-            # Nothing runs when an unread generator goes away, and a later frame can get the same ID.
+            # Nothing runs when an unread generator goes away, and a later frame can get the same key.
             if self.open.get(key) is record:
                 del self.open[key]
 
-        self.open[key] = record
+        key = self.keep(generator.gi_code, generator.gi_frame, record)
         record.append(weakref.ref(generator, dropped))
 
     def raised(self, code, offset, error):
-        key, record = self.leave()
+        key, record = self.leave(code)
         if record is not None:
             if not isinstance(error, GeneratorExit):
                 record[1] = f"raises {type(error).__name__}"
             del self.open[key]
 
     def yielded(self, code, offset, value):
-        _, record = self.leave()
+        _, record = self.leave(code)
         if record is not None and code.co_flags & GENERATOR and len(record[2]) < 100:
             record[2].append(self.describe(value))
             record[1] = f"yields {', '.join(record[2])}"
 
     def resumed(self, code, offset, error=None):
-        key = id(sys._getframe(1))
-        if key in self.open:
+        if code.co_qualname in self.recorded and (key := hash(sys._getframe(1))) in self.open:
             self.active().append(key)
 
     def audit(self, event, arguments):
