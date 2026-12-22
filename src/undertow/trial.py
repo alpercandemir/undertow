@@ -19,6 +19,7 @@ from .python.recorder import is_test, NO_PYTEST
 
 RECORDER = Path(__file__).parent / "python" / "recorder.py"
 RUN_SECONDS = 600
+ORDER_REPEATS = 5  # more runs for results that differ only in order
 NEARBY_SECONDS = 10  # per function and commit
 RECORDED, NEW_INPUTS = 20, 200  # per function
 SHOWN = 10  # functions per group
@@ -141,17 +142,30 @@ def differences(base, head, source):
     return same, changed
 
 
+def reordered(item):
+    """Only the order differs. This is also true for 12 and 21, which costs time but hides nothing."""
+    return sorted(item["before"]) == sorted(item["after"])
+
+
 def compare(python, old, new, source, selection=()):
     """Observe both trees, then repeat only the tests that showed a difference."""
     def observe(tests):
         return record(python, old, "the old commit", tests), record(python, new, "the new commit", tests)
 
+    def confirmed(items):
+        if not items:
+            return []
+        again = differences(*observe(list(dict.fromkeys(item["test"] for item in items))), source)[1]
+        return [item for item in items if item in again]
+
     before, after = observe(selection)
     same, candidates = differences(before, after, source)
-    changed = candidates
-    if candidates:
-        again = differences(*observe(list(dict.fromkeys(item["test"] for item in candidates))), source)[1]
-        changed = [item for item in candidates if item in again]
+    changed = confirmed(candidates)
+    # Two items have only two orders, so the same difference can appear twice by chance.
+    doubtful = [item for item in changed if reordered(item)]
+    for _ in range(ORDER_REPEATS):
+        doubtful = confirmed(doubtful)
+    changed = [item for item in changed if item in doubtful or not reordered(item)]
     return before, after, {"same": same, "changed": changed, "varied": len(candidates) - len(changed)}
 
 
