@@ -12,6 +12,10 @@ python3 -B -m unittest discover -s tests -p 'test_try.py' -v
 
 [`undertow try`](docs/architecture.md#observed-calls) and [`undertow keep`](docs/architecture.md#kept-tests) are covered by `test_try.py` and `test_keep.py`, which need Python 3.12 or later. After changing the recorder, repeat the [historical run](evaluation/try.md#repeat-it) and check that the four control pull requests stay silent.
 
+## README images
+
+[`scripts/readme-images.py`](scripts/readme-images.py) draws the images in the README. The charts read their numbers from the tables in the [evaluation](evaluation/injected-bugs.md) pages. Run the script after changing one of them. `test_readme_images.py` fails if an image is out of date.
+
 ## GitHub Actions changes
 
 The [pull request workflow](docs/examples/undertow-try.yml) is covered by `test_try_workflow.py`, which runs its own shell steps on a merge commit. It installs Undertow from the tag of the version in `pyproject.toml`, so change both together.
