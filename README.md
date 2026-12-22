@@ -76,7 +76,7 @@ Undertow saves the test only after it passes on the commit you chose and fails o
 
 When no test makes the call you care about.
 
-In our [retrospective run of HTTPX #3364](evaluation/benchmark.md#what-the-probes-added), 1,425 tests passed on each commit with external network tests excluded. Undertow's [automatic discovery](docs/pull-requests.md#automatic-cases) skipped the `Request` class and **ran zero cases**.
+In our [retrospective run of HTTPX #3364](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md#what-the-probes-added), 1,425 tests passed on each commit with external network tests excluded. Undertow's [automatic discovery](docs/pull-requests.md#automatic-cases) skipped the `Request` class and **ran zero cases**.
 
 We wrote a [probe](evaluation/probes/httpx_query_params.py) to build a request and return its URL. We supplied `params={}` without specifying an expected result.
 
@@ -97,7 +97,7 @@ The empty dictionary now clears the query. HTTPX [added its own test](https://gi
 
 <a id="historical-benchmark"></a>
 
-> In an [earlier benchmark](evaluation/benchmark.md#what-we-measured) across 21 Click and HTTPX comparisons, automatic discovery found no eligible functions. Four reusable probes reproduced **6 of 18** behavior changes known in advance.
+> In an [earlier benchmark](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md#what-we-measured) across 21 Click and HTTPX comparisons, automatic discovery found no eligible functions. Four reusable probes reproduced **6 of 18** behavior changes known in advance.
 
 ## Review a pull request
 

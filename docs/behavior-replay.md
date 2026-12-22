@@ -1,6 +1,6 @@
 # Replay a Python workflow on two Git revisions
 
-Behavior replay compares named cases or generated inputs on two Git revisions. After CI passes, choose a public API scenario to investigate. The report accounts for each planned case and records both outcomes for every confirmed difference. A reviewer decides which behavior the contract calls for. [Click stdin regression](../evaluation/click-replay.md)
+Behavior replay compares named cases or generated inputs on two Git revisions. After CI passes, choose a public API scenario to investigate. The report accounts for each planned case and records both outcomes for every confirmed difference. A reviewer decides which behavior the contract calls for. [Click stdin regression](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/click-replay.md)
 
 ## Use the installed command
 
@@ -59,7 +59,7 @@ For a scripted export, supply `--expect base` or `--expect head`. With several f
 
 A trusted, self-contained probe takes one positional argument and returns a small JSON value. For named inputs, declare `CASES` as a top-level dictionary literal in the probe file. Each key is a unique, printable name (1–80 characters). Each value is one JSON-compatible Python literal, such as `None`, `{}`, a string, or a nested list. Supply 1–40 cases, in the order you want reviewed. Reports and exported tests use the actual value. [HTTPX example](../evaluation/probes/httpx_query_params.py)
 
-For generated inputs, annotate the argument as `int`, `float`, `Decimal` or a list of one of those types. These annotations retain their original generated-input behavior, including for older probes that use a private lookup called `CASES`. For named cases, leave the argument unannotated or give it a different annotation. Name the project modules the probe exercises with `--probe-module`. Repeat the flag for multiple modules. Undertow checks that each declared module actually loaded from that revision. Use concrete modules such as `click.testing` for packages with namespace-only parents. [Click example](../evaluation/probes/click_stdin.py)
+For generated inputs, annotate the argument as `int`, `float`, `Decimal` or a list of one of those types. These annotations retain their original generated-input behavior, including for older probes that use a private lookup called `CASES`. For named cases, leave the argument unannotated or give it a different annotation. Name the project modules the probe exercises with `--probe-module`. Repeat the flag for multiple modules. Undertow checks that each declared module actually loaded from that revision. Use concrete modules such as `click.testing` for packages with namespace-only parents. [Click example](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/probes/click_stdin.py)
 
 ### Compare exact commits or export a saved report
 
@@ -75,7 +75,7 @@ python3 -IB actions/behavior-replay/write_test.py \
   --expect base --output .undertow/test_behavior_regression.py
 ```
 
-Choose `--expect base` when the existing behavior is the reviewed contract or `--expect head` when the new behavior is intentional. The exporter binds the test to the probe digest in the finding. Adapter v1 exchanges UTF-8 draft text and limits each request and response to 256 KiB. An invalid or oversized message cannot produce a verified test. It copies the probe and adds a pytest assertion for the chosen outcome. Use `--finding EVIDENCE_ID` when selecting from multiple findings. Run the resulting test against both revisions before adding it to your suite. [Generated example](../evaluation/results/click-probe/test_undertow_stdin.py)
+Choose `--expect base` when the existing behavior is the reviewed contract or `--expect head` when the new behavior is intentional. The exporter binds the test to the probe digest in the finding. Adapter v1 exchanges UTF-8 draft text and limits each request and response to 256 KiB. An invalid or oversized message cannot produce a verified test. It copies the probe and adds a pytest assertion for the chosen outcome. Use `--finding EVIDENCE_ID` when selecting from multiple findings. Run the resulting test against both revisions before adding it to your suite. [Generated example](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/results/click-probe/test_undertow_stdin.py)
 
 `discover.py` writes `report.json` and `summary.md` directly in its output directory. A successful `write_test.py` invocation produces a **draft**. It never runs pytest or creates a verification record.
 
@@ -135,7 +135,7 @@ Use trusted code. Resetting these directories leaves external effects such as wr
 
 ## Replay an HTTPX query change
 
-An [HTTPX refactor](https://github.com/encode/httpx/pull/3364) changed no tests. The [existing suite passed on both commits](../evaluation/benchmark.md#what-the-probes-added) in a retrospective run that excluded external network tests. Would you expect this request to keep `?a=1`?
+An [HTTPX refactor](https://github.com/encode/httpx/pull/3364) changed no tests. The [existing suite passed on both commits](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md#what-the-probes-added) in a retrospective run that excluded external network tests. Would you expect this request to keep `?a=1`?
 
 ```python
 httpx.Request("GET", "https://example.invalid/?a=1", params={})

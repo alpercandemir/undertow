@@ -33,7 +33,7 @@ authorization and evidence.
 
 ## Development setup
 
-Use Linux or macOS, Bash, Git with repository history, Python 3.11+ and IANA time-zone data. Start at the repository root. Follow the [environment setup and common checks](AGENTS.md#checks-from-the-repository-root) to install pytest 8.3.5, jsonschema 4.25.1 and PyYAML 6.0.3 in a temporary environment. The evaluation suite reads a pinned Git object. [CI](.github/workflows/ci.yml) runs unittest discovery, including the contract suite and matrix below, and the five replay examples.
+Use Linux or macOS, Bash, Git with repository history, Python 3.11+ and IANA time-zone data. Start at the repository root. Follow the [environment setup and common checks](AGENTS.md#checks-from-the-repository-root) to install pytest 8.3.5, jsonschema 4.25.1 and PyYAML 6.0.3 in a temporary environment. [CI](.github/workflows/ci.yml) runs unittest discovery, including the contract suite and matrix below, and the five replay examples.
 
 ## Zero-input comparison
 
@@ -67,7 +67,7 @@ python3 -B -m unittest discover -s tests -p 'test_python_adapter.py' -v
 python3 -B -m unittest discover -s tests -p 'test_coordinator.py' -v
 ```
 
-Keep the checkout wrappers, `src/undertow/` and `protocol/v1.schema.json` together. The wrappers find the package relative to their own location under `python3 -IB`. For direct imports use [the coordinator example](docs/adapters.md#run-a-comparison-through-the-coordinator). The two live [evaluation runners](evaluation/replay_sources.py) hash the wrapper, package, schema and relevant probes. Keep frozen worker revisions and saved results intact.
+Keep the checkout wrappers, `src/undertow/` and `protocol/v1.schema.json` together. The wrappers find the package relative to their own location under `python3 -IB`. For direct imports use [the coordinator example](docs/adapters.md#run-a-comparison-through-the-coordinator).
 
 ## Command replay
 
@@ -114,11 +114,6 @@ python3 -B -m unittest discover -s tests -p 'test_javascript_export.py' -v
 The [export suite](tests/test_javascript_export.py) starts with two commits. A head setup failure must leave the base choice unverified. With valid setup the exact same input must produce a head assertion failure with the recorded empty string. Check the proof hashes, chosen pass, actual value on the opposite side and absence of a saved test on refusals. The [protocol tests](tests/test_javascript_adapter.py) exercise late errors, draft edits, dependency failures, build provenance and cleanup.
 
 Expect TypeScript 5.9.3, six shared checks and no skips in the native suite. The [CI matrix](.github/workflows/ci.yml) runs both Node majors. Ordinary discovery skips native runtime tests without a supported Node and skips compiler fixtures when the adapter dependencies are absent. The schema and checkout diagnostics still run. For a new runtime, check source identity, imports, typed observations, unsupported values, timeouts, process cleanup, discovery and both committed sides before widening support.
-
-With the locked compiler installed, run the [synthetic discovery corpus](evaluation/automatic_discovery.py)
-using `python3 -B evaluation/automatic_discovery.py --output "$(mktemp -d)/cases"`.
-It records automatic results first, then adds one reviewed witness per pair.
-Report the two denominators separately. Keep historical runs in other directories.
 
 ## Replay reliability matrix
 
@@ -168,8 +163,8 @@ cat "$work/review/verification.json"
 
 Expect numeric zero on base and false on head for `probe(2)`. Four of six planned cases compare. Only branch review verifies the test here. Its record should show base pass and head fail. The [focused suite](tests/test_behavior_replay.py) also checks named probes, selection by full ID and saved v1/v2 reports.
 
-When reporting a problem, include both commit IDs, a shareable probe, the selected finding and the outcomes on each revision. Exclude secrets and private inputs. See the [replay guide](docs/behavior-replay.md), [product benchmark](evaluation/benchmark.md) and [showcase](https://github.com/alpercandemir/undertow-showcase).
+When reporting a problem, include both commit IDs, a shareable probe, the selected finding and the outcomes on each revision. Exclude secrets and private inputs. See the [replay guide](docs/behavior-replay.md), [product benchmark](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md) and [showcase](https://github.com/alpercandemir/undertow-showcase).
 
 ## Historical reference
 
-The [earlier design records and development notes](https://github.com/alpercandemir/undertow/tree/55588a10a84d8cadd4cf61ee86e6e914a8249cbf/docs) and [original assessments](https://github.com/alpercandemir/undertow/tree/55588a10a84d8cadd4cf61ee86e6e914a8249cbf/evaluation) remain available at the last revision before consolidation. Use that checkout to interpret paths in frozen evidence. Keep new results separate from the [evaluation corpus](evaluation/README.md).
+The [earlier design records and development notes](https://github.com/alpercandemir/undertow/tree/55588a10a84d8cadd4cf61ee86e6e914a8249cbf/docs) and [original assessments](https://github.com/alpercandemir/undertow/tree/55588a10a84d8cadd4cf61ee86e6e914a8249cbf/evaluation) remain available at the last revision before consolidation. Use that checkout to interpret paths in frozen evidence. The [evaluation archive](https://github.com/alpercandemir/undertow/tree/evaluation-archive-2026-12-22/evaluation) holds the later benchmark, its runners and the hosted evidence. Keep new results out of the [recorded runs](evaluation/try.md).

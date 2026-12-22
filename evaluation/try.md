@@ -1,6 +1,6 @@
 # What a project's own tests reveal
 
-`undertow try` takes no input. We ran it on the 20 frozen Click and HTTPX pull requests from the [historical benchmark](benchmark.md), which label 18 behavior changes. The run used Python 3.12.13 on macOS on 22 December 2026. [Recorded reports](results/try-historical.json) · [Labels](historical.json) · [Runner](try_benchmark.py)
+`undertow try` takes no input. We ran it on the 20 frozen Click and HTTPX pull requests from the [historical benchmark](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md), which label 18 behavior changes. The run used Python 3.12.13 on macOS on 22 December 2026. [Recorded reports](results/try-historical.json) · [Labels](historical.json) · [Runner](try_benchmark.py)
 
 The recorded reports replace made-up logins from the HTTPX tests with `<redacted>`.
 
@@ -11,7 +11,7 @@ The recorded reports replace made-up logins from the HTTPX tests with `<redacted
 | **`undertow try`** | **None** | **14 / 18** | **0 / 4** |
 | GitHub Copilot CLI, reading the source | A review prompt | 17 / 18 | 1 / 4 |
 
-The first, second and fourth rows come from the [earlier runs](benchmark.md). Copilot saw more of the labels. It read the code and described what should happen, and [27 of its 39 examples](benchmark.md#november-24-results) were accurate. Undertow reports only results that both commits produced and then produced again.
+The first, second and fourth rows come from the [earlier runs](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md). Copilot saw more of the labels. It read the code and described what should happen, and [27 of its 39 examples](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md#november-24-results) were accurate. Undertow reports only results that both commits produced and then produced again.
 
 ## What it saw
 
@@ -50,9 +50,13 @@ Of the 32 changed functions, 26 are methods. The one that passes is `percent_enc
 
 ## Repeat it
 
-Prepare the [bare repositories](competitive-pilot.md#prepare-the-repositories). Then run this from the Undertow root.
+Run this from the Undertow root.
 
 ```sh
+mkdir -p .undertow/eval-repos/pallets .undertow/eval-repos/encode
+git clone --bare https://github.com/pallets/click.git .undertow/eval-repos/pallets/click.git
+git clone --bare https://github.com/encode/httpx.git .undertow/eval-repos/encode/httpx.git
+
 work=$(mktemp -d)
 uv venv --python 3.12 "$work/venv"
 uv pip install --python "$work/venv/bin/python" -r evaluation/product-value-requirements.txt .

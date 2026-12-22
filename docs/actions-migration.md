@@ -50,4 +50,4 @@ To disable writes, restore a read-only caller and its grants. Rolling back to a 
 
 ## Tested transition
 
-The [GitHub trial](../evaluation/evidence/23-hosted-evidence.json) upgraded the read-only preview to `d298be5e9549b038e4cb4d0c8fb1b543705b411d` and restored the old file byte for byte. The fee at 100 changed from 0 to 5 at all three stages. The upgrade produced only the review archive. The rollback restored both verified options and the preview warning. Manual contents access changed from read to write on upgrade and back to read on rollback.
+The [GitHub trial](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/evidence/23-hosted-evidence.json) upgraded the read-only preview to `d298be5e9549b038e4cb4d0c8fb1b543705b411d` and restored the old file byte for byte. The fee at 100 changed from 0 to 5 at all three stages. The upgrade produced only the review archive. The rollback restored both verified options and the preview warning. Manual contents access changed from read to write on upgrade and back to read on rollback.
