@@ -133,6 +133,17 @@ class Try(TrialProject):
         self.assertIn("No difference in the 1 call", output)
         self.assertEqual([item["test"] for item in self.report()["failing"]], ["test_fee.py", "test_new.py"])
 
+    def test_confirms_a_difference_when_the_test_folder_has_its_own_pytest_configuration(self):
+        shop = "def fee(amount):\n    return 0 if amount >= 100 else 5\n"
+        self.commit({"shop.py": shop, "tests/pytest.ini": "[pytest]\n",
+                     "tests/test_shop.py": "from shop import fee\n\n\ndef test_fee():\n    assert fee(100) in (0, 5)\n"})
+        self.commit({"shop.py": shop.replace(">=", ">")})
+
+        output = self.undertow()
+
+        self.assertIn("shop.fee(100)\n     before  0\n     after   5\n", output)
+        self.assertNotIn("varied between runs", output)
+
     def test_groups_repeated_changes_and_shows_only_the_part_that_differs(self):
         page = "def page(name):\n    return 'x' * 300 + 'version 1' + name + 'y' * 300\n"
         test = ("import pytest\nfrom site_page import page\n\n\n"
