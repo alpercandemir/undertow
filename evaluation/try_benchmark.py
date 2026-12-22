@@ -13,6 +13,8 @@ import time
 HERE = Path(__file__).resolve().parent
 # HTTPX tests use made-up logins. Leave them out of the published record.
 LOGIN = re.compile(r"(Basic |auth-token': ')[\w+/=]+")
+# The reason why a test fails can name a temporary folder of this machine.
+TEMPORARY = re.compile(re.escape(str(Path(tempfile.gettempdir()).resolve())) + r"/\w+")
 
 
 def observe(source, case, environment):
@@ -57,7 +59,7 @@ def main():
         results = [result for batch in pool.map(repository, names) for result in batch]
     with args.output.open("x", encoding="utf-8") as stream:
         text = json.dumps({"python": sys.version.split()[0], "platform": sys.platform, "cases": results}, indent=1)
-        stream.write(LOGIN.sub(r"\1<redacted>", text) + "\n")
+        stream.write(TEMPORARY.sub("<tmp>", LOGIN.sub(r"\1<redacted>", text)) + "\n")
 
 
 if __name__ == "__main__":

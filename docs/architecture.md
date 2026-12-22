@@ -66,7 +66,7 @@ When both units are reserved, the [original feed](../evaluation/replay-examples/
 - **What is compared.** Returned and yielded values, and exception class names. Values are compared as text that keeps `0` and `False` apart. Objects use their own `repr`, or their public attributes without one. Changes that show in neither are missed.
 - **Returned generators.** Some functions return a generator instead of yielding themselves. The caller then receives an object, but what matters to it are the values. The recorder notes each value when the caller reads it, and never reads the generator itself, because that would take the values away and run code earlier than the project does. A generator that nobody reads has no result to compare. Other lazy objects, such as `map` or an iterator class, are still described as objects.
 - **Ports.** A test server usually asks the system for any free port, so its address differs on every run and no call that contains it would match. The recorder learns which ports the system picked and writes them as `<port>`. A port that the project chose itself stays visible, so a changed default is still a difference. A list of typical port numbers could not tell the two apart. The recorder watches the request for a free port with an audit hook and does not replace anything in the project's process. Python calls such a hook for very many events and cannot remove it, so the recorder adds it only when a test creates its first socket. It also avoids the lookups that raise these events, because they once doubled the time for a large suite. It cannot see ports that are picked in another process, so those calls still do not match. An ordinary number that happens to equal a picked port is also written as `<port>`. This can hide a difference but not invent one, because the repeated run gets other ports.
-- **When a difference counts.** The affected tests run again in fresh processes on both commits. A result that varies is counted and left out.
+- **When a difference counts.** The affected tests run again in fresh processes on both commits. A result that varies is counted and left out. One repetition is not always enough. When a project returns two values in an order that depends on memory addresses, the same difference can appear twice by chance. The [second evaluation](../evaluation/heldout-2.md#false-reports) found 19 such findings.
 
 The report puts changes that no test noticed first. It also names changed functions that no test reached, existing tests that stopped passing, and tests that fail on both commits. Without the last list, a missing dependency could stop most tests and still look like agreement. No difference means only that these calls agree.
 
@@ -91,6 +91,8 @@ The [pull request workflow](examples/undertow-try.yml) runs `undertow try` and p
 | --- | --- | --- |
 | Known changes shown, [tuned set](../evaluation/try.md) | 14 of 18 | 0 of 18 |
 | Known changes shown, [independent set](../evaluation/heldout.md) | 8 of 20 | 0 of 20 |
+| Known changes shown, [second independent set](../evaluation/heldout-2.md) | 10 of 19 | Not measured |
+| Pull requests without a change but with a report, both independent sets | 3 of 16 | 0 of 8 in the first |
 | Permissions | Contents read | Contents and Actions read, pull requests write |
 | Pull requests from forks | Yes | No |
 | What a project copies | One file that does the work | A caller for a pinned 200-line workflow and a publisher |

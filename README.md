@@ -70,9 +70,9 @@ Undertow saves the test only after it passes on the side you chose and fails on 
 
 ## How well does it work?
 
-**On projects it had never seen, `undertow try` showed 8 of 20 known behavior changes.** It reported nothing on the 8 pull requests that change no behavior.
+**On projects it had never seen, `undertow try` showed 8 of 20 known behavior changes in one evaluation and 10 of 19 in a second.** Each time we picked 24 merged pull requests from four well-known projects and wrote down the expected changes before the first run. We have not edited those lists since.
 
-We picked 24 merged pull requests from four well-known projects and wrote down the expected changes before the first run. We have not edited that list since.
+**It can also report something that did not change.** Each evaluation has 8 pull requests that change no behavior. In the first, Undertow reported nothing on them. In the second, it reported something on 3. Two of those come from a project that returns some values in an order that changes by itself.
 
 | Project | Shown | What decided it |
 | --- | ---: | --- |
@@ -80,18 +80,22 @@ We picked 24 merged pull requests from four well-known projects and wrote down t
 | packaging | 3 of 6 | Some new results were generators, whose values Undertow did not show. |
 | Requests | 0 of 4 | Three go through a local server whose address changes on every run. No test makes the fourth call. |
 | Rich | 0 of 5 | Two results go to a stream, two were lost to a bug in Undertow, and one replaces a method of Python itself. |
+| tomlkit | 4 of 4 | Every change came with a test that makes the call. |
+| jsonschema | 3 of 6 | Two changes have no test that ran on both versions. One is not visible in the text of an error. |
+| astroid | 2 of 4 | The text of an object hides one new value. One change is not a result. |
+| arrow | 1 of 5 | Three changes have no test. One adds an argument that the old version rejects. |
 
-This release [fixes that bug](evaluation/heldout.md#what-we-fixed-afterwards) and shows 9 of 20 on the same list. We still quote 8, because a fix cannot be judged by the case that inspired it.
+This release [fixes that bug](evaluation/heldout.md#what-we-fixed-afterwards) and shows 9 of 20 on the first list. We still quote 8, because a fix cannot be judged by the case that inspired it. On the second list it shows the same 10 of 19 as the later version we measured.
 
-A comparison took between 11 seconds and 4 minutes, because your tests run at least twice. [Every hit, miss and limit](evaluation/heldout.md)
+A comparison took between 11 seconds and 4 minutes, because your tests run at least twice. Every hit, miss and limit of the [first](evaluation/heldout.md) and [second](evaluation/heldout-2.md) evaluation.
 
-On Click and HTTPX, the projects we used to improve the command, it showed [14 of 18](evaluation/try.md). Expect a result closer to the first number.
+On Click and HTTPX, the projects we used to improve the command, it showed [14 of 18](evaluation/try.md). Expect a result closer to the first two numbers.
 
 ## What can it miss?
 
 - **Calls that no test makes.** Undertow sees what your tests see. It names changed functions that no test reached, and for some simple functions it also tries [inputs close to the tested ones](docs/architecture.md#inputs-close-to-observed-calls).
 - **Effects that are not results.** It compares returned and yielded values and exception types. Text written to a stream or file, timing, log output and exception messages are not compared.
-- **Results that vary.** Random values and dates differ on every run, so they are counted and left out. In 0.10.0 this includes calls to a local server on a random port.
+- **Results that vary.** Random values and dates differ on every run, so they are counted and left out. In 0.10.0 this includes calls to a local server on a random port. Values that come back in a different order each time can slip through and look like a change.
 - **Whatever a broken test would have shown.** Undertow lists the tests that fail on both versions. A long list usually means that a dependency is missing.
 
 If no test makes the call you care about, you can [write the inputs yourself](docs/installation.md#first-review). That also works for [JavaScript and TypeScript](docs/javascript-replay.md), [commands](docs/command-replay.md) and [local HTTP services](docs/http-replay.md).
