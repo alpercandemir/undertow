@@ -22,7 +22,7 @@ from .python.version_file import share
 RECORDER = Path(__file__).parent / "python" / "recorder.py"
 RUN_SECONDS = 600
 NOT_STARTED = 4  # pytest.ExitCode.USAGE_ERROR, also used for a conftest.py that cannot be imported
-ORDER_REPEATS = 5  # more runs for results that differ only in order
+MORE_REPEATS = 5  # for results that can differ by chance
 NEARBY_SECONDS = 10  # per function and commit
 RECORDED, NEW_INPUTS = 20, 200  # per function
 SHOWN = 10  # functions per group
@@ -133,15 +133,23 @@ def not_started(printed, project):
     return os.path.relpath(conftest[1], project) if conftest else "pytest", reason.removeprefix("E ").strip()[:300]
 
 
+def by_thread(calls):
+    found = {}
+    for arguments, result, thread in calls:
+        found.setdefault(thread, []).append((arguments, result))
+    return found
+
+
 def pairs(base, head):
-    """Match the calls each test made with equal inputs on both commits."""
+    """Match the calls each test made with equal inputs on both commits. Different threads can overtake each other."""
     for test, functions in base["calls"].items():
         for name, calls in functions.items():
-            others = head["calls"].get(test, {}).get(name, [])
-            for index, ((arguments, before), (other, after)) in enumerate(zip(calls, others)):
-                if arguments == other and before is not None and after is not None:
-                    yield {"function": name, "arguments": arguments, "before": before, "after": after,
-                           "test": test, "index": index}
+            others = by_thread(head["calls"].get(test, {}).get(name, []))
+            for thread, own in by_thread(calls).items():
+                for index, ((arguments, before), (other, after)) in enumerate(zip(own, others.get(thread, []))):
+                    if arguments == other and before is not None and after is not None:
+                        yield {"function": name, "arguments": arguments, "before": before, "after": after,
+                               "test": test, "thread": thread, "index": index}
 
 
 def differences(base, head, source):
@@ -157,9 +165,9 @@ def differences(base, head, source):
     return same, changed
 
 
-def reordered(item):
-    """Only the order differs. This is also true for 12 and 21, which costs time but hides nothing."""
-    return sorted(item["before"]) == sorted(item["after"])
+def by_chance(item):
+    """Threads can overtake each other, or only the order differs. 12 and 21 cost time too, but nothing gets hidden."""
+    return item["thread"] is not None or sorted(item["before"]) == sorted(item["after"])
 
 
 def compare(python, old, new, source, selection=()):
@@ -176,11 +184,11 @@ def compare(python, old, new, source, selection=()):
     before, after = observe(selection)
     same, candidates = differences(before, after, source)
     changed = confirmed(candidates)
-    # Two items have only two orders, so the same difference can appear twice by chance.
-    doubtful = [item for item in changed if reordered(item)]
-    for _ in range(ORDER_REPEATS):
+    # Two items have only two orders, and two threads too, so the same difference can appear twice by chance.
+    doubtful = [item for item in changed if by_chance(item)]
+    for _ in range(MORE_REPEATS):
         doubtful = confirmed(doubtful)
-    changed = [item for item in changed if item in doubtful or not reordered(item)]
+    changed = [item for item in changed if item in doubtful or not by_chance(item)]
     return before, after, {"same": same, "changed": changed, "varied": len(candidates) - len(changed)}
 
 
@@ -285,7 +293,7 @@ def beyond_tests(python, old, new, observed, reported):
         for run in runs:
             for functions_called in run["calls"].values():
                 for function, records in functions_called.items():
-                    used.setdefault(function, set()).update(arguments for arguments, _ in records)
+                    used.setdefault(function, set()).update(arguments for arguments, *_ in records)
         for call in pairs(*runs):
             calls.setdefault(call["function"], {}).setdefault(call["arguments"], call)
     tried, changed, skipped = {}, [], {}
