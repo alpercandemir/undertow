@@ -21,6 +21,7 @@ The Python [coordinator](../src/undertow/coordinator.py) owns replay order, time
 | --- | --- |
 | [Automatic review](../.github/workflows/review.yml) | Build a [plan](../src/undertow/planning.py), prepare the revisions, execute the cases and hand evidence to a separate publisher. |
 | [Manual decision](../.github/workflows/adopt.yml) | Validate one selection, verify the test and pass a proof to a separate writer. |
+| [Local trial](../src/undertow/trial.py) | Run the project's own Python tests on both commits and [compare what they received](#observed-calls). |
 | [Local CLI](../src/undertow/cli.py) | Suggest editable scenarios, check the environment, compare commits and export a verified test locally. |
 | [Checkout scripts](../actions/behavior-replay/) | Exercise adapters and reproduce earlier reports from a source checkout. |
 
@@ -57,6 +58,20 @@ The [coverage calculation](behavior-replay.md#coverage) uses attempted cases as 
 ### A change the existing tests missed
 
 When both units are reserved, the [original feed](../evaluation/replay-examples/stock-feed/source/stock_feed.py) returns `0`. A [refactor](../evaluation/replay-examples/stock-feed/candidate.patch) returns `False`. Python considers the two equal, but the [listing probe](../evaluation/replay-examples/stock-feed/probe.py) shows “Check availability” in place of “Sold out”. This is why the comparison preserves value types.
+
+## Observed calls
+
+`undertow try` takes no input. Generated inputs reached none of the 20 [historical pull requests](../evaluation/try.md), and asking for a probe moves the work to the person who wanted help. A project's tests already call its code with realistic values, so Undertow observes those calls.
+
+- **What counts as a call.** The [recorder](../src/undertow/python/recorder.py) runs beside pytest and watches calls that enter project code from outside it. Calls between project functions are internal and stay out of the report. It uses `sys.monitoring`, which needs Python 3.12 or later.
+- **Which tests run.** The old commit's tests run against both versions of the code, so a change cannot hide a difference by editing or deleting a test. Test files that the change adds or edits then run against both versions too.
+- **When two calls match.** They come from the same test, reach the same function in the same order and have the same arguments. Default values are left out, so adding an optional parameter still matches.
+- **What is compared.** Returned and yielded values, and exception class names. Values are compared as text that keeps `0` and `False` apart. Objects use their own `repr`, or their public attributes without one. Changes that show in neither are missed.
+- **When a difference counts.** The affected tests run again in fresh processes on both commits. A result that varies is counted and left out.
+
+The report puts changes that no test noticed first. It also names changed functions that no test reached, and existing tests that stopped passing. No difference means only that these calls agree.
+
+This path does not use the adapter protocol. It observes calls in place and never replays an argument, so it runs nothing beyond the project's tests. It saves evidence but does not export a test.
 
 ## Evidence and identity
 

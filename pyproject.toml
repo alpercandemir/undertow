@@ -30,7 +30,7 @@ include = [
   "/evaluation/replay-examples", "/evaluation/results/httpx-query-params", "/evaluation/results/click-probe",
   "/evaluation/results/click-options-pilot.json", "/evaluation/results/click-stdin-copilot-adjudications.json",
   "/evaluation/results/click-stdin-gemini", "/evaluation/results/historical-*.json",
-  "/evaluation/results/historical-gemini", "/evaluation/results/product-value", "/evaluation/results/v0.5.0",
+  "/evaluation/results/historical-gemini", "/evaluation/results/try-historical.json", "/evaluation/results/product-value", "/evaluation/results/v0.5.0",
 ]
 
 [tool.hatch.build.targets.wheel]

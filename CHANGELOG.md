@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Zero-input comparison
+
+- `undertow try` runs your existing Python tests on both commits and shows every result that differs, including those your tests do not notice. It needs no configuration, probe or function name. [How it works](docs/architecture.md#observed-calls)
+- It also names changed functions that no test reached and existing tests that stopped passing. It requires Python 3.12 or later and pytest in the project's environment.
+
 ### GitHub Actions preview
 
 - [One caller](docs/pull-requests.md) handles automatic reviews and optional test selection on trusted internal branches. It discovers supported Python, JavaScript and TypeScript changes and combines them with reviewed cases.

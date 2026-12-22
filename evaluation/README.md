@@ -5,6 +5,7 @@ Choose the evidence that matches your question. Controlled examples demonstrate 
 | Question | Where to start |
 | --- | --- |
 | Can I reproduce a difference locally? | [Five runnable examples](replay-examples/README.md), [Click stdin](click-replay.md) and [HTTPX query parameters](../docs/behavior-replay.md#replay-an-httpx-query-change) |
+| What do a project's own tests reveal without any input? | [Zero-input comparison](try.md) |
 | What did existing tests miss? | [Historical benchmark](benchmark.md), [comparison protocol](competitive-pilot.md) and [Click option cases](click-options-pilot.md) |
 | How does GitHub review handle missing inputs and test choices? | [Hosted observations](evidence/23-hosted-evidence.json), [local checks](evidence/23-local-evidence.json) and [migration](../docs/actions-migration.md#tested-transition) |
 | Do maintainers use the results? | [External pilot](maintainer-replay-pilot.md), [assessment form](maintainer-assessment.md) and [internal pytest pilot](pytest-export-pilot.md) |

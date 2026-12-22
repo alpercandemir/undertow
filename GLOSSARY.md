@@ -18,6 +18,8 @@ Undertow compares the behavior callers observe across revisions. Reviewers decid
 
 **Observation** — The outcome visible to the caller for one execution of a **case** on one **revision**. An application exception can be an observation. A broken test environment cannot.
 
+**Observed call** — A call that a project's own test makes into its code, with the result the test received. Observing adds no calls of its own.
+
 **Replay** — Exercising the same **cases** on both **revisions** to collect **observations**.
 
 **Comparison** — The assessment of one **case** across both **revisions**, including whether the observations were comparable.

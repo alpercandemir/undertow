@@ -59,7 +59,7 @@ class Installed(unittest.TestCase):
         self.assertTrue(package.resolve().is_relative_to(Path(sys.prefix).resolve()))
         self.assertIn(version("undertow"), self.cli("--version"))
         self.env["PATH"] = str(self.work)
-        for name in ("init", "doctor", "review", "export"):
+        for name in ("try", "init", "doctor", "review", "export"):
             self.assertIn(name, self.cli("--help"))
             self.assertIn(name, self.cli(name, "--help"))
         self.cli("discover", code=2)
@@ -83,6 +83,20 @@ class Installed(unittest.TestCase):
             self.git("add", ".")
             self.git("commit", "-qm", label)
         self.base, self.head = self.git("rev-parse", "HEAD^"), self.git("rev-parse", "HEAD")
+
+    @unittest.skipIf(sys.version_info < (3, 12), "undertow try observes calls with sys.monitoring")
+    def test_try_needs_no_setup(self):
+        self.history()
+        self.git("reset", "-q", "--soft", self.base)
+        (self.repo / "stock.py").write_text("def stock(n): return n\n")
+        (self.repo / "test_stock.py").write_text("from stock import stock\n\ndef test_empty():\n    assert stock(0) == 0\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "tested")
+        (self.repo / "stock.py").write_text("def stock(n): return n or False\n")
+        self.git("commit", "-qam", "boolean", "--quiet")
+        output = self.cli("try", "--against", "HEAD^")
+        self.assertIn("your tests still pass", output)
+        self.assertIn("stock.stock(0)\n    before  0\n    after   False\n", output)
 
     def test_init(self):
         from jsonschema import validate

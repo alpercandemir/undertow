@@ -1,0 +1,293 @@
+"""Compare two commits through the calls a project's own tests already make."""
+
+import ast
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+
+from .git import environment, snapshots
+from .onboarding import commits
+from .python.recorder import is_test
+
+RECORDER = Path(__file__).parent / "python" / "recorder.py"
+RUN_SECONDS = 600
+SHOWN = 10  # functions per group
+EXAMPLES = 3  # different changes per function
+WIDTH = 100
+# Strongest evidence first. The report lists them in reverse, so what nobody noticed comes first.
+GROUPS = {
+    "caught": "Changed, and an existing test now fails",
+    "new_test": "Changed, and covered by tests in this change",
+    "missed": "Changed, and your tests still pass",
+}
+
+
+class Unavailable(ValueError):
+    """The tests could not provide evidence on one commit."""
+
+
+def files(tree):
+    return {path.relative_to(tree) for path in tree.rglob("*") if path.is_file() or path.is_symlink()}
+
+
+def with_tests(source, tests, destination):
+    """Combine one commit's code with another commit's tests, so a change cannot weaken its own check."""
+    shutil.copytree(source, destination, symlinks=True)
+    for path in filter(is_test, files(source)):
+        (destination / path).unlink()
+    for path in filter(is_test, files(tests)):
+        (destination / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(tests / path, destination / path, follow_symlinks=False)
+    return destination
+
+
+def starting_point(repo, head):
+    """Find where the work under review began: the main branch, or the previous commit when already on it."""
+    def git(*arguments):
+        result = subprocess.run(["git", "-C", repo, *arguments], env=environment(), text=True,
+                                capture_output=True, timeout=15)
+        return result.stdout.strip() if not result.returncode else None
+
+    commit = git("rev-parse", "--verify", "--end-of-options", f"{head}^{{commit}}")
+    for ref in ("refs/remotes/origin/HEAD", "refs/heads/main", "refs/heads/master"):
+        if commit and git("merge-base", ref, commit) not in (None, commit):
+            return ref
+    return f"{head}^"
+
+
+def interpreter(repo):
+    """Prefer the project's own environment, which already has its dependencies."""
+    for name in (".venv", "venv"):
+        if (repo / name / "bin" / "python").exists():
+            return repo / name / "bin" / "python"
+    return sys.executable
+
+
+def record(python, tree, label, selection=()):
+    """Run the tests in a disposable copy and return what they observed."""
+    with tempfile.TemporaryDirectory() as directory:
+        work = Path(directory).resolve()
+        project, output = work / "project", work / "calls.json"
+        shutil.copytree(tree, project, symlinks=True)
+        (work / "tmp").mkdir()
+        env = {"PATH": os.environ.get("PATH", os.defpath), "LC_ALL": "C.UTF-8", "PYTHONHASHSEED": "0",
+               "HOME": str(work / "tmp"), "TMPDIR": str(work / "tmp"), "PYTHONDONTWRITEBYTECODE": "1",
+               "PYTHONPATH": os.pathsep.join((str(project / "src"), str(project)))}
+        with (work / "log").open("w+b") as log:
+            command = [python, "-P", RECORDER, output, work / "tmp", *selection]
+            with subprocess.Popen(command, cwd=project, env=env, stdin=subprocess.DEVNULL, stdout=log,
+                                  stderr=subprocess.STDOUT, start_new_session=True) as process:
+                try:
+                    process.wait(timeout=RUN_SECONDS)
+                except BaseException as error:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    if isinstance(error, subprocess.TimeoutExpired):
+                        raise Unavailable(f"The tests ran longer than {RUN_SECONDS} seconds on {label}.") from None
+                    raise
+            if not output.is_file():
+                log.seek(0)
+                tail = log.read().decode(errors="replace").strip().splitlines()[-5:]
+                raise Unavailable("\n".join([f"The tests could not run on {label} with {python}", *tail]))
+        return json.loads(output.read_text())
+
+
+def differences(base, head, source):
+    """Pair the calls each test made on both commits. Equal inputs with different results are candidates."""
+    same, changed = 0, []
+    for test, functions in base["calls"].items():
+        for name, calls in functions.items():
+            others = head["calls"].get(test, {}).get(name, [])
+            for index, ((arguments, before), (other, after)) in enumerate(zip(calls, others)):
+                if arguments != other or before is None or after is None:
+                    continue
+                if before == after:
+                    same += 1
+                    continue
+                group = ("new_test" if source == "new" else
+                         "caught" if head["tests"].get(test) == "failed" else "missed")
+                changed.append({"group": group, "function": name, "arguments": arguments, "before": before,
+                                "after": after, "test": test, "index": index})
+    return same, changed
+
+
+def compare(python, old, new, source, selection=()):
+    """Observe both trees, then repeat only the tests that showed a difference."""
+    def observe(tests):
+        return record(python, old, "the old commit", tests), record(python, new, "the new commit", tests)
+
+    before, after = observe(selection)
+    same, candidates = differences(before, after, source)
+    changed = candidates
+    if candidates:
+        again = differences(*observe(list(dict.fromkeys(item["test"] for item in candidates))), source)[1]
+        changed = [item for item in candidates if item in again]
+    return before, after, {"same": same, "changed": changed, "varied": len(candidates) - len(changed)}
+
+
+def stopped(before, after):
+    """List tests that passed on the old commit and cannot pass on the new one."""
+    return [{"test": test, "reason": reason} for test, reason in after["problems"].items()
+            if test not in before["problems"] and before["tests"].get(test) in ("passed", None)]
+
+
+def functions(path):
+    """Map each function to its executable source. Comments and docstrings do not change behavior."""
+    found = {}
+
+    def visit(body, prefix):
+        for node in body:
+            if isinstance(node, ast.ClassDef):
+                visit(node.body, f"{prefix}{node.name}.")
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if ast.get_docstring(node, clean=False) is not None:
+                    node.body = node.body[1:]
+                found.setdefault(prefix + node.name, []).append(ast.dump(node))
+
+    try:
+        visit(ast.parse(path.read_bytes()).body, "")
+    except (OSError, SyntaxError, ValueError):
+        pass
+    return found
+
+
+def not_run(old, new, executed):
+    """Name changed functions that no test reached on the new commit."""
+    for path in sorted(files(new)):
+        if path.suffix == ".py" and not is_test(path):
+            before = functions(old / path)
+            for name, source in functions(new / path).items():
+                if source != before.get(name) and [path.as_posix(), name] not in executed:
+                    yield f"{path.as_posix()}::{name}"
+
+
+def distinct(changed):
+    """Show each behavior once, under the strongest thing the tests say about it."""
+    findings = {}
+    for item in sorted(changed, key=lambda item: list(GROUPS).index(item["group"])):
+        key = item["function"], item["arguments"], item["before"], item["after"]
+        findings.setdefault(key, item)
+    return list(findings.values())
+
+
+def label(function):
+    path, name = function.split("::")
+    parts = Path(path).with_suffix("").parts
+    return ".".join([*(part for part in parts[parts[0] == "src":] if part != "__init__"), name])
+
+
+def core(before, after):
+    """Locate the part that differs."""
+    start = len(os.path.commonprefix([before, after]))
+    end = len(os.path.commonprefix([before[start:][::-1], after[start:][::-1]]))
+    return start, end
+
+
+def shorten(text, start=0, end=0):
+    """Fit a value on one line around the part that differs."""
+    if len(text) <= WIDTH:
+        return text
+    first, last = max(0, start - 30), len(text) - max(0, end - 30)
+    middle = text[first:last]
+    clipped = len(middle) > WIDTH
+    return "…" * bool(first) + middle[:WIDTH] + "…" * (clipped or last < len(text))
+
+
+def show(findings):
+    grouped = {}
+    for finding in findings:
+        before, after = finding["before"], finding["after"]
+        start, end = core(before, after)
+        change = before[start:len(before) - end], after[start:len(after) - end]
+        grouped.setdefault(finding["function"], {}).setdefault(change, []).append((finding, start, end))
+    for function, changes in list(grouped.items())[:SHOWN]:
+        for members in list(changes.values())[:EXAMPLES]:
+            finding, start, end = members[0]
+            arguments = "" if finding["arguments"] is None else f"({shorten(finding['arguments'])})"
+            print(f"\n  {label(function)}{arguments}\n    before  {shorten(finding['before'], start, end)}\n"
+                  f"    after   {shorten(finding['after'], start, end)}\n    seen in {shorten(finding['test'])}")
+            if len(members) > 1:
+                print(f"    and {len(members) - 1} more call{'s' * (len(members) > 2)} with the same change")
+        if (others := len(changes) - EXAMPLES) > 0:
+            print(f"\n  {label(function)} also changed in {others} other way{'s' * (others != 1)}")
+    if len(grouped) > SHOWN:
+        print(f"\n  {len(grouped) - SHOWN} more functions changed")
+
+
+def listed(title, lines):
+    if lines:
+        print(f"\n{title}\n")
+        print(*(f"  {line}" for line in lines[:SHOWN]), sep="\n")
+        if len(lines) > SHOWN:
+            print(f"  and {len(lines) - SHOWN} more")
+
+
+def display(report):
+    for group in reversed(GROUPS):
+        if members := [item for item in report["differences"] if item["group"] == group]:
+            print(f"\n{GROUPS[group]}")
+            show(members)
+    seen = {item["test"] for item in report["differences"]}
+    listed("Existing tests that no longer pass",
+           [f"{item['test']}  {shorten(item['reason'])}" for item in report["stopped"] if item["test"] not in seen])
+    listed("Changed, but no test reached it", [label(name) for name in report["not_run"]])
+    same, changed, varied = (report["calls"][name] for name in ("same", "changed", "varied"))
+    print()
+    if changed:
+        print(f"{same + changed} calls compared · {same} same · {changed} changed")
+        print("A change is not always a bug. You decide which ones you meant.")
+    elif same:
+        print(f"No difference in the {same} call{'s' * (same != 1)} your tests make. Other inputs may still differ.")
+    elif report["status"] == "unavailable":
+        print("No test ran on both commits, so there is nothing to compare." if not report["tests"] else
+              "Your tests ran, but none called the project's code in a way Undertow could compare.")
+    if varied:
+        print(f"{varied} result{'s' * (varied != 1)} varied between runs and {'were' if varied != 1 else 'was'} left out.")
+
+
+def save(repo, report):
+    parent = repo / ".undertow"
+    if not parent.exists():
+        parent.mkdir()
+        (parent / ".gitignore").write_text("*\n")
+    path = Path(tempfile.mkdtemp(prefix="try-", dir=parent)) / "report.json"
+    path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def run(args):
+    args.against = args.against or starting_point(args.repo, args.head)
+    base, head = commits(args)
+    python = interpreter(args.repo)
+    print("Running your tests on both commits.", flush=True)
+    with snapshots(args.repo, base, head) as trees, tempfile.TemporaryDirectory() as directory:
+        old, new = trees["base"].path, trees["head"].path
+        before, after, result = compare(python, old, with_tests(new, old, Path(directory) / "new"), "existing")
+        results, executed = [result], after["executed"]
+        added = [str(path) for path in sorted(filter(is_test, files(new))) if path.suffix == ".py"
+                 and path.name != "conftest.py"
+                 and (not (old / path).is_file() or (old / path).read_bytes() != (new / path).read_bytes())]
+        if added:
+            _, latest, result = compare(python, with_tests(old, new, Path(directory) / "old"), new, "new", added)
+            results.append(result)
+            executed += latest["executed"]
+        changed = [item for result in results for item in result["changed"]]
+        same = sum(result["same"] for result in results)
+        report = {"schema_version": 1, "kind": "observed_calls", "status": "unavailable",
+                  "base": {"sha": base}, "head": {"sha": head}, "tests": len(before["tests"]),
+                  "calls": {"same": same, "changed": len(changed),
+                            "varied": sum(result["varied"] for result in results)},
+                  "differences": distinct(changed), "stopped": stopped(before, after),
+                  "not_run": list(not_run(old, new, executed))}
+    if changed or report["stopped"]:
+        report["status"] = "observed_difference"
+    elif same:
+        report["status"] = "no_observed_difference"
+    path = save(args.repo, report)
+    display(report)
+    print(f"Report: {path}")
+    return int(report["status"] == "unavailable")

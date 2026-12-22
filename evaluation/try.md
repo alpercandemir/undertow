@@ -1,0 +1,46 @@
+# What a project's own tests reveal
+
+`undertow try` takes no input. We ran it on the 20 frozen Click and HTTPX pull requests from the [historical benchmark](benchmark.md), which label 18 behavior changes. The run used Python 3.12.13 on macOS on 22 December 2026. [Recorded reports](results/try-historical.json) · [Labels](historical.json) · [Runner](try_benchmark.py)
+
+The recorded reports replace made-up logins from the HTTPX tests with `<redacted>`.
+
+| Approach | Input someone had to write | Labels seen | Control pull requests with a report |
+| --- | --- | ---: | ---: |
+| Generated inputs | None | 0 / 18 | 0 / 4 |
+| Four probes | One probe per API | 6 / 18 | 0 / 4 |
+| **`undertow try`** | **None** | **14 / 18** | **0 / 4** |
+| GitHub Copilot CLI, reading the source | A review prompt | 17 / 18 | 1 / 4 |
+
+The first, second and fourth rows come from the [earlier runs](benchmark.md). Copilot saw more of the labels. It read the code and described what should happen, and [27 of its 39 examples](benchmark.md#november-24-results) were accurate. Undertow reports only results that both commits produced and then produced again.
+
+## What it saw
+
+| Pull request | Labels seen | How |
+| --- | ---: | --- |
+| HTTPX #2998 | 1 / 1 | **An existing test received the change and still passed.** `iter_text()` stopped yielding a final empty string. Copilot did not report this label. |
+| HTTPX #3367, #3373 | 4 / 4 | Existing tests failed on the new code. Tests in the change showed the remaining results. |
+| Click #2365, #2604, #2846, #2930, #2935, #2972, #3004 and HTTPX #3116, #3178 | 9 / 9 | Tests added or edited by the change received a different result on the old code. |
+| Click #2680 and HTTPX #3364, #3377, #3378 | 0 / 4 | No test made the relevant call. #3364 needs an empty dictionary and #3378 needs a method passed as bytes. #2680 changes when a callback runs and #3377 changes when a module loads. Neither is a returned value. |
+
+HTTPX #3377 did show a different change. Its head reports version 0.27.2 where its base reports 0.28.0, and no test noticed.
+
+A comparison took 6 to 26 seconds and covered between 4,249 and 8,707 calls.
+
+## Limits of this result
+
+- We improved the command after seeing its first results on these same pull requests. This is not a held-out test.
+- One reviewer, an AI assistant that also wrote the command, matched the reports to the labels. No maintainer has checked them.
+- Most labels were visible because the pull request included a test for its own change. A change without tests gives Undertow less to observe.
+- Both projects have thorough suites. Expect less from a project with few tests. Undertow names changed functions that no test reached.
+- Of the [five replay examples](replay-examples/README.md), it finds only `stock-feed`. The other four depend on inputs that no existing test uses.
+
+## Repeat it
+
+Prepare the [bare repositories](competitive-pilot.md#prepare-the-repositories). Then run this from the Undertow root.
+
+```sh
+work=$(mktemp -d)
+uv venv --python 3.12 "$work/venv"
+uv pip install --python "$work/venv/bin/python" -r evaluation/product-value-requirements.txt .
+"$work/venv/bin/python" -B evaluation/try_benchmark.py --repos .undertow/eval-repos --output "$work/try.json"
+```

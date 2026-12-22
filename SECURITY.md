@@ -40,6 +40,16 @@ handoffs cannot authorize work. Checkpoints remain on the read-only runner.
 After a lost commit response only Git reads can be retried. An unverifiable
 tree requires inspection.
 
+### Local trial
+
+`undertow try` runs your project's tests from both commits with your permissions.
+Use it only on commits you trust. Each run gets a disposable copy, a temporary
+home directory and a small environment without your shell variables. This keeps
+common credentials out of the tests but is not a sandbox. Tests that contact
+real services will contact them again, up to eight times. The saved report
+contains values your tests used. It stays in `.undertow/`, which ignores itself
+in Git when Undertow creates it.
+
 ### Advisory publisher
 
 The [publisher](src/undertow/publisher.py) uses a fresh hosted runner.

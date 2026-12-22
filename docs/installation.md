@@ -18,6 +18,32 @@ undertow --version
 
 Expect `undertow 0.10.0`. [Installation help](#troubleshooting)
 
+## Compare through your own tests
+
+For a Python project with pytest, one command is enough. There is no configuration and nothing to name.
+
+```sh
+undertow try
+```
+
+This command is newer than the revision pinned above. Until the next release, install it from the default branch with `python -m pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git"`.
+
+- **What it compares.** On a branch, `HEAD` against the commit where the branch left the main branch. On the main branch, `HEAD` against the last commit you pushed, or its parent if everything is pushed. Use `--against` and `--head` to choose others. Uncommitted changes are not included.
+- **Which Python it uses.** Your project's `.venv` or `venv` when there is one, otherwise the environment that runs Undertow. It needs Python 3.12 or later, pytest and your project's dependencies.
+- **What it runs.** Your tests on both commits, then the affected tests again to confirm each difference. Each run may take up to ten minutes. See the [security notes](../SECURITY.md#local-trial).
+
+| Section in the output | Meaning |
+| --- | --- |
+| Changed, and your tests still pass | A test received a different result and did not notice. Look here first. |
+| Changed, and covered by tests in this change | A test that the change adds or edits receives a different result on the old code. |
+| Changed, and an existing test now fails | A test from the old commit catches the difference. |
+| Existing tests that no longer pass | An old test fails without a different recorded result, or can no longer load. |
+| Changed, but no test reached it | Undertow has no evidence for these functions. |
+
+Exit 0 means the comparison ran, with or without differences. Exit 1 means nothing could be compared. The saved `report.json` holds every difference and both commit SHAs.
+
+"No difference" covers only the calls your tests make. To check other inputs, or to export a verified test, write a scenario as shown below.
+
 ## First review
 
 Create two commits that return different values for an empty stock count.

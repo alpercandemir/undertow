@@ -35,6 +35,14 @@ authorization and evidence.
 
 Use Linux or macOS, Bash, Git with repository history, Python 3.11+ and IANA time-zone data. Start at the repository root. Follow the [environment setup and common checks](AGENTS.md#checks-from-the-repository-root) to install pytest 8.3.5, jsonschema 4.25.1 and PyYAML 6.0.3 in a temporary environment. The evaluation suite reads a pinned Git object. [CI](.github/workflows/ci.yml) runs unittest discovery, including the contract suite and matrix below, and the five replay examples.
 
+## Zero-input comparison
+
+Tests for [`undertow try`](docs/architecture.md#observed-calls) run the command in disposable repositories and need Python 3.12 or later. After changing the recorder, also repeat the [historical run](evaluation/try.md#repeat-it) and check that the four control pull requests stay silent.
+
+```sh
+python3 -B -m unittest discover -s tests -p test_try.py -v
+```
+
 ## Installed command
 
 Use a temporary Python environment with `python3 -m pip install build`, Git, cp, npm and Node.js 24 or 26. Run the following on each Node major.

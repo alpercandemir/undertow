@@ -8,27 +8,55 @@
   <a href="https://github.com/alpercandemir/undertow/actions/workflows/ci.yml"><img src="https://github.com/alpercandemir/undertow/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
 </p>
 
-**See what changed before you decide what to assert.**
+**See what your change really changed, even when the tests still pass.**
 
-Undertow is an experimental differential testing tool for Git. It runs the same inputs on two commits and compares what callers observe. Choose an outcome and Undertow can turn it into a verified test.
+```sh
+undertow try
+```
 
-[Try the local demo](docs/installation.md#first-review) · [Review a pull request](#review-a-pull-request) · [Architecture](docs/architecture.md) · [Evaluation](evaluation/README.md)
+That is the whole command. There is no configuration to write and no function to name. Undertow runs your existing Python tests on both commits, watches every result your code hands back, and shows the ones that differ.
 
-## What can Undertow find on its own?
+```text
+Changed, and your tests still pass
 
-In this [GitHub Actions demo](https://github.com/alpercandemir/undertow-showcase/actions/runs/49494590612#summary-152369310890), a fee waiver changes from `amount >= 100` to `amount > 100`. Undertow reads the threshold from the Python function and generates three inputs.
+  httpx._models.Response.iter_text()
+    before  yields 'Hello, world!', ''
+    after   yields 'Hello, world!'
+    seen in tests/models/test_responses.py::test_iter_text
+```
 
-| Call | Before | After |
-| --- | --- | --- |
-| `fee(99)` | 5 | 5 |
-| **`fee(100)`** | **0** | **5** |
-| `fee(101)` | 0 | 0 |
+This comes from [HTTPX #2998](https://github.com/encode/httpx/pull/2998). An existing test received the different result and still passed. Here the change was a deliberate fix. Undertow shows what changed, and you decide whether you meant it.
 
-Only `fee(100)` changed. Undertow confirms the difference by repeating the calls on both commits and rerunning `fee(100)` alone. The reviewer decides whether 100 should qualify for the waiver.
+[Install](#install) · [Review a pull request](#review-a-pull-request) · [How it works](docs/architecture.md#observed-calls) · [Evaluation](evaluation/try.md)
+
+## Why use it?
+
+A passing test suite tells you that your assertions hold. It does not tell you what else moved. That gap matters most when you did not write the code yourself.
+
+- **Nothing to set up.** Your tests already call your code with realistic values.
+- **A change cannot hide itself.** The old commit's tests check the new code, even if the change edits or deletes them.
+- **Gaps are visible.** Undertow names changed functions that no test reached.
+- **Results are real.** Every difference was produced by both commits and then produced again. No model is involved.
+
+On [20 past Click and HTTPX pull requests](evaluation/try.md), it showed **14 of 18** known behavior changes and reported nothing on the four controls. We tuned it on the same pull requests, so expect less elsewhere. It sees only the calls your tests make.
+
+## Install
+
+You need Git, pytest and Python 3.12 or later on Linux or macOS. Undertow uses your project's `.venv` when there is one.
+
+```sh
+uv tool install git+https://github.com/alpercandemir/undertow.git
+cd your-project
+undertow try
+```
+
+On a branch, it compares your latest commit with the point where you left the main branch. It runs the tests of both commits with your permissions, so [use it on code you trust](SECURITY.md#local-trial). [Options and output](docs/installation.md#compare-through-your-own-tests)
 
 <a id="what-changed-in-httpx"></a>
 
 ## When do you need a probe?
+
+When no test makes the call you care about.
 
 In our [retrospective run of HTTPX #3364](evaluation/benchmark.md#what-the-probes-added), 1,425 tests passed on each commit with external network tests excluded. Undertow's [automatic discovery](docs/pull-requests.md#automatic-cases) skipped the `Request` class and **ran zero cases**.
 
@@ -76,4 +104,4 @@ Undertow adds a test to the PR branch only after [verifying it on both commits](
 
 [Setup](docs/pull-requests.md#set-up-once) · [Dependencies](docs/pull-requests.md#project-dependencies) · [Test layouts](docs/pull-requests.md#choose-a-test) · [Workflow migration](docs/actions-migration.md)
 
-[Five runnable examples](evaluation/replay-examples/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Glossary](GLOSSARY.md)
+[Local guide](docs/installation.md) · [Architecture](docs/architecture.md) · [Five runnable examples](evaluation/replay-examples/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Glossary](GLOSSARY.md)
