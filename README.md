@@ -91,6 +91,8 @@ A comparison took between 11 seconds and 4 minutes, because your tests run at le
 
 On Click and HTTPX, the projects we used to improve the command, it showed [14 of 18](evaluation/try.md). Expect a result closer to the first two numbers.
 
+We put 400 small bugs into four projects: when tests ran the code but checked nothing, `undertow try` showed 117 of the 170 bugs they let through, but when a project's own careful tests missed a bug, it showed only 7 of 47. [How we measured](evaluation/injected-bugs.md)
+
 ## What can it miss?
 
 - **Calls that no test makes.** Undertow sees what your tests see. It names changed functions that no test reached, and for some simple functions it also tries [inputs close to the tested ones](docs/architecture.md#inputs-close-to-observed-calls).
