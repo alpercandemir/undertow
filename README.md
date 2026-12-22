@@ -72,7 +72,7 @@ Undertow saves the test only after it passes on the side you chose and fails on 
 
 **On projects it had never seen, `undertow try` showed 8 of 20 known behavior changes in one evaluation and 10 of 19 in a second.** Each time we picked 24 merged pull requests from four well-known projects and wrote down the expected changes before the first run. We have not edited those lists since.
 
-**It can also report something that did not change.** Each evaluation has 8 pull requests that change no behavior. In the first, Undertow reported nothing on them. In the second, it reported something on 3. Two of those come from a project that returns some values in an order that changes by itself.
+**It can also report something that did not change.** Each evaluation has 8 pull requests that change no behavior. In the first, Undertow reported nothing on them. In the second, it reported something on 3. Two of those come from a project that returns some values in an order that changes by itself. We [fixed that afterwards](evaluation/heldout-2.md#what-we-fixed-afterwards), and the fix is not part of 0.10.0.
 
 | Project | Shown | What decided it |
 | --- | ---: | --- |
@@ -95,7 +95,7 @@ On Click and HTTPX, the projects we used to improve the command, it showed [14 o
 
 - **Calls that no test makes.** Undertow sees what your tests see. It names changed functions that no test reached, and for some simple functions it also tries [inputs close to the tested ones](docs/architecture.md#inputs-close-to-observed-calls).
 - **Effects that are not results.** It compares returned and yielded values and exception types. Text written to a stream or file, timing, log output and exception messages are not compared.
-- **Results that vary.** Random values and dates differ on every run, so they are counted and left out. In 0.10.0 this includes calls to a local server on a random port. Values that come back in a different order each time can slip through and look like a change.
+- **Results that vary.** Random values and dates differ on every run, so they are counted and left out. In 0.10.0 this includes calls to a local server on a random port. Also in 0.10.0, values that come back in a different order each time can slip through and look like a change.
 - **Whatever a broken test would have shown.** Undertow lists the tests that fail on both versions. A long list usually means that a dependency is missing.
 
 If no test makes the call you care about, you can [write the inputs yourself](docs/installation.md#first-review). That also works for [JavaScript and TypeScript](docs/javascript-replay.md), [commands](docs/command-replay.md) and [local HTTP services](docs/http-replay.md).

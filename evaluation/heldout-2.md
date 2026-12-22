@@ -26,7 +26,7 @@ By our rule, a false report is a finding on a control, or one that the pull requ
 
 **One comes from an edited test.** jsonschema #1416 moves an import, and its test now replaces a function in another place. On the old code the replacement has no effect, so the call fails there. We expected this report and wrote that down before the run.
 
-0.10.0 has the same problem. It gave 23 findings of the first kind on these pull requests, also in two jsonschema ones. Which ones appear changes from run to run. We have not fixed this yet.
+0.10.0 has the same problem. It gave 23 findings of the first kind on these pull requests, also in two jsonschema ones. Which ones appear changes from run to run. We [fixed this later](#what-we-fixed-afterwards).
 
 ## What it showed
 
@@ -63,7 +63,9 @@ We ran the test for each missed change again and read what Undertow recorded.
 
 **The measured version was slow in some projects.** astroid took 284 to 557 seconds, against 141 to 205 with 0.10.0. Watching for picked ports starts with the first socket that a program opens, and urllib3 opens one when it is imported. From then on, the watching itself took more time than the tests. With the fix in [`41e08ac`](https://github.com/alpercandemir/undertow/commit/41e08ac4f26c61b8fb6846216087dfb4d97381ab), astroid takes 165 to 217 seconds. We ran all 24 pull requests again. The same 10 changes and the same three controls appear.
 
-The false reports and the missed changes are not fixed.
+**Undertow no longer reports an order that changes by itself.** It repeats such results more often and gives new objects other places in memory each time. [How it works](../docs/architecture.md#observed-calls). We ran the 20 pull requests without a behavior change from this evaluation, the [first one](heldout.md) and [Click and HTTPX](try.md) again, and both astroid ones twice. Only the expected report on jsonschema #1416 is left. The numbers above stay as they are, because these pull requests are no longer unseen.
+
+The report that comes from an edited test and the missed changes are not fixed.
 
 ## The earlier pull requests
 

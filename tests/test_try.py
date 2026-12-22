@@ -282,6 +282,58 @@ class Try(TrialProject):
         self.assertNotIn("Changed", output)
         self.assertIn("1 result varied between runs", output)
 
+    def test_leaves_out_an_order_that_changes_by_itself(self):
+        # Python orders a set of objects by address. Here the number of the run decides instead. The runs alternate
+        # between the commits, so the first four repeat one difference by chance. In the fifth, the old order changes.
+        runs = self.work / "runs"
+        runs.touch()
+        shop = ("from pathlib import Path\n\nRUNS = Path(" + repr(str(runs)) + ")\n"
+                "RUNS.write_text(RUNS.read_text() + '.')\nSWAPPED = len(RUNS.read_text()) in (2, 4, 5)\n\n\n"
+                "class Item:\n    def __init__(self, name, address):\n        self.name, self.address = name, address\n\n"
+                "    def __hash__(self):\n        return self.address\n\n    def __repr__(self):\n        return self.name\n\n\n"
+                "def items():\n    return list({Item('pen', SWAPPED), Item('ink', not SWAPPED)})\n\n\n"
+                "def fee():\n    return 5\n")
+        test = "from shop import fee, items\n\n\ndef test_items():\n    assert len(items()) == 2\n    assert fee()\n"
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("return 5", "return 6")})
+
+        output = self.undertow()
+
+        self.assertNotIn("shop.items", output)
+        self.assertIn("1 result varied between runs", output)
+        self.assertIn("shop.fee()\n     before  5\n     after   6\n", output)
+
+    def test_reports_a_stable_change_of_order(self):
+        shop = "def names(items):\n    return sorted(items)\n\n\ndef unique(items):\n    return list(dict.fromkeys(items))\n"
+        self.commit({"shop.py": shop, "test_shop.py": "from shop import names, unique\n\n\ndef test_names():\n"
+                                                      "    assert names(['pen', 'ink']) and unique(['pen', 'ink'])\n"})
+        self.commit({"shop.py": shop.replace("sorted(items)", "sorted(items, reverse=True)")
+                                    .replace("list(dict.fromkeys(items))", "sorted(dict.fromkeys(items))")})
+
+        output = self.undertow()
+
+        self.assertIn("     before  ['ink', 'pen']\n     after   ['pen', 'ink']\n", output)
+        self.assertIn("     before  ['pen', 'ink']\n     after   ['ink', 'pen']\n", output)
+        self.assertNotIn("varied between runs", output)
+
+    def test_repeats_with_new_objects_in_other_places(self):
+        # Otherwise an order that depends on addresses can stay the same on each commit by accident.
+        places = self.work / "places"
+        shop = "def place(size):\n    return id(bytes(size) if size else object())\n\n\ndef fee():\n    return 5\n"
+        test = ("from parts import PLACES\nfrom shop import fee, place\n\n\ndef test_places():\n"
+                "    seen = [{place(size) for _ in range(150)} for size in (0, 300)] + [set(PLACES)]\n"
+                f"    with open({str(places)!r}, 'a') as stream:\n        print(*map(len, seen), file=stream)\n    assert fee()\n")
+        modules = {f"parts/part_{number}.py": "from . import PLACES\n\nPLACES.append(id(object()))\n" for number in range(60)}
+        package = "PLACES = []\n" + "".join(f"from . import part_{number}\n" for number in range(60))
+        self.commit({"shop.py": shop, "test_shop.py": test, "parts/__init__.py": package, **modules})
+        self.commit({"shop.py": shop.replace("return 5", "return 6")})
+
+        self.undertow()
+
+        repeated = [int(count) for line in places.read_text().splitlines()[2:] for count in line.split()]
+        self.assertEqual(len(repeated), 6)
+        self.assertGreater(min(repeated), 10, repeated)
+
     def test_compares_calls_that_contain_a_port_the_system_picked(self):
         shop = ("def page(server):\n    return f'{server}/stock'\n\n\n"
                 "def default():\n    return 'http://127.0.0.1:8080'\n")

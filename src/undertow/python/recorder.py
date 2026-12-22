@@ -7,6 +7,7 @@ import contextlib
 import inspect
 import json
 from pathlib import Path
+import random
 import re
 import socket
 import sys
@@ -27,6 +28,8 @@ COMPARISONS = {"__eq__", "__ne__", "__hash__"}
 ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+")
 RANDOM_NAME = re.compile(r"(<tmp>/tmp)[a-z0-9_]{8}\b")
 NEW_SOCKET = socket.socket.__init__.__code__
+# Python places small objects in blocks of 16 to 512 bytes. A bytearray needs one byte more than its size.
+BLOCKS = range(15, 512, 16)
 PORT = re.compile(r"(?<![\w.])\d{4,5}(?!\w|\.\d)")
 
 
@@ -122,8 +125,9 @@ class Describe:
 class Recorder:
     """Watch calls that cross from outside the project into its code."""
 
-    def __init__(self, root, places):
+    def __init__(self, root, places, repeating=False):
         self.root = str(root) + "/"
+        self.shuffle, self.held = random.Random() if repeating else None, []
         self.ports, self.binding, self.audited = set(), [], False
         self.describe = Describe(places, self.ports)
         self.files = {}
@@ -159,6 +163,8 @@ class Recorder:
             return sys.monitoring.DISABLE
         path = origin[0]
         self.executed.add((path, code.co_qualname))
+        if code.co_name == "<module>":
+            self.move()
         if code.co_qualname in self.recorded:
             key = hash(sys._getframe(1))
             if self.followed(key):
@@ -181,6 +187,17 @@ class Recorder:
         record = [self.arguments(code, frame), None, []]
         calls.append(record)
         frames.append(self.keep(code, frame, record))
+        self.move()
+
+    def move(self):
+        """Give new objects other addresses when a test runs again, so an order that depends on them varies."""
+        if not self.shuffle:
+            return
+        blocks = [bytearray(size) for size in BLOCKS for _ in range(8)]
+        self.shuffle.shuffle(blocks)
+        self.held.append(blocks)
+        del self.held[:-16]
+        del blocks[::2]  # Python reuses the block that was freed last, so this must be the last step.
 
     def keep(self, code, frame, record):
         """Find the record again when this frame returns. Unlike id(), hash() is not reported to the audit hook."""
@@ -337,6 +354,7 @@ class Recorder:
     def pytest_runtest_logstart(self, nodeid):
         self.test = nodeid
         self.tests[nodeid] = "passed"
+        self.move()
 
     def pytest_runtest_logfinish(self):
         self.test = None
@@ -369,7 +387,8 @@ def main():
         sys.exit(NO_PYTEST)
 
     root = Path.cwd()
-    recorder = Recorder(root, [(temporary, "<tmp>"), (str(root), ".")])
+    # Undertow selects tests to run them again.
+    recorder = Recorder(root, [(temporary, "<tmp>"), (str(root), ".")], repeating=bool(selection))
     recorder.watch()
     # Worker processes would run the tests out of the recorder's sight.
     workers = ["-n0"] if find_spec("xdist") else []
