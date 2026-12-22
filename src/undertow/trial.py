@@ -5,6 +5,7 @@ import contextlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import subprocess
@@ -16,9 +17,11 @@ from .onboarding import commits
 from .python import nearby
 from .python.draft import Unwritable, draft
 from .python.recorder import is_test, NO_PYTEST
+from .python.version_file import share
 
 RECORDER = Path(__file__).parent / "python" / "recorder.py"
 RUN_SECONDS = 600
+NOT_STARTED = 4  # pytest.ExitCode.USAGE_ERROR, also used for a conftest.py that cannot be imported
 ORDER_REPEATS = 5  # more runs for results that differ only in order
 NEARBY_SECONDS = 10  # per function and commit
 RECORDED, NEW_INPUTS = 20, 200  # per function
@@ -111,11 +114,23 @@ def record(python, tree, label, selection=()):
                     raise
             if process.returncode == NO_PYTEST and not output.is_file():
                 raise Unavailable(without_pytest(python))
-            if not output.is_file():
-                log.seek(0)
-                tail = log.read().decode(errors="replace").strip().splitlines()[-5:]
-                raise Unavailable("\n".join([f"The tests could not run on {label} with {python}", *tail]))
-        return json.loads(output.read_text())
+            log.seek(0)
+            printed = log.read().decode(errors="replace").strip()
+        if not output.is_file():
+            raise Unavailable("\n".join([f"The tests could not run on {label} with {python}",
+                                         *printed.splitlines()[-5:]]))
+        observed = json.loads(output.read_text())
+        if observed["code"] == NOT_STARTED:
+            observed["problems"].update([not_started(printed, project)])
+        return observed
+
+
+def not_started(printed, project):
+    """Name what stopped pytest before it collected a test. It only prints this."""
+    conftest = re.search(r"while loading conftest '(.+)'", printed)
+    lines = printed.splitlines() or ["It gave no reason."]
+    reason = next((line for line in reversed(lines) if "error" in line.lower()), lines[-1])
+    return os.path.relpath(conftest[1], project) if conftest else "pytest", reason.removeprefix("E ").strip()[:300]
 
 
 def pairs(base, head):
@@ -384,6 +399,10 @@ def display(report):
     listed("Tests that fail on both versions, so they can hide a change",
            [f"{item['test']}  {shorten(item['reason'])}" for item in report["failing"]])
     listed("Changed, but no test reached it", [label(name) for name in report["not_run"]])
+    for path in report["version_files"]["missing"]:
+        if any(Path(path).stem in item["reason"] for item in (*report["stopped"], *report["failing"])):
+            print(f"\n{path} does not exist. Your build tool writes it and no commit contains it. Install the project "
+                  "from this folder, for example with uv sync or pip install --editable ., then run undertow try again.")
     same, changed, varied = (report["calls"][name] for name in ("same", "changed", "varied"))
     tried, new = report["nearby"]["tried"], report["nearby"]["changed"]
     print()
@@ -444,9 +463,12 @@ def run(args):
     python = interpreter(args.repo)
     if temporary:
         print("Uncommitted work is included. The head above is a temporary commit of your working tree.")
-    print("Running your tests on both versions.", flush=True)
     with snapshots(args.repo, base, head) as trees, tempfile.TemporaryDirectory() as directory:
         old, new = trees["base"].path, trees["head"].path
+        shared, missing = share(args.repo, (old, new))
+        for path in shared:
+            print(f"{path} is generated and not committed. Both versions use the copy in your working tree.")
+        print("Running your tests on both versions.", flush=True)
         before, after, result = compare(python, old, with_tests(new, old, Path(directory) / "new"), "existing")
         results, executed, observed = [result], after["executed"], [(before, after)]
         added = [str(path) for path in sorted(filter(is_test, files(new))) if path.suffix == ".py"
@@ -462,6 +484,7 @@ def run(args):
         extra, beyond = beyond_tests(python, old, new, observed, {item["function"] for item in changed})
         report = {"schema_version": 1, "kind": "observed_calls", "status": "unavailable",
                   "base": {"sha": base}, "head": {"sha": head, "uncommitted": bool(temporary)},
+                  "version_files": {"shared": shared, "missing": missing},
                   "tests": len(before["tests"]),
                   "calls": {"same": same, "changed": len(changed),
                             "varied": sum(result["varied"] for result in results)},

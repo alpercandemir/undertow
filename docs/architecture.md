@@ -71,9 +71,21 @@ When both units are reserved, the [original feed](../evaluation/replay-examples/
 - **What we did not do about order.** Ignoring order would hide real changes. So would leaving out every change of order in a function whose order varied once, because its other results can be stable. A different hash seed for each run would also shuffle sets of text, but then nobody would see that someone added a sort to one.
 - **What remains.** If a result is a single item picked from such a set, Undertow repeats it only once, so a difference can still appear by chance. A set of classes can keep one order per commit, because classes are too large for the blocks that the recorder moves. If someone sorts a result whose order changed by itself, Undertow counts it as varied, because the old result does not repeat.
 
-The report puts changes that no test noticed first. It also names changed functions that no test reached, existing tests that stopped passing, and tests that fail on both commits. Without the last list, a missing dependency could stop most tests and still look like agreement. No difference means only that these calls agree.
+The report puts changes that no test noticed first. It also names changed functions that no test reached, existing tests that stopped passing, and tests that fail on both commits. Without the last list, a missing dependency could stop most tests and still look like agreement. A `conftest.py` that cannot be imported, or another problem that stops pytest before it collects a test, is listed in the same way. No difference means only that these calls agree.
 
 This path does not use the adapter protocol. A finding can become an ordinary test, as described under [kept tests](#kept-tests).
+
+### Generated version files
+
+hatch-vcs and setuptools-scm write a Python file with the version, often `_version.py`, when they build a project. Git usually ignores it. A clean copy of a commit then lacks a file that the project imports, and no test can run. Undertow [copies this file](../src/undertow/python/version_file.py) from the working tree into both versions.
+
+- **It cannot cause a difference.** Both versions get the same bytes. If one commit contains a different file at that path, nothing is copied and the failed import is reported. The copy may name an older version, but it does so on both sides.
+- **The commits keep their identity.** The report names the exact commits and lists the added file under `version_files`. The output names it too.
+- **Only declared files are copied.** Ignored files often hold credentials. Undertow copies a file only if `pyproject.toml` names it as `version-file` for hatch-vcs, or as `version_file` or `write_to` for setuptools-scm. It must be a Python file inside the project that is not reached through a symbolic link. The report holds its path, not its content.
+- **Why from the working tree.** An ordinary local install writes the file there, editable or not. An installed package has other paths and can come from another release.
+- **Why not build each commit.** A build runs more code, may need the network and gives each commit its own version. Every result that contains the version would then differ.
+
+When the file does not exist yet, the output asks the user to install the project. Declarations in `setup.py` or `hatch.toml`, other generated code and `undertow review` are not covered.
 
 ### Inputs close to observed calls
 

@@ -9,7 +9,9 @@ Report security issues through the [repository's private vulnerability reporting
 `undertow try` runs your project's tests from both versions with your permissions.
 Use it only on code you trust, including uncommitted work. That work is stored
 in your local Git objects until Git cleans them up. A private file that Git does
-not ignore is stored too, as it would be after `git add`. Each run gets a disposable copy, a temporary
+not ignore is stored too, as it would be after `git add`. The only ignored file
+that Undertow copies is a [version file](docs/architecture.md#generated-version-files)
+that your build declares. Each run gets a disposable copy, a temporary
 home directory and a small environment without your shell variables. This keeps
 common credentials out of the tests but is not a sandbox. Tests that contact
 real services will contact them again, up to eight times. Undertow also calls
