@@ -10,7 +10,7 @@ import unittest
 
 import test_automatic
 import test_decision
-import test_replay_comment
+import test_publisher
 from fixtures import GitReviewTest
 from undertow import publisher
 
@@ -46,7 +46,7 @@ class Interruption(GitReviewTest):
         self.assertFalse((review / "plan.json").exists())
         self.assertFalse((root / "outputs").exists())
         # The old publisher finishes its reads after a replacement push.
-        old = test_replay_comment.PublisherAPI()
+        old = test_publisher.PublisherAPI()
         old.setUp()
         old.context.head = old.job["head_sha"] = self.head
         replacement = self.git("commit-tree", self.head + "^{tree}", "-p", self.head, "-m", "replacement")

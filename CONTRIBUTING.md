@@ -15,7 +15,7 @@ generates a caller pinned to its own commit for external validation.
 
 ```sh
 python3 -B -m unittest discover -s tests -p test_actions_distribution.py -v
-python3 -B -m unittest discover -s tests -p test_replay_comment.py -v
+python3 -B -m unittest discover -s tests -p test_publisher.py -v
 python3 -B -m unittest discover -s tests -p test_decision.py -v
 python3 -B -m unittest discover -s tests -p test_adoption.py -v
 python3 -B -m unittest discover -s tests -p test_writer.py -v

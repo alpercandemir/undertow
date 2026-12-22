@@ -137,11 +137,7 @@ write until the previous outcome has been reconciled. No fallback credential
 or branch protection bypass is allowed. If the writer cannot establish trust
 in the proposed file, retain the report and refuse the commit.
 
-## Historical source review and contributor tools
-
-The older source-review engine reads Git objects as data. Its Action fetches candidate history into a temporary bare repository and runs its own code from a trusted revision. It gives the model bounded source context and accepts only references to regions supplied by the engine.
-
-The default local analysis does not send source to a model provider. Setting `GEMINI_API_KEY` sends source excerpts and filenames to Google. Path filters and credential-pattern redaction have limited coverage. Use provider access consistent with your repository's data policy. [Gemini API terms](https://ai.google.dev/gemini-api/terms)
+## Replay and contributor tools
 
 Opt-in [behavior replay](docs/behavior-replay.md) and pytest replay execute project code. Run them in a separate job on an ephemeral runner with read-only permissions and without secrets or persisted checkout credentials. Publish from a fresh same-repository PR job with comment permissions. Keep project checkout and runtime execution in the read-only job. Use trusted revisions for local replay. [GitHub's workflow security guidance](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)
 

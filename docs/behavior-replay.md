@@ -81,9 +81,7 @@ Choose `--expect base` when the existing behavior is the reviewed contract or `-
 
 ### Behavior report schema
 
-Discovery writes [version 2](../tests/data/behavior-v2.json). The draft exporter and PR comment reader also accept [version 1](../evaluation/results/httpx-query-params/report.json), where case accounting and stored IDs can be absent. `schema_version` is an integer major version specific to behavior reports. Readers reject unknown versions. Historical reports need no rewrite.
-
-PR comments display returned values and field names as JSON. Quotes distinguish `"0"` from `0`. In a run of spaces, every second space appears as `\u0020` so the browser cannot collapse the difference.
+Discovery writes [version 2](../tests/data/behavior-v2.json). The draft exporter also accepts [version 1](../evaluation/results/httpx-query-params/report.json), where case accounting and stored IDs can be absent. `schema_version` is an integer major version specific to behavior reports. Readers reject unknown versions. Historical reports need no rewrite.
 
 When migrating a reader, treat missing v1 coverage as unknown. Use the original probe bytes for export. For fresh coverage, replay the recorded commit pair into a new directory. New exception comparisons can change which case reaches the limit first.
 
