@@ -1,135 +1,74 @@
-# Replay a Python workflow on two Git revisions
+# Replay Python calls on two Git revisions
 
-Behavior replay compares named cases or generated inputs on two Git revisions. After CI passes, choose a public API scenario to investigate. The report accounts for each planned case and records both outcomes for every confirmed difference. A reviewer decides which behavior the contract calls for. [Click stdin regression](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/click-replay.md)
+Use a probe when no test makes the call you care about. A probe calls your code with named inputs, and Undertow compares what it returns on two commits. Start with the [install guide](installation.md#first-review). This page explains probes, results and reports. The sections on [results](#read-the-result) and [coverage](#coverage) apply to every adapter.
 
-## Use the installed command
+## Choose inputs
 
-Start with the [quickstart](installation.md#first-review) or follow the [installation guide](installation.md). Run `undertow init --against main` in your project. Inspect the generated probe and configuration. For an existing trusted probe, create this [version 1 configuration](../schema/undertow-v1.schema.json) and adjust the project-relative file and declared imports.
+A probe is a self-contained Python file with a function `probe` that takes one positional argument and returns a small JSON value.
 
-```yaml
-version: 1
-name: stock
-python:
-  probe: ./undertow_probe.py
-  modules: [stock]
-max_findings: 2
-```
+- **Named inputs.** Declare `CASES` as a top-level dictionary literal with 1–40 entries, in review order. Names are unique, printable and 1–80 characters long. Values are JSON-compatible literals such as `None`, `{}`, a string or a nested list. [HTTPX example](../evaluation/probes/httpx_query_params.py)
+- **Generated inputs.** Annotate the argument as `int`, `float`, `Decimal` or a list of one of them, and leave out `CASES`. Undertow tries small numbers and literal thresholds from the change.
+- **Modules.** List every project module the probe exercises under `modules`. Undertow checks that each one loaded from the commit under review. Use concrete modules such as `click.testing` for packages whose parent is only a namespace.
 
-Cases live in the probe. Initialization uses changed typed declarations and generates named numeric samples for int and float, including literal thresholds. For Decimal or lists it uses the [annotation rules](#choose-inputs). Adjust the samples to your caller. Run `undertow doctor --against main`, then `undertow review --against main --output .undertow/stock`. To verify a finding later, run `undertow export --against main --evidence .undertow/stock --expect ask`. Use a fresh review directory on each run. The installed exporter stores both proofs and omits raw pytest logs.
+A probe is one target. Python stops after one finding by default. Raise `max_findings` (up to 40) to see later ones.
 
-## Probe a public API and export a pytest test
+## Read the result
 
-Use a current Python 3.11+ on Linux or macOS, Git and the dependencies needed on both revisions. Install `jsonschema==4.25.1` in the interpreter running discovery, branch review or draft export. The checkout Action uses `python3 -IB` from PATH, so install it in that environment before the step. Keep `actions/`, `src/undertow/` and `protocol/v1.schema.json` together in the checkout. The [coordinator](architecture.md#components-and-entry-points) and Python adapter need no other language runtime. Use trusted revisions. The CLI exports both commits to temporary directories and executes the selected modules. For a PR, use its merge base and exact head.
+Undertow compares typed values, so `0` differs from `False`. A finding must repeat on both sides and reproduce with that input alone.
 
-For a branch review, install pytest 8+ in the same Python environment. From the Undertow checkout, run the following command with the path to the target repository and your probe.
-
-```sh
-python3 -IB actions/behavior-replay/review.py \
-  --repo /path/to/project --against main --head my-feature \
-  --probe path/to/probe.py --probe-module myproject.api --expect ask
-```
-
-`--head` defaults to the target repository's committed HEAD. Both refs must be available locally. The command resolves them once and compares the candidate to the merge base. It prints the first reproducible input and both outcomes by default. At the prompt, choose `base`, `head`, or `skip`. With no expectation, an interactive terminal prompts and a noninteractive run keeps the report.
-
-Each run uses a fresh directory under `.undertow/` in the caller’s working directory. You can supply a new directory with `--output`. The `replay/` subdirectory contains the JSON evidence and Markdown summary. When you choose a side, Undertow runs the same standalone test on both snapshots. It saves `test_undertow_regression.py` if the chosen side passes and the other side fails at the generated assertion with the observed result. The per-side pytest logs and `verification.json` record the checks. A failed verification exits nonzero. The test can then run in your suite independently of Undertow.
-
-### Read the result
-
-Read the status together with [coverage](#coverage) and the case reasons. Replay compares sorted JSON, so a return of numeric `0` differs from boolean `false`. A finding must repeat on both sides and reproduce with that case alone.
-
-| Replay status | Discovery exit | Example |
+| Replay status | Exit | Meaning |
 | --- | --- | --- |
-| `observed_difference` | 0 | At least one finding, even if another case was unsupported or a later target failed. |
-| `no_observed_difference` | 0 | A stable control matched. A second, unsupported result would leave the same status with partial coverage. |
-| `unavailable` | 1 | No findings and a target could not be compared or a candidate failed confirmation. An unchanged control can still count toward coverage. |
+| `observed_difference` | 0 | At least one finding. Other cases may have gaps. |
+| `no_observed_difference` | 0 | Something was compared and nothing differed. Check for unsupported cases. |
+| `unavailable` | 1 | No finding, and a target could not be compared. |
 
-`review.py` keeps that exit code for report-only reviews and skipped exports. A verification failure returns 1 even when replay found a difference. Invalid command syntax returns 2. See the [executable matrix](../CONTRIBUTING.md#replay-reliability-matrix).
+An exception is identified by its class name. Messages are ignored, and classes with the same name in different modules count as equal. `ImportError`, a missing dependency or a module that fails to load makes the batch unavailable. Results longer than 400 JSON characters are left out instead of being cut.
 
-Verification runs only the selected test, with project pytest configuration, conftest files and automatic plugin loading disabled. Each side has 30 seconds. Check the commit IDs, evidence ID, `expect`, `verified` and the two outcomes in `verification.json`. Only a failure at the generated assertion with the recorded opposite outcome counts as `fail`. An unrelated assertion gives `unavailable`. A timeout gives `timeout`. Run your ordinary suite with the saved test before adopting it.
-
-### Review more than one difference
-
-Add `--max-findings 2` to `review.py` or `discover.py` to request up to two confirmed differences per target. The default is one. The allowed range is 1–40. A probe is one target. Direct discovery applies the cap separately to each function. Findings follow target and input order. Only confirmed differences use a slot.
-
-When several findings appear, `--expect ask` prompts for a finding number or full evidence ID before asking which outcome to keep. Enter `skip` or leave either answer blank to keep only the evidence.
-
-For a scripted export, supply `--expect base` or `--expect head`. With several findings you must also pass one full ID from the report. For example, after a report-only run, repeat the same comparison with `--max-findings 2 --finding "$EVIDENCE_ID" --expect head`. Use the same committed revisions, probe and modules. The ID must match exactly one finding in the new run. The CLI verifies just that finding and records its ID in `verification.json`. The report keeps every confirmed difference.
-
-### Choose inputs
-
-A trusted, self-contained probe takes one positional argument and returns a small JSON value. For named inputs, declare `CASES` as a top-level dictionary literal in the probe file. Each key is a unique, printable name (1–80 characters). Each value is one JSON-compatible Python literal, such as `None`, `{}`, a string, or a nested list. Supply 1–40 cases, in the order you want reviewed. Reports and exported tests use the actual value. [HTTPX example](../evaluation/probes/httpx_query_params.py)
-
-For generated inputs, annotate the argument as `int`, `float`, `Decimal` or a list of one of those types. These annotations retain their original generated-input behavior, including for older probes that use a private lookup called `CASES`. For named cases, leave the argument unannotated or give it a different annotation. Name the project modules the probe exercises with `--probe-module`. Repeat the flag for multiple modules. Undertow checks that each declared module actually loaded from that revision. Use concrete modules such as `click.testing` for packages with namespace-only parents. [Click example](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/probes/click_stdin.py)
-
-### Compare exact commits or export a saved report
-
-The lower-level commands accept full commit SHAs and a fresh output directory. They also work with saved reports and numeric probes from earlier runs.
-
-```sh
-python3 -IB actions/behavior-replay/discover.py \
-  --repo /path/to/project --base "$BASE_SHA" --head "$HEAD_SHA" \
-  --probe path/to/probe.py --probe-module myproject.cli --output .undertow/probe-run
-
-python3 -IB actions/behavior-replay/write_test.py \
-  --report .undertow/probe-run/report.json --probe path/to/probe.py \
-  --expect base --output .undertow/test_behavior_regression.py
-```
-
-Choose `--expect base` when the existing behavior is the reviewed contract or `--expect head` when the new behavior is intentional. The exporter binds the test to the probe digest in the finding. Adapter v1 exchanges UTF-8 draft text and limits each request and response to 256 KiB. An invalid or oversized message cannot produce a verified test. It copies the probe and adds a pytest assertion for the chosen outcome. Use `--finding EVIDENCE_ID` when selecting from multiple findings. Run the resulting test against both revisions before adding it to your suite. [Generated example](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/results/click-probe/test_undertow_stdin.py)
-
-`discover.py` writes `report.json` and `summary.md` directly in its output directory. A successful `write_test.py` invocation produces a **draft**. It never runs pytest or creates a verification record.
-
-### Behavior report schema
-
-Discovery writes [version 2](../tests/data/behavior-v2.json). The draft exporter also accepts [version 1](../evaluation/results/httpx-query-params/report.json), where case accounting and stored IDs can be absent. `schema_version` is an integer major version specific to behavior reports. Readers reject unknown versions. Historical reports need no rewrite.
-
-When migrating a reader, treat missing v1 coverage as unknown. Use the original probe bytes for export. For fresh coverage, replay the recorded commit pair into a new directory. New exception comparisons can change which case reaches the limit first.
-
-| Fields in version 2 | Meaning |
-| --- | --- |
-| `kind`, `status`, `notes` | `behavior`, one of [three replay statuses](architecture.md#confirming-a-difference), and an array of diagnostic strings. |
-| `base.sha`, `head.sha` | Full commit IDs in comparison order. |
-| `probe_modules`, `probe_sha256` | Declared imports for a probe and the SHA-256 of the exact source bytes when planning succeeds. Direct discovery uses the module path and function in `target`. |
-| `max_findings`, `coverage`, `cases` | Per-target cap, [totals and counts](#coverage), and ordered records with `target`, `index`, optional `case`, `disposition` and `reason`. A confirmed case links to its finding by `evidence_id`. |
-| `findings` | An ordered array. Each entry has `target`, input `type`, `input`, `base` and `head` observations, and `evidence_id`. Probe findings include `probe_sha256` and named inputs include `case`. Numeric inputs use decimal strings or lists of strings. Named inputs use JSON values. Each observation has either `returned` or `raised`. |
-
-The evidence ID is the lowercase SHA-256 hex digest of the finding without `evidence_id`, encoded with Python's `json.dumps(finding, sort_keys=True, separators=(",", ":")).encode("utf-8")`. This preserves v1 IDs. Neither display position nor the limit affects the ID. Use the report's commit pair alongside the ID to identify a particular comparison.
-
-## GitHub Actions
-
-Use the [PR check](pull-requests.md) for automatic reviews. It reports evidence and never changes the branch.
-
-For reproducibility, the [legacy manual workflow](examples/behavior-replay.yml) pins a v1 report producer and takes explicit commits, a probe and modules. The [checkout Action](../actions/behavior-replay/action.yml) exposes `steps.replay.outputs.status` independently of step success. Only a complete report and summary pair can be uploaded. See the [historical reference](../CONTRIBUTING.md#historical-reference) for that setup.
+An exported test runs alone, without the project's pytest configuration, conftest files or plugins. Run it with your ordinary suite before you commit it.
 
 ## Coverage
 
-The input generator tries small numeric samples and repeated list values. To try direct-function discovery on a specific diff, omit the probe flags when running `discover.py`. Direct discovery examines at most twelve modified modules and six eligible functions in a flat or conventional `src/` layout, and also tries literal numeric comparison boundaries.
-
-The terminal and `summary.md` show how much of the plan replay compared. In `report.json`, `cases` lists each target's inputs in order, with a zero-based index, optional case name, disposition and reason. The `coverage` object gives the planned, attempted and comparable totals, counts by disposition and a percentage.
-
-**Comparable coverage** divides unchanged cases and confirmed differences by attempted cases. An attempt starts when the coordinator evaluates an input from completed batches on both revisions. Repeats and confirmation runs count only once. With zero attempts, the comparison is unavailable and the percentage is `null`.
+**Comparable coverage** divides unchanged cases and confirmed differences by attempted cases. Repeats and confirmation runs count once. Zero attempts give no percentage. Always compare with the planned total too: if the first of six inputs gives a finding and the limit is one, coverage is 100% of one attempt and five inputs were never tried.
 
 | Disposition | Meaning | Counts toward |
 | --- | --- | --- |
 | `unchanged` | Stable observations match. | Attempted and comparable |
 | `confirmed_difference` | The difference repeats and reproduces with the input alone. | Attempted and comparable |
-| `unsupported` | A return fell outside the supported types or an observation exceeded the size limit. A valid JSON null is supported. | Attempted |
+| `unsupported` | A result has an unsupported type or is too large. | Attempted |
 | `unstable` | A revision gave different results on repeat. | Attempted |
-| `unconfirmed` | A difference disappeared or confirmation failed. Replay can try later inputs within its time budget. | Attempted |
-| `unavailable` | A required batch failed or an adapter could not observe this case. Some inputs may already have run. | Planned only |
-| `not_evaluated` | The coordinator reached the target's finding limit or ran out of time. A worker may already have executed these inputs in a batch. | Planned only |
+| `unconfirmed` | The difference did not reproduce alone, or confirmation failed. | Attempted |
+| `unavailable` | The batch failed, or the adapter could not observe this case. | Planned only |
+| `not_evaluated` | The finding limit or the time limit came first. | Planned only |
 
-In one local replay all targets share a 45-second comparison budget. The [Actions workflow](architecture.md#deadlines) also limits the complete invocation across groups. Each discovery, batch execution or single-case confirmation gets at most eight seconds within that budget, including the snapshot copy. A confirmation that times out leaves the current input unconfirmed. Replay retains earlier findings and tries later inputs while time remains.
+## Time limits and isolation
 
-If one case returns the same value and another consistently changes from `ValueError` to `TypeError` even when run alone, replay reports 2 of 2 comparable with one finding. Check the planned total even at 100%. If the first of six inputs produces a finding, replay compares one of one attempted and leaves five unevaluated. Coverage is partial whenever any planned case lacks a comparison.
+One local review has 45 seconds for all comparisons. Each batch and each single-input confirmation gets at most eight seconds, including the copy of the project. Each side of a verification gets 30 seconds. Pull request reviews have [further limits](architecture.md#deadlines).
 
-### Exceptions and isolation
+Every batch and confirmation starts in a fresh process with its own copy of the committed files. Inputs within a batch share memory and files, which is why a finding must also reproduce alone. Effects outside the copy, such as database changes and network requests, are not reset. See the [security guidance](../SECURITY.md).
 
-Python replay and exported tests identify an exception by `type(error).__name__`. They ignore messages and treat identically named classes from different modules or scopes as equal. A change of class name or a switch between returning and raising in either direction can produce a finding. Replay excludes observations longer than 400 JSON characters instead of truncating names. Module loading failures and `ImportError` (including missing dependencies during a call) make a batch unavailable. This also excludes APIs that deliberately raise `ImportError`. Failed pytest setup or imports prevent verification.
+## Behavior report schema
 
-Each repeat batch and each single-case confirmation starts in a fresh process with its own copy of the committed files and probe. Cases within a batch still share memory and files. If an earlier case creates a file that a later difference depends on, replay marks that difference `unconfirmed` and tries later candidates within the time budget. Each verification side also gets a fresh snapshot and test copy.
+`report.json` has an integer `schema_version` that belongs to this report kind alone. Python reviews write [version 2](../tests/data/behavior-v2.json). Readers also accept [version 1](../evaluation/results/httpx-query-params/report.json), where case records and IDs can be absent, and reject unknown versions.
 
-Use trusted code. Resetting these directories leaves external effects such as writes outside the snapshots, database changes and network requests untouched. See the [security guidance](../SECURITY.md).
+| Fields | Meaning |
+| --- | --- |
+| `kind`, `status`, `notes` | `behavior`, a status from the table above, and diagnostics |
+| `base.sha`, `head.sha` | Full commit IDs |
+| `probe_modules`, `probe_sha256` | Declared modules and the hash of the probe |
+| `max_findings`, `coverage`, `cases` | The limit, the totals, and one ordered record per input with its disposition and reason |
+| `findings` | For each finding the target, input, both observations and `evidence_id`. An observation has either `returned` or `raised`. |
+
+The evidence ID is the lowercase SHA-256 of the finding without `evidence_id`, encoded with `json.dumps(finding, sort_keys=True, separators=(",", ":")).encode("utf-8")`. Position and limits do not affect it. Read it together with the commit pair.
+
+## Checkout scripts
+
+The scripts in [`actions/behavior-replay/`](../actions/behavior-replay/) do the same work from a source checkout and reproduce earlier reports. They need `jsonschema==4.25.1`, and pytest 8 or later to verify a test.
+
+- `review.py` compares a branch with its merge base and can verify a test. It accepts `--repo`, `--against`, `--head`, `--probe`, `--probe-module`, `--max-findings`, `--finding`, `--expect` and `--output`.
+- `discover.py` compares two full commit IDs. Without a probe it tries changed functions directly, for at most twelve modules and six functions.
+- `write_test.py` turns a saved report into an unverified draft. It never runs pytest.
+
+[Contributing](../CONTRIBUTING.md#reproduce-a-python-review) has a complete example. The [checkout Action](../actions/behavior-replay/action.yml) and its [manual workflow](examples/behavior-replay.yml) remain for callers that pin them.
 
 ## Replay an HTTPX query change
 

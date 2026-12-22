@@ -30,9 +30,11 @@ The [consumer workflow](examples/undertow-pr.yml) pins the reusable workflow to 
 
 Each operation exchanges one request file and one response file. Files keep project output separate from protocol messages. The [protocol](../src/undertow/protocol.py) validates the [v1 schema](../protocol/v1.schema.json), request identity, ordered outcomes and advertised capabilities. A worker may support execution alone. Discovery, generation and verification are independent capabilities. Protocol, project configuration and saved report formats have independent versions so old evidence remains readable.
 
-- [Python](behavior-replay.md) and [JavaScript or TypeScript](javascript-replay.md) expose typed observations and support verified export. Native tests use the built-in Node runner on Node 24 or 26. A clean TypeScript build prevents stale JavaScript from hiding a change.
-- [Command replay](command-replay.md) covers other toolchains through exit status and selected streams.
-- [HTTP replay](http-replay.md) passes a bound loopback socket to a fresh service for each case. This avoids a race between choosing and binding a port. Each case has fresh fixture storage. Only a complete ordered request sequence yields an observation.
+Three choices shape the [Python](behavior-replay.md), [JavaScript](javascript-replay.md), [command](command-replay.md) and [HTTP](http-replay.md) adapters.
+
+- Native tests use Node's built-in runner, so an exported test adds no dependency. A clean TypeScript build prevents stale JavaScript from hiding a change.
+- Command replay compares exit status and output, which covers every other toolchain without a new adapter.
+- HTTP replay passes an open socket to the service instead of a port number. This avoids a race between choosing a port and binding it.
 
 See the [adapter contract](adapters.md) for wire examples and compatibility tests.
 
@@ -46,13 +48,7 @@ Actions takes reviewed configuration and probes from the target tip. It compares
 
 Repeated batches establish stability on each side. A differing case must also reproduce alone on both sides. This rejects differences that depend on an earlier case. Compare typed values, including exception identities. A setup failure cannot stand in for an application exception.
 
-| Replay status | Interpretation |
-| --- | --- |
-| `observed_difference` | At least one finding was confirmed. Other cases may have gaps. |
-| `no_observed_difference` | Each selected target had a comparable case and no target diagnostic. Check for unsupported or unstable inputs. |
-| `unavailable` | No finding and either no eligible target or a target diagnostic. Inspect the reasons. |
-
-The [coverage calculation](behavior-replay.md#coverage) uses attempted cases as its denominator. Also read the planned count and exclusions. An empty Actions plan is skipped. Zero attempts give unknown coverage.
+The guide defines each [status](behavior-replay.md#read-the-result) and how [coverage](behavior-replay.md#coverage) is counted. An empty Actions plan is skipped, and zero attempts give unknown coverage.
 
 ### A change the existing tests missed
 
@@ -128,5 +124,6 @@ A local checkpoint records remaining cases. Cancellation can lose it. A controll
 - **Committing tests from a pull request.** A reviewer could paste a finding reference into a manual workflow, and an isolated job then committed one test to the PR branch. It needed write access to the repository and more code than the comparison it served. `undertow keep` saves a test locally, where its author can read it before committing. A comment left by a caller that had this workflow can still be updated.
 - **The v0.5 source review engine and the replay comment Action.** Nothing in the current product called them.
 - **Earlier evaluation evidence.** It supports past decisions, not current use. Only the evaluation of `undertow try` stays in the tree.
+- **Repeated documentation.** Statuses, coverage, settings, limits and security rules were explained in several guides. Each now has one home, and the other guides link to it.
 
 Installed callers pin exact commits, so removing a file here changes nothing for them.

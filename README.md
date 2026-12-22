@@ -74,11 +74,7 @@ Undertow saves the test only after it passes on the commit you chose and fails o
 
 ## When do you need a probe?
 
-When no test makes the call you care about.
-
-In our [retrospective run of HTTPX #3364](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md#what-the-probes-added), 1,425 tests passed on each commit with external network tests excluded. Undertow's [automatic discovery](docs/pull-requests.md#automatic-cases) skipped the `Request` class and **ran zero cases**.
-
-We wrote a [probe](evaluation/probes/httpx_query_params.py) to build a request and return its URL. We supplied `params={}` without specifying an expected result.
+When no test makes the call you care about. [HTTPX #3364](https://github.com/encode/httpx/pull/3364) is an example. 1,425 tests passed on both commits, with external network tests left out, and none of them made a request with `params={}`. We wrote a [probe](evaluation/probes/httpx_query_params.py) that does, without saying what the result should be.
 
 ```python
 def probe(params):
@@ -91,13 +87,7 @@ def probe(params):
 + https://example.invalid/
 ```
 
-The empty dictionary now clears the query. HTTPX [added its own test](https://github.com/encode/httpx/pull/3440) for that behavior after the refactor. We chose the new URL and [verified](evaluation/results/httpx-query-params/verification.json) that the [generated test](evaluation/results/httpx-query-params/test_undertow_regression.py) passed on the new commit and failed on the old one.
-
-[Reproduce the HTTPX comparison](docs/behavior-replay.md#replay-an-httpx-query-change)
-
-<a id="historical-benchmark"></a>
-
-> In an [earlier benchmark](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md#what-we-measured) across 21 Click and HTTPX comparisons, automatic discovery found no eligible functions. Four reusable probes reproduced **6 of 18** behavior changes known in advance.
+The empty dictionary now clears the query. HTTPX later [added its own test](https://github.com/encode/httpx/pull/3440) for that behavior. [Reproduce it](docs/behavior-replay.md#replay-an-httpx-query-change) or [write your own probe](docs/installation.md#write-a-scenario-by-hand).
 
 ## Review a pull request
 
@@ -116,8 +106,4 @@ The empty dictionary now clears the query. HTTPX [added its own test](https://gi
 | [Commands](docs/command-replay.md) | Exit status, stdout and stderr | Report only |
 | [Local HTTP](docs/http-replay.md) | Status codes and selected response fields | Report only |
 
-[Automatic inputs](docs/pull-requests.md#automatic-cases) cover selected single-argument Python functions and named JavaScript or TypeScript exports. Commands and HTTP require explicit scenarios.
-
-[Setup](docs/pull-requests.md#set-up-once) · [Dependencies](docs/pull-requests.md#project-dependencies) · [Workflow migration](docs/actions-migration.md)
-
-[Local guide](docs/installation.md) · [Architecture](docs/architecture.md) · [Five runnable examples](evaluation/replay-examples/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Glossary](GLOSSARY.md)
+[Local guide](docs/installation.md) · [GitHub Actions guide](docs/pull-requests.md) · [Architecture](docs/architecture.md) · [Five runnable examples](evaluation/replay-examples/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Glossary](GLOSSARY.md)
