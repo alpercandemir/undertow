@@ -72,14 +72,14 @@ def settings(args, overrides):
     return config
 
 
-def commits(args):
+def commits(args, warn=True):
     if not shutil.which("git"):
         raise ValueError("Install Git and make git available on PATH.")
     state = subprocess.run(["git", "-C", args.repo, "status", "--porcelain"], timeout=15,
                            env=environment(), capture_output=True)
     if state.returncode:
         raise ValueError("Use a Git working tree. Set --repo to its project root.")
-    if state.stdout:
+    if state.stdout and warn:
         print("Git working tree has uncommitted files. Only committed sources are compared.")
     if not shutil.which("cp"):
         raise ValueError("Install cp on PATH to copy snapshots.")

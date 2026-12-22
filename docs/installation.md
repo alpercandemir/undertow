@@ -28,7 +28,10 @@ undertow try
 
 This command is newer than the revision pinned above. Until the next release, install it from the default branch with `python -m pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git"`.
 
-- **What it compares.** On a branch, `HEAD` against the commit where the branch left the main branch. On the main branch, `HEAD` against the last commit you pushed, or its parent if everything is pushed. Use `--against` and `--head` to choose others. Uncommitted changes are not included.
+- **What it compares.** Your working tree, if it has changes, including new files that Git does not ignore. The output then says that uncommitted work is included. Otherwise `HEAD`.
+- **What it compares with.** On a branch, the commit where the branch left the main branch. On the main branch, uncommitted work is compared with `HEAD`. Without any, `HEAD` is compared with the last commit you pushed, or its parent if everything is pushed.
+- **How to choose other commits.** Use `--against` and `--head`. With either one, only committed sources are compared.
+- **What happens to your files.** Nothing. Your files, index, stash and branches stay as they are. Git keeps the compared version as a temporary commit that no branch points to and removes it in a later cleanup.
 - **Which Python it uses.** Your project's `.venv` or `venv` when there is one, otherwise the environment that runs Undertow. It needs Python 3.12 or later, pytest and your project's dependencies.
 - **What it runs.** Your tests on both commits, then the affected tests again to confirm each difference. Each run may take up to ten minutes. See the [security notes](../SECURITY.md#local-trial).
 
@@ -40,7 +43,7 @@ This command is newer than the revision pinned above. Until the next release, in
 | Existing tests that no longer pass | An old test fails without a different recorded result, or can no longer load. |
 | Changed, but no test reached it | Undertow has no evidence for these functions. |
 
-Exit 0 means the comparison ran, with or without differences. Exit 1 means nothing could be compared. The saved `report.json` holds every difference and both commit SHAs.
+Exit 0 means the comparison ran, with or without differences. Exit 1 means nothing could be compared. The saved `report.json` holds every difference and both commit SHAs. `head.uncommitted` tells whether the head is a temporary commit of your working tree.
 
 "No difference" covers only the calls your tests make. To check other inputs, or to export a verified test, write a scenario as shown below.
 
@@ -254,6 +257,7 @@ Both review and export create fresh directories under REPO/.undertow by default.
 | Directory `.[pytest]` is not installable | Run the local install from the Undertow source root or use the [GitHub install](#install-for-your-project) from your project. |
 | Missing tarfile.data_filter | Check `python3 -c "from tarfile import data_filter"`. Update Python and recreate the environment if this fails. Some older 3.11 builds lack filtered extraction. |
 | No single merge base | Check both refs and fetch the relevant history. For unrelated histories or multiple common ancestors choose an explicit shared commit as the reference. |
+| `undertow try` finds no pytest | Create a `.venv` in your project with Python 3.12 or later. Install pytest and the project's dependencies there. |
 | No suggestion | Confirm a supported declaration changed between the commits or [write a scenario by hand](#write-a-scenario-by-hand). |
 | Invalid configuration | Check the indicated property against the [schema](../schema/undertow-v1.schema.json). Supply one adapter per file. Python cases live in the probe. |
 | Unavailable or partial comparison | Read the case reasons in summary.md. Check imports, preparation, source paths, fixture reset and [timeouts](architecture.md#deadlines). A small batch helps stay within the deadline. |

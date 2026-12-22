@@ -14,7 +14,7 @@
 undertow try
 ```
 
-That is the whole command. There is no configuration to write and no function to name. Undertow runs your existing Python tests on both commits, watches every result your code hands back, and shows the ones that differ.
+That is the whole command. There is no configuration to write and no function to name. Undertow runs your existing Python tests before and after your change, watches every result your code hands back, and shows the ones that differ.
 
 ```text
 Changed, and your tests still pass
@@ -50,7 +50,7 @@ cd your-project
 undertow try
 ```
 
-On a branch, it compares your latest commit with the point where you left the main branch. It runs the tests of both commits with your permissions, so [use it on code you trust](SECURITY.md#local-trial). [Options and output](docs/installation.md#compare-through-your-own-tests)
+Run it before you commit. Uncommitted work is included, new files too. On a branch, it compares with the point where you left the main branch. It runs the tests of both versions with your permissions, so [use it on code you trust](SECURITY.md#local-trial). [Options and output](docs/installation.md#compare-through-your-own-tests)
 
 <a id="what-changed-in-httpx"></a>
 

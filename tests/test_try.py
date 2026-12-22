@@ -7,6 +7,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+import venv
 
 from fixtures import local_environment
 
@@ -51,7 +52,7 @@ class Try(unittest.TestCase):
     def git(self, *args):
         return subprocess.check_output(["git", "-C", self.repo, *args], env=self.env, text=True).strip()
 
-    def commit(self, files):
+    def write(self, files):
         for name, content in files.items():
             path = self.repo / name
             if content is None:
@@ -59,16 +60,25 @@ class Try(unittest.TestCase):
             else:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content)
+
+    def commit(self, files):
+        self.write(files)
         self.git("add", "--all")
         self.git("commit", "--quiet", "-m", "Change")
         return self.git("rev-parse", "HEAD")
 
-    def undertow(self, *args, code=0):
-        run = subprocess.run([sys.executable, "-c", "from undertow.cli import main; raise SystemExit(main())",
+    def undertow(self, *args, code=0, python=sys.executable):
+        run = subprocess.run([python, "-c", "from undertow.cli import main; raise SystemExit(main())",
                               "try", *args], cwd=self.repo, env=self.env, text=True, capture_output=True, timeout=120)
         self.assertNotIn("Traceback", run.stderr)
         self.assertEqual(run.returncode, code, run.stdout + run.stderr)
         return run.stdout + run.stderr
+
+    def state(self):
+        """Read every project and Git file. Only new objects may appear after a run."""
+        return {path.relative_to(self.repo).as_posix(): path.read_bytes() for path in self.repo.rglob("*")
+                if path.is_file() and not path.is_relative_to(self.repo / ".git" / "objects")
+                and not path.is_relative_to(self.repo / ".undertow")}
 
     def report(self):
         path, = (self.repo / ".undertow").glob("try-*/report.json")
@@ -211,6 +221,99 @@ class Try(unittest.TestCase):
         self.assertIn("feed.inventory_response(2, 3)", self.undertow())
         self.assertEqual(self.git("status", "--short"), "")
 
+    def test_compares_uncommitted_work_with_the_last_commit_on_main(self):
+        self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST})
+        base = self.commit({"notes.txt": "An unpushed commit\n"})
+        # An older remote branch must not widen the comparison.
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD^")
+        self.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+        # The edited code needs a file that Git does not know yet.
+        self.write({"feed.py": "from stock import count\n" + BOOLEAN_FEED.replace("on_hand > reserved and on_hand - reserved",
+                                                                                  "count(on_hand, reserved)"),
+                    "stock.py": "def count(on_hand, reserved):\n    return on_hand > reserved and on_hand - reserved\n"})
+
+        output = self.undertow()
+
+        self.assertIn("Uncommitted work is included", output)
+        self.assertNotIn("Only committed sources", output)
+        self.assertIn("feed.inventory_response(2, 3)", output)
+        report = self.report()
+        self.assertEqual(report["base"]["sha"], base)
+        self.assertIs(report["head"]["uncommitted"], True)
+        # The recorded ID names exactly the bytes that were compared.
+        self.assertIn(report["head"]["sha"], output)
+        self.assertEqual(self.git("show", f"{report['head']['sha']}:stock.py"), (self.repo / "stock.py").read_text().strip())
+        self.assertEqual(self.git("rev-parse", f"{report['head']['sha']}^"), base)
+
+    def test_compares_uncommitted_work_with_the_point_where_the_branch_left_main(self):
+        shop = "def fee():\n    return 1\n\n\ndef tax():\n    return 1\n"
+        base = self.commit({"shop.py": shop, "test_shop.py": "from shop import fee, tax\n\n\n"
+                                                             "def test_shop():\n    assert fee() and tax()\n"})
+        self.git("switch", "--quiet", "--create", "refactor")
+        self.commit({"shop.py": (shop := shop.replace("1", "2", 1))})
+        self.write({"shop.py": shop.replace("1", "3")})
+
+        output = self.undertow()
+
+        self.assertIn("shop.fee()\n    before  1\n    after   2\n", output)
+        self.assertIn("shop.tax()\n    before  1\n    after   3\n", output)
+        self.assertEqual(self.report()["base"]["sha"], base)
+
+    def test_leaves_files_index_stash_and_refs_unchanged(self):
+        self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST, "old.py": "", "kept.py": ""})
+        self.write({"feed.py": FEED + "\n# stashed\n"})
+        self.git("stash", "--quiet")
+        self.write({"feed.py": FEED + "\n# staged\n", "staged.py": "", "old.py": None})
+        self.git("add", "--all")
+        self.write({"feed.py": BOOLEAN_FEED, "untracked.py": ""})
+        # Plain git status would refresh the index after this.
+        os.utime(self.repo / "kept.py", (1, 1))
+        before = self.state()
+        self.assertIn(".git/refs/stash", before)
+
+        self.assertIn("feed.inventory_response(2, 3)", self.undertow())
+
+        self.assertEqual(self.state(), before)
+
+    def test_leaves_ignored_and_generated_files_out_of_uncommitted_work(self):
+        ignore = self.work / "ignore"
+        ignore.write_text("personal.txt\n")
+        config = self.work / "gitconfig"
+        config.write_text(f"[core]\n\texcludesFile = {ignore}\n")
+        self.env["GIT_CONFIG_GLOBAL"] = str(config)
+        self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST, ".gitignore": "secret.txt\n.venv/\n"})
+        head = self.commit({"feed.py": BOOLEAN_FEED})
+        generated = {"secret.txt": "", "personal.txt": "", "__pycache__/feed.pyc": "", ".undertow/old/report.json": "{}",
+                     ".venv/pyvenv.cfg": "", "env/pyvenv.cfg": "",
+                     "env/lib/test_library.py": "def test_library():\n    assert False\n"}
+        self.write(generated)
+
+        # None of these is a change, so the last commit is still the one to compare.
+        output = self.undertow()
+
+        self.assertNotIn("ncommitted", output)
+        self.assertIn("feed.inventory_response(2, 3)", output)
+        report = self.report()
+        self.assertEqual((report["head"]["sha"], report["head"]["uncommitted"]), (head, False))
+
+        self.write({"new.py": ""})
+        self.assertIn("Uncommitted work is included", self.undertow())
+        latest = max((self.repo / ".undertow").glob("try-*/report.json"), key=lambda path: path.stat().st_mtime_ns)
+        work = json.loads(latest.read_text())["head"]["sha"]
+        self.assertEqual(self.git("diff", "--name-only", "HEAD", work), "new.py")
+
+    def test_explicit_commits_leave_uncommitted_work_out(self):
+        self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST})
+        head = self.commit({"notes.txt": ""})
+        self.write({"feed.py": BOOLEAN_FEED})
+
+        output = self.undertow("--against", "HEAD^")
+
+        self.assertIn("Only committed sources are compared", output)
+        self.assertNotIn("inventory_response", output)
+        report = self.report()
+        self.assertEqual((report["head"]["sha"], report["head"]["uncommitted"]), (head, False))
+
     def test_explains_a_project_without_tests(self):
         self.commit({"feed.py": FEED})
         self.commit({"feed.py": BOOLEAN_FEED})
@@ -233,6 +336,33 @@ class Try(unittest.TestCase):
 
         python.write_text("#!/bin/sh\necho 'No module named pytest' >&2\nexit 1\n")
         self.assertIn("No module named pytest", self.undertow(code=1))
+
+    def test_explains_how_to_get_pytest(self):
+        self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST})
+        self.commit({"feed.py": BOOLEAN_FEED})
+        # Undertow keeps its own dependencies here, but the project's tests cannot use pytest from them.
+        venv.create(self.work / "tool")
+        import yaml
+        self.env["PYTHONPATH"] += os.pathsep + str(Path(yaml.__file__).parents[1])
+
+        output = self.undertow(code=1, python=self.work / "tool" / "bin" / "python")
+
+        problem = output.splitlines()[-1]
+        self.assertIn("no .venv", problem)
+        self.assertIn("python3 -m venv .venv && .venv/bin/python -m pip install pytest", problem)
+        self.assertNotIn("ModuleNotFoundError", output)
+        self.assertNotIn("could not run", output)
+
+        venv.create(self.repo / ".venv")
+        problem = self.undertow(code=1).splitlines()[-1]
+        self.assertIn(f"Install pytest and your project's dependencies in {self.repo / '.venv'}", problem)
+
+    def test_counts_one_call(self):
+        self.commit({"shop.py": "def fee():\n    return 5\n",
+                     "test_shop.py": "from shop import fee\n\n\ndef test_fee():\n    assert fee()\n"})
+        self.commit({"shop.py": "def fee():\n    return 6\n"})
+
+        self.assertIn("1 call compared · 0 same · 1 changed", self.undertow())
 
     def test_names_a_decorated_function_rather_than_its_wrapper(self):
         shop = ("import functools\n\n\ndef logged(function):\n    @functools.wraps(function)\n"

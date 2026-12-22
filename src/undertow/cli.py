@@ -19,7 +19,7 @@ def parser():
     root.add_argument("--version", action="version", version=f"undertow {version('undertow')}")
     commands = root.add_subparsers(dest="command", required=True)
     for name, purpose in (
-        ("try", "Compare two commits through your existing Python tests. Needs no setup"),
+        ("try", "Check your change, committed or not, through your existing Python tests. Needs no setup"),
         ("init", "Suggest an editable scenario without running project code"),
         ("doctor", "Check a reviewed scenario and its prerequisites"),
         ("review", "Compare two commits and save evidence"),
@@ -45,7 +45,8 @@ def parser():
             command.add_argument("--output", type=Path, help="New directory (default fresh under REPO/.undertow)")
         command.add_argument("--against", help="Reference ref (default first parent of candidate)"
                              if name != "try" else "Reference ref (default where your branch left the main branch)")
-        command.add_argument("--head", help="Candidate ref (default HEAD)")
+        command.add_argument("--head", help="Candidate ref (default HEAD" + (
+            ", with uncommitted work unless --against is given)" if name == "try" else ")"))
         command.add_argument("--repo", type=Path, help="Project root (default current directory)")
     return root
 
@@ -53,9 +54,9 @@ def parser():
 def main():
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     args = parser().parse_args()
-    args.head = args.head if args.head is not None else "HEAD"
-    if args.against is None and args.command != "try":
-        args.against = args.head + "^"
+    if args.command != "try":  # try chooses its own defaults, which depend on the working tree.
+        args.head = args.head if args.head is not None else "HEAD"
+        args.against = args.against if args.against is not None else args.head + "^"
     try:
         from .onboarding import doctor, initialize, settings, UsageError
     except (ImportError, OSError, ValueError, KeyError):

@@ -1,4 +1,4 @@
-"""Compare two commits through the calls a project's own tests already make."""
+"""Compare a change with its starting point through the calls a project's own tests already make."""
 
 import ast
 import json
@@ -10,9 +10,9 @@ import subprocess
 import sys
 import tempfile
 
-from .git import environment, snapshots
+from .git import environment, snapshots, uncommitted
 from .onboarding import commits
-from .python.recorder import is_test
+from .python.recorder import is_test, NO_PYTEST
 
 RECORDER = Path(__file__).parent / "python" / "recorder.py"
 RUN_SECONDS = 600
@@ -46,13 +46,20 @@ def with_tests(source, tests, destination):
     return destination
 
 
-def starting_point(repo, head):
-    """Find where the work under review began: the main branch, or the previous commit when already on it."""
+def starting_point(repo, head, temporary):
+    """Find where the work under review began: the main branch, or the previous commit when already on it.
+
+    The commit before a temporary one is HEAD.
+    """
     def git(*arguments):
         result = subprocess.run(["git", "-C", repo, *arguments], env=environment(), text=True,
                                 capture_output=True, timeout=15)
         return result.stdout.strip() if not result.returncode else None
 
+    if temporary:
+        remote = git("symbolic-ref", "--short", "refs/remotes/origin/HEAD") or ""
+        if git("symbolic-ref", "--short", "HEAD") in ("main", "master", remote.removeprefix("origin/")):
+            return f"{head}^"
     commit = git("rev-parse", "--verify", "--end-of-options", f"{head}^{{commit}}")
     for ref in ("refs/remotes/origin/HEAD", "refs/heads/main", "refs/heads/master"):
         if commit and git("merge-base", ref, commit) not in (None, commit):
@@ -66,6 +73,13 @@ def interpreter(repo):
         if (repo / name / "bin" / "python").exists():
             return repo / name / "bin" / "python"
     return sys.executable
+
+
+def without_pytest(python):
+    if python == sys.executable:
+        return ("There is no .venv in this project and no pytest beside Undertow, so run python3 -m venv .venv && "
+                ".venv/bin/python -m pip install pytest and install your project's dependencies there too.")
+    return f"Install pytest and your project's dependencies in {python.parents[1]}, then run undertow try again."
 
 
 def record(python, tree, label, selection=()):
@@ -89,6 +103,8 @@ def record(python, tree, label, selection=()):
                     if isinstance(error, subprocess.TimeoutExpired):
                         raise Unavailable(f"The tests ran longer than {RUN_SECONDS} seconds on {label}.") from None
                     raise
+            if process.returncode == NO_PYTEST and not output.is_file():
+                raise Unavailable(without_pytest(python))
             if not output.is_file():
                 log.seek(0)
                 tail = log.read().decode(errors="replace").strip().splitlines()[-5:]
@@ -238,7 +254,7 @@ def display(report):
     same, changed, varied = (report["calls"][name] for name in ("same", "changed", "varied"))
     print()
     if changed:
-        print(f"{same + changed} calls compared · {same} same · {changed} changed")
+        print(f"{same + changed} call{'s' * (same + changed != 1)} compared · {same} same · {changed} changed")
         print("A change is not always a bug. You decide which ones you meant.")
     elif same:
         print(f"No difference in the {same} call{'s' * (same != 1)} your tests make. Other inputs may still differ.")
@@ -260,10 +276,15 @@ def save(repo, report):
 
 
 def run(args):
-    args.against = args.against or starting_point(args.repo, args.head)
-    base, head = commits(args)
+    automatic = args.against is None and args.head is None
+    temporary = uncommitted(args.repo) if automatic else None
+    args.head = temporary or args.head or "HEAD"
+    args.against = args.against or starting_point(args.repo, args.head, temporary)
+    base, head = commits(args, warn=not automatic)
     python = interpreter(args.repo)
-    print("Running your tests on both commits.", flush=True)
+    if temporary:
+        print("Uncommitted work is included. The head above is a temporary commit of your working tree.")
+    print("Running your tests on both versions.", flush=True)
     with snapshots(args.repo, base, head) as trees, tempfile.TemporaryDirectory() as directory:
         old, new = trees["base"].path, trees["head"].path
         before, after, result = compare(python, old, with_tests(new, old, Path(directory) / "new"), "existing")
@@ -278,7 +299,8 @@ def run(args):
         changed = [item for result in results for item in result["changed"]]
         same = sum(result["same"] for result in results)
         report = {"schema_version": 1, "kind": "observed_calls", "status": "unavailable",
-                  "base": {"sha": base}, "head": {"sha": head}, "tests": len(before["tests"]),
+                  "base": {"sha": base}, "head": {"sha": head, "uncommitted": bool(temporary)},
+                  "tests": len(before["tests"]),
                   "calls": {"same": same, "changed": len(changed),
                             "varied": sum(result["varied"] for result in results)},
                   "differences": distinct(changed), "stopped": stopped(before, after),

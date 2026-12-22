@@ -13,6 +13,7 @@ import threading
 import types
 
 TOOL = 4
+NO_PYTEST = 78  # exit status, distinct from Python's own 1 and 2
 MAX_NODES = 400
 MAX_TEXT = 20_000
 MAX_CALLS = 400  # per function and test
@@ -267,7 +268,12 @@ def main():
     output, temporary, *selection = sys.argv[1:]
     sys.argv[1:] = []
     from importlib.util import find_spec
-    import pytest
+    try:
+        import pytest
+    except ModuleNotFoundError as error:
+        if error.name != "pytest":
+            raise
+        sys.exit(NO_PYTEST)
 
     root = Path.cwd()
     recorder = Recorder(root, [(temporary, "<tmp>"), (str(root), ".")])
