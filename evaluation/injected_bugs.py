@@ -200,6 +200,11 @@ def executed(python, tree):
         trial.RECORDER = recorder
 
 
+def place(call):
+    """Identify a call. Newer versions of Undertow count the calls of each kind of thread separately."""
+    return call["test"], call["function"], call.get("thread"), call["index"]
+
+
 class Suite:
     """One version of a project's tests, with what it records on the clean commit."""
 
@@ -208,8 +213,7 @@ class Suite:
         start = time.monotonic()
         self.before, again = (trial.record(python, tree, "the clean commit") for _ in range(2))
         self.seconds = round((time.monotonic() - start) / 2, 1)
-        self.varying = {(call["test"], call["function"], call["index"])
-                        for call in trial.differences(self.before, again, "existing")[1]}
+        self.varying = {place(call) for call in trial.differences(self.before, again, "existing")[1]}
         self.unstable = {test for test in self.before["tests"].keys() | again["tests"].keys()
                          if self.before["tests"].get(test) != again["tests"].get(test)}
 
@@ -226,8 +230,7 @@ class Suite:
                 before, after, result = trial.compare(self.python, self.tree, new, "existing")
             except trial.Unavailable as error:
                 return {"tests": "fail", "shown": 0, "unavailable": str(error).splitlines()[0]}
-            changed = [item for item in result["changed"]
-                       if (item["test"], item["function"], item["index"]) not in self.varying]
+            changed = [item for item in result["changed"] if place(item) not in self.varying]
             # All other files are equal on both sides, so nearby inputs cannot differ there.
             runs = [{"calls": {test: {name: found for name, found in calls.items()
                                       if name.startswith(f"{bug['file']}::")}
