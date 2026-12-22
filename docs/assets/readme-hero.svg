@@ -2,6 +2,7 @@
 <title>A one-character change passes the tests. Undertow shows that order_total([20, 30]) changed from 50 to 55.</title>
 <style>@keyframes in{from{opacity:.2}}.step{animation:in .7s ease-out backwards}@media(prefers-reduced-motion:reduce){.step{animation:none}}</style>
 <rect width="800" height="452" rx="14" fill="#0a1628"/>
+<g transform="translate(0 0)">
 <clipPath id="card"><rect width="800" height="452" rx="14"/></clipPath><g clip-path="url(#card)"><path d="M0 420C130 380 250 380 400 414S670 448 800 398V452H0z" fill="#257de0" opacity=".28"/><path d="M0 440C160 408 280 448 430 436S690 408 800 430V452H0z" fill="#22d3ee" opacity=".3"/></g>
 <circle cx="28" cy="24" r="6" fill="#2b3d57"/>
 <circle cx="48" cy="24" r="6" fill="#2b3d57"/>
@@ -25,5 +26,6 @@
 <text x="28" y="344" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="17" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">     after   55</text>
 <text x="772" y="344" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="400" fill="#8b9bb0" text-anchor="end" xml:space="preserve">An order of exactly 50 now pays for shipping.</text>
 <text x="28" y="369" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="17" font-weight="400" fill="#8b9bb0" text-anchor="start" xml:space="preserve">     seen in tests/test_shop.py::test_order_total</text>
+</g>
 </g>
 </svg>

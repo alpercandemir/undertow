@@ -27,10 +27,7 @@ A test calls your code, receives a result and checks a part of it. Nobody looks 
 
 Undertow does. It runs your existing Python tests on the code before and after your change and compares every result they receive. You configure nothing, write no new tests, and no AI model is involved.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-how-it-works-dark.svg">
-  <img src="docs/assets/readme-how-it-works-light.svg" width="100%" alt="Your tests run on the old and the new code. Undertow compares every result, then repeats the run and leaves out what varies by itself.">
-</picture>
+<img src="docs/assets/readme-how-it-works.svg" width="100%" alt="Your tests run on the old and the new code. Undertow compares every result, then repeats the run and leaves out what varies by itself.">
 
 This happens in real projects too. [HTTPX #2998](https://github.com/encode/httpx/pull/2998) changed what `iter_text()` yields. One test received the different result and still passed. That change was a deliberate fix, so Undertow never says "bug". It shows what changed, and you decide whether you meant it.
 
@@ -38,10 +35,7 @@ This happens in real projects too. [HTTPX #2998](https://github.com/encode/httpx
 
 ### 400 planted bugs
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-injected-bugs-dark.svg">
-  <img src="docs/assets/readme-injected-bugs-light.svg" width="100%" alt="Bugs that Undertow showed. The tests run the code but check nothing: 117 of 170. Careful tests let the bug through: 7 of 47. No test runs the code: 0 of 48. The tests already fail: 261 of 285.">
-</picture>
+<img src="docs/assets/readme-injected-bugs.svg" width="100%" alt="Bugs that Undertow showed. The tests run the code but check nothing: 117 of 170. Careful tests let the bug through: 7 of 47. No test runs the code: 0 of 48. The tests already fail: 261 of 285.">
 
 **Undertow can stand in for a missing check. It cannot stand in for a missing input.** Careful tests check almost everything they receive, so a bug that gets past them usually needs an input that no test uses.
 
@@ -49,10 +43,7 @@ We put 400 small bugs into Click, sqlparse, boltons and structlog, one at a time
 
 ### 48 real pull requests
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-pull-requests-dark.svg">
-  <img src="docs/assets/readme-pull-requests-light.svg" width="100%" alt="Known changes that Undertow showed. First four projects: 8 of 20, with a false alarm on 0 of 8 pull requests that change nothing. Four more projects: 10 of 19, with a false alarm on 3 of 8.">
-</picture>
+<img src="docs/assets/readme-pull-requests.svg" width="100%" alt="Known changes that Undertow showed. First four projects: 8 of 20, with a false alarm on 0 of 8 pull requests that change nothing. Four more projects: 10 of 19, with a false alarm on 3 of 8.">
 
 **It depends on the project.** Undertow does well when tests call functions that return values, as in marshmallow and tomlkit. It showed nothing in Requests, where three of four changes sit behind a local test server. It also showed nothing in Rich, where some results go to a stream and a bug in Undertow, now fixed, hid others.
 
