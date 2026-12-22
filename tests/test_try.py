@@ -432,6 +432,118 @@ class Try(TrialProject):
         self.assertEqual(len(repeated), 6)
         self.assertGreater(min(repeated), 10, repeated)
 
+    def test_matches_calls_within_their_own_thread(self):
+        # Two threads call the same method. The change also decides which of them is faster.
+        shop = ("SERVER_FIRST = False\n\n\nclass Connection:\n    def __init__(self, *messages):\n"
+                "        self._messages = list(messages)\n\n    def read(self):\n        return self._messages.pop(0)\n")
+        test = ("import threading\nfrom shop import Connection, SERVER_FIRST\n\n\ndef test_both_ends():\n"
+                "    client, server = Connection('pong', 'bye'), Connection('ping', 'close')\n"
+                "    steps = [lambda: [client.read(), client.read()], lambda: [server.read(), server.read()]]\n"
+                "    turns = [threading.Event(), threading.Event()]\n\n"
+                "    def run(number):\n        assert turns[number].wait(10)\n        steps[number]()\n"
+                "        turns[1 - number].set()\n\n"
+                "    thread = threading.Thread(target=run, args=(1,))\n    thread.start()\n"
+                "    turns[SERVER_FIRST].set()\n    run(0)\n    thread.join()\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("False", "True").replace("self._messages.pop(0)",
+                                                                       "self._messages.pop(0).replace('close', 'stop')")})
+
+        self.undertow()
+
+        self.assertEqual([(item["before"], item["after"]) for item in self.report()["differences"]],
+                         [("'close'", "'stop'")])
+
+    def test_leaves_out_what_threads_share_by_chance(self):
+        # Chance decides which thread takes which item. Here the number of the run decides, as in the test for order.
+        runs = self.work / "runs"
+        runs.touch()
+        shop = ("from pathlib import Path\n\nRUNS = Path(" + repr(str(runs)) + ")\n"
+                "RUNS.write_text(RUNS.read_text() + '.')\nITEMS = ['pen', 'ink']\n"
+                "if len(RUNS.read_text()) in (2, 4, 5):\n    ITEMS.reverse()\n\n\n"
+                "def take():\n    return ITEMS.pop()\n\n\ndef fee():\n    return 5\n")
+        test = ("from concurrent.futures import ThreadPoolExecutor\nfrom shop import fee, take\n\n\n"
+                "def test_items():\n    with ThreadPoolExecutor() as pool:\n"
+                "        assert pool.submit(take).result() and pool.submit(fee).result()\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("return 5", "return 6")})
+
+        output = self.undertow()
+
+        self.assertNotIn("shop.take", output)
+        self.assertIn("1 call varied between runs", output)
+        self.assertIn("shop.fee()\n     before  5\n     after   6\n", output)
+
+    def test_lists_a_changed_input_only_in_the_thread_that_makes_the_call(self):
+        # The number of the run decides which thread is faster. The change gives the message of the server a new field.
+        runs = self.work / "runs"
+        runs.touch()
+        shop = ("from dataclasses import dataclass\nfrom pathlib import Path\n\nRUNS = Path(" + repr(str(runs)) + ")\n"
+                "RUNS.write_text(RUNS.read_text() + '.')\nSERVER_FIRST = len(RUNS.read_text()) in (2, 3)\n\n\n"
+                "@dataclass\nclass Message:\n    text: str\n\n\ndef send(message):\n    return len(str(message))\n")
+        test = ("import threading\nfrom shop import Message, send, SERVER_FIRST\n\n\ndef test_both_ends():\n"
+                "    server = threading.Thread(target=lambda: send(Message('pong')))\n"
+                "    if SERVER_FIRST:\n        server.start()\n        server.join()\n"
+                "    assert send('ping')\n    if not SERVER_FIRST:\n        server.start()\n        server.join()\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("text: str", "text: str\n    size: int = 4")})
+
+        self.undertow()
+
+        self.assertEqual([(item["function"], item["reason"], item["calls"], item["before"]["arguments"],
+                           item["after"]["arguments"]) for item in self.report()["not_compared"]],
+                         [("shop.py::send", "input_changed", 1, "Message(text='pong')", "Message(text='pong', size=4)")])
+
+    def test_compares_equal_inputs_when_pool_threads_swap_them(self):
+        # Each run starts with another amount. The change also replaces one of them, which must not move the others.
+        runs = self.work / "runs"
+        runs.touch()
+        shop = ("from pathlib import Path\n\nRUNS = Path(" + repr(str(runs)) + ")\nRUNS.write_text(RUNS.read_text() + '.')\n"
+                "FIRST = len(RUNS.read_text()) % 3\nORDER = ([20, 100, 101] * 2)[FIRST:FIRST + 3]\n\n\n"
+                "def fee(amount):\n    return 0 if amount >= 100 else 5\n")
+        test = ("from concurrent.futures import ThreadPoolExecutor\nimport shop\n\n\ndef test_fee():\n"
+                "    with ThreadPoolExecutor(1) as pool:\n        assert len(list(pool.map(shop.fee, shop.ORDER))) == 3\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace(">=", ">").replace("[20", "[1")})
+
+        self.undertow()
+
+        report = self.report()
+        self.assertEqual([(item["arguments"], item["before"], item["after"]) for item in report["differences"]],
+                         [("100", "0", "5")])
+        self.assertEqual(report["calls"], {"same": 1, "changed": 1, "varied": 0, "not_compared": 1})
+        self.assertEqual([(item["before"]["arguments"], item["after"]["arguments"]) for item in report["not_compared"]],
+                         [("20", "1")])
+
+    def test_a_busy_thread_does_not_use_up_the_limit_of_another(self):
+        shop = "def fee(amount):\n    return 0 if amount >= 100 else 5\n"
+        test = ("import threading\nfrom shop import fee\n\n\ndef test_fee():\n"
+                "    thread = threading.Thread(target=lambda: [fee(20) for _ in range(403)])\n"
+                "    thread.start()\n    thread.join()\n    assert fee(100) in (0, 5)\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace(">=", ">")})
+
+        self.undertow()
+
+        report = self.report()
+        self.assertEqual([(item["arguments"], item["before"], item["after"]) for item in report["differences"]],
+                         [("100", "0", "5")])
+        self.assertEqual([(item["reason"], item["calls"]) for item in report["not_compared"]], [("too_many_calls", 3)])
+
+    def test_matches_calls_when_the_function_of_a_thread_is_renamed(self):
+        shop = ("import threading\n\n\ndef fee(amount):\n    return 0 if amount >= 100 else 5\n\n\n"
+                "def start(action):\n    def run():\n        action()\n\n"
+                "    thread = threading.Thread(target=run)\n    thread.start()\n    thread.join()\n")
+        test = "from shop import fee, start\n\n\ndef test_fee():\n    start(lambda: fee(100))\n"
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace(">=", ">").replace("run", "work")})
+
+        self.undertow()
+
+        report = self.report()
+        self.assertEqual([(item["function"], item["before"], item["after"]) for item in report["differences"]],
+                         [("shop.py::fee", "0", "5")])
+        self.assertEqual(report["not_compared"], [])
+
     def test_compares_calls_that_contain_a_port_the_system_picked(self):
         shop = ("def page(server):\n    return f'{server}/stock'\n\n\n"
                 "def default():\n    return 'http://127.0.0.1:8080'\n")

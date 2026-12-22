@@ -22,7 +22,7 @@ from .python.version_file import share
 RECORDER = Path(__file__).parent / "python" / "recorder.py"
 RUN_SECONDS = 600
 NOT_STARTED = 4  # pytest.ExitCode.USAGE_ERROR, also used for a conftest.py that cannot be imported
-ORDER_REPEATS = 5  # more runs for results that differ only in order
+MORE_REPEATS = 5  # for results that can differ by chance
 REPEATED = 300  # tests to select by name
 NEARBY_SECONDS = 10  # per function and commit
 RECORDED, NEW_INPUTS = 20, 200  # per function
@@ -142,17 +142,47 @@ def counterpart(name, before, after):
     return moved[0] if len(moved) == 1 else None
 
 
-def pairs(base, head):
-    """Match the calls each test made with equal inputs on both commits."""
+def by_thread(calls):
+    """Separate the calls of each kind of thread. Sort those outside the main thread, where chance decides the order."""
+    found = {}
+    for *call, thread in calls:
+        found.setdefault(thread, []).append(call)
+    return {thread: sorted(own, key=lambda call: str(call[0])) if thread else own for thread, own in found.items()}
+
+
+def same_inputs(calls, others):
+    """Give each call one with equal inputs, because threads can overtake each other. The rest keeps its order."""
+    waiting = {}
+    for call in others:
+        waiting.setdefault(call[0], []).append(call)
+    found = [waiting[call[0]].pop(0) if waiting.get(call[0]) else None for call in calls]
+    rest = (call for left in waiting.values() for call in left)
+    return [call or next(rest, None) for call in found]
+
+
+def aligned(base, head):
+    """Give each call that a test made on the old commit its place and the call to compare it with, if there is one."""
     for test, functions in base["calls"].items():
         others = head["calls"].get(test, {})
         for name, calls in functions.items():
             other = counterpart(name, functions, others)
             moved = {"moved_to": other.split("::")[0]} if other not in (name, None) else {}
-            for index, ((arguments, before, cut), (now, after, short)) in enumerate(zip(calls, others.get(other, []))):
-                if arguments == now:
-                    yield {"function": name, "arguments": arguments, "before": before, "after": after,
-                           "test": test, "index": index, **moved}, cut or short
+            old, new = by_thread(calls), by_thread(others.get(other, []))
+            gone, added = [thread for thread in old if thread not in new], [thread for thread in new if thread not in old]
+            for thread, own in old.items():
+                # The change may have renamed the function that a thread runs.
+                partner = added[0] if [thread] == gone and len(added) == 1 else thread
+                answers = new.get(partner, [])
+                answers = same_inputs(own, answers) if thread or partner else [*answers, *[None] * len(own)]
+                for index, (call, answer) in enumerate(zip(own, answers)):
+                    yield {"function": name, "test": test, "thread": thread, "index": index, **moved}, call, answer
+
+
+def pairs(base, head):
+    """Match the calls each test made with equal inputs on both commits."""
+    for place, (arguments, before, cut), answer in aligned(base, head):
+        if answer and arguments == answer[0]:
+            yield {**place, "arguments": arguments, "before": before, "after": answer[1]}, cut or answer[2]
 
 
 def beyond_limit(base, head):
@@ -169,24 +199,21 @@ def stops(test, problems):
 
 def unmatched(base, head):
     """Find old calls that have no equal call on the new commit, in tests that both commits complete."""
-    for test, functions in base["calls"].items():
+    for place, (arguments, before, _), answer in aligned(base, head):
+        test = place["test"]
         if not head["tests"] or stops(test, base["problems"]) or stops(test, head["problems"]):
             continue  # The output lists these tests.
-        others = head["calls"].get(test, {})
-        for name, calls in functions.items():
-            answers = others.get(counterpart(name, functions, others), [])
-            for index, (arguments, before, _) in enumerate(calls):
-                found = {"function": name, "test": test, "index": index, "calls": 1}
-                if index >= len(answers):
-                    yield {**found, "reason": "not_called"}
-                elif arguments != answers[index][0]:
-                    yield {**found, "reason": "input_changed", "before": (arguments, before),
-                           "after": tuple(answers[index][:2])}
+        if answer is None:
+            yield {**place, "calls": 1, "reason": "not_called"}
+        elif arguments != answer[0]:
+            yield {**place, "calls": 1, "reason": "input_changed", "before": (arguments, before),
+                   "after": tuple(answer[:2])}
 
 
 def inputs(observed, item):
-    """List what one test passed to one function."""
-    return [arguments for arguments, *_ in observed["calls"].get(item["test"], {}).get(item["function"], [])]
+    """List what one test passed to one function in one kind of thread."""
+    calls = by_thread(observed["calls"].get(item["test"], {}).get(item["function"], []))
+    return [arguments for arguments, *_ in calls.get(item["thread"], [])]
 
 
 def differences(base, head, source):
@@ -195,8 +222,8 @@ def differences(base, head, source):
     for call, short in pairs(base, head):
         if call["before"] == call["after"]:
             if short:
-                cut.append({"function": call["function"], "test": call["test"], "index": call["index"], "calls": 1,
-                            "reason": "result_too_large"})
+                place = {name: call[name] for name in ("function", "test", "thread", "index")}
+                cut.append({**place, "calls": 1, "reason": "result_too_large"})
             else:
                 same += 1
             continue
@@ -206,9 +233,9 @@ def differences(base, head, source):
     return same, changed, cut
 
 
-def reordered(item):
-    """Only the order differs. This is also true for 12 and 21, which costs time but hides nothing."""
-    return sorted(item["before"]) == sorted(item["after"])
+def by_chance(item):
+    """Threads can overtake each other, or only the order differs. 12 and 21 cost time too, but nothing gets hidden."""
+    return item["thread"] is not None or sorted(item["before"]) == sorted(item["after"])
 
 
 def selected(tests, after):
@@ -240,11 +267,11 @@ def compare(python, old, new, source, selection=()):
     # A call belongs in the report only if its inputs do not vary by themselves.
     skipped = [item for item in alone if all(inputs(first, item) == inputs(second, item)
                                              for first, second in zip((before, after), again))]
-    # Two items have only two orders, so the same difference can appear twice by chance.
-    doubtful = [item for item in changed if reordered(item)]
-    for _ in range(ORDER_REPEATS):
+    # Two items have only two orders, and two threads too, so the same difference can appear twice by chance.
+    doubtful = [item for item in changed if by_chance(item)]
+    for _ in range(MORE_REPEATS):
         doubtful = confirmed(doubtful, repeat(doubtful))
-    changed = [item for item in changed if item in doubtful or not reordered(item)]
+    changed = [item for item in changed if item in doubtful or not by_chance(item)]
     return before, after, {"same": same, "changed": changed, "skipped": [*skipped, *cut, *beyond_limit(before, after)],
                            "varied": len(candidates) + len(alone) - len(changed) - len(skipped)}
 

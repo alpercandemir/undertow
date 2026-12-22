@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `undertow try` no longer mixes up calls that a test makes from several threads. It matched them by one common order, but which thread runs first can differ. A client and a server that call the same function could therefore look like a change, or fill the list of calls that were not fully compared. [How it works](docs/architecture.md#observed-calls)
+
 ## 0.11.0 · 2026-12-22
 
 `undertow try` compares more calls, tells you which ones it could not compare, runs on more projects and reports fewer differences that are not real. The commands and the workflow work as before.

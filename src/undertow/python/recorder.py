@@ -21,7 +21,7 @@ MAX_TEXT = 20_000
 MAX_NODES, MAX_DEPTH = 10_000, 20  # items in one value, and how deep they are nested
 # Objects without a repr often refer to each other, so each one uses up more of both limits.
 OBJECT_NODES, OBJECT_DEPTH = 25, 4
-MAX_CALLS = 400  # per function and test
+MAX_CALLS = 400  # per function, test and kind of thread
 GENERATOR, COROUTINE, ASYNC_GENERATOR = 0x20, 0x80, 0x200
 VARARGS, VARKEYWORDS = 0x04, 0x08
 NAMED = (type, types.ModuleType, types.FunctionType, types.MethodType, types.BuiltinFunctionType)
@@ -30,6 +30,7 @@ COMPARISONS = {"__eq__", "__ne__", "__hash__"}
 ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+")
 RANDOM_NAME = re.compile(r"(<tmp>/tmp)[a-z0-9_]{8}\b")
 NEW_SOCKET = socket.socket.__init__.__code__
+THREADING = threading.Thread.run.__code__.co_filename
 # Python places small objects in blocks of 16 to 512 bytes. A bytearray needs one byte more than its size.
 BLOCKS = range(15, 512, 16)
 PORT = re.compile(r"(?<![\w.])\d{4,5}(?!\w|\.\d)")
@@ -180,6 +181,17 @@ class Recorder:
             self.local.frames = []
         return self.local.frames
 
+    def thread(self):
+        """Name a thread after the function it runs. In a pool, chance decides which of the equal threads gets a call."""
+        if not hasattr(self.local, "thread"):
+            self.local.thread = None
+            frame = None if threading.get_ident() == threading.main_thread().ident else sys._getframe(1)
+            while frame:
+                if frame.f_code.co_filename != THREADING:
+                    self.local.thread = frame.f_code.co_qualname
+                frame = frame.f_back
+        return self.local.thread
+
     def start(self, code, offset):
         if code is NEW_SOCKET and not self.audited:
             if self.test is None:
@@ -211,7 +223,7 @@ class Recorder:
         if not from_test and (caller or frames):
             return
         name = self.name(path, code, frame)
-        calls = self.calls.setdefault(self.test, {}).setdefault(name, [])
+        calls = self.calls.setdefault(self.test, {}).setdefault(name, {}).setdefault(self.thread(), [])
         if len(calls) >= MAX_CALLS:
             omitted = self.omitted.setdefault(self.test, {})
             omitted[name] = omitted.get(name, 0) + 1
@@ -429,8 +441,9 @@ def main():
                         f"--basetemp={temporary}/pytest", *workers, *selection], plugins=[recorder])
     sys.monitoring.set_events(TOOL, 0)
     # Without a result there is nothing to compare. A generator function that nobody reads leaves no record either.
-    calls = {test: {name: [(record.arguments, result, record.cut) for record in records if (result := record.outcome())]
-                    for name, records in functions.items()}
+    calls = {test: {name: [(record.arguments, result, record.cut, thread) for thread, records in threads.items()
+                           for record in records if (result := record.outcome())]
+                    for name, threads in functions.items()}
              for test, functions in recorder.calls.items()}
     Path(output).write_text(json.dumps({"code": int(code), "tests": recorder.tests,
                                         "problems": recorder.problems, "failures": recorder.failures,

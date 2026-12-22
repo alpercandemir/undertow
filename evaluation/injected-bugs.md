@@ -45,7 +45,11 @@ We put 400 small bugs into four real projects, one at a time, and ran each proje
 
 **Undertow reported a difference in boltons that no bug caused.** One test runs a client and a server in two threads, and both call `read_ns`. Undertow matches calls by their order, and here the order depends on the threads. Comparing the clean commit with an identical copy gave the same report in 2 of 40 runs of that test file.
 
-It was the only finding for two bugs. We count neither as shown. One of them is on a line that no test ran, so the script itself counts 1 of 48 there. This is not fixed.
+It was the only finding for two bugs. We count neither as shown. One of them is on a line that no test ran, so the script itself counts 1 of 48 there.
+
+**We fixed this afterwards.** Undertow now separates the calls of each kind of thread. [How it works](../docs/architecture.md#observed-calls). How often the false report appears depends on timing. We compared identical code in that test 120 times, six at a time. Before the fix, 51 comparisons had a false report in one measurement and 16 in another. After it, none of 120 had. We also ran the 200 boltons and structlog bugs again. Both false reports are gone, and every other bug that was shown still is. The numbers above stay as measured. The script now also tells calls of different threads apart. This changes nothing for the version of Undertow that we measured.
+
+**A second cause is not fixed.** structlog runs its tests in random order with `pytest-randomly`, and one test leaves a value behind that changes the result of another. We found this after the evaluation, when 1 of 60 comparisons of identical code had a false report.
 
 ## How it works
 

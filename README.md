@@ -71,7 +71,7 @@ Run it before you commit. It includes uncommitted work and uses your project's `
 
 - **Calls that no test makes.** It names changed functions that no test reached. For some simple functions it also tries [inputs close to the tested ones](docs/architecture.md#inputs-close-to-observed-calls).
 - **Effects that are not results.** Text written to a stream or file, timing, log output and exception messages are not compared.
-- **Results that vary.** Random values and dates differ on every run, so they are left out. If a test calls the same function from several threads, their order can vary and [look like a change](evaluation/injected-bugs.md#false-report).
+- **Results that vary.** Random values and dates differ on every run, so they are left out. If a test calls the same function from several threads, their order can vary and [look like a change](evaluation/injected-bugs.md#false-report) in 0.11.0.
 - **Calls whose input changed.** If a model gets a new field, the old and the new call no longer match. Undertow lists them and shows both results, but you have to judge them.
 - **Changes behind a broken test.** Tests that fail on both versions are listed. A long list usually means that a dependency is missing.
 
