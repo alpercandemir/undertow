@@ -70,6 +70,18 @@ The report puts changes that no test noticed first. It also names changed functi
 
 This path does not use the adapter protocol. A finding can become an ordinary test, as described under [kept tests](#kept-tests).
 
+### Generated version files
+
+hatch-vcs and setuptools-scm write a Python file with the version, often `_version.py`, when they build a project. Git usually ignores it. A clean copy of a commit then lacks a file that the project imports, and no test can run. Undertow [copies this file](../src/undertow/python/version_file.py) from the working tree into both versions.
+
+- **It cannot cause a difference.** Both versions get the same bytes. If one commit contains a different file at that path, nothing is copied and the failed import is reported. The copy may name an older version, but it does so on both sides.
+- **The commits keep their identity.** The report names the exact commits and lists the added file under `version_files`. The output names it too.
+- **Only declared files are copied.** Ignored files often hold credentials. Undertow copies a file only if `pyproject.toml` names it as `version-file` for hatch-vcs, or as `version_file` or `write_to` for setuptools-scm. It must be a Python file inside the project that is not reached through a symbolic link. The report holds its path, not its content.
+- **Why from the working tree.** An ordinary local install writes the file there, editable or not. An installed package has other paths and can come from another release.
+- **Why not build each commit.** A build runs more code, may need the network and gives each commit its own version. Every result that contains the version would then differ.
+
+When the file does not exist yet, the output asks the user to install the project. Declarations in `setup.py` or `hatch.toml`, other generated code and `undertow review` are not covered.
+
 ### Inputs close to observed calls
 
 Tests often miss the exact value where a condition changes. If `amount >= 100` becomes `amount > 100` and no test uses 100, the observed calls agree. For some changed functions, Undertow therefore [varies recorded arguments](../src/undertow/python/nearby.py) and compares both commits again. The danger is calling something that sends, deletes or charges, so two independent barriers decide what runs.

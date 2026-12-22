@@ -198,6 +198,21 @@ class Keep(TrialProject):
         self.write({"shop.py": ""})
         self.assertIn("does not pass on your current code either", self.keep("new"))
 
+    def test_checks_a_project_with_a_generated_version_file(self):
+        shop = "from ._version import version\n\n\n" + SHOP
+        self.commit({"pyproject.toml": '[tool.setuptools_scm]\nversion_file = "src/shop/_version.py"\n',
+                     ".gitignore": "_version.py\n", "src/shop/__init__.py": shop, "tests/test_shop.py": SHOP_TEST})
+        self.write({"src/shop/_version.py": "version = '1.dev1'\n",
+                    "src/shop/__init__.py": shop.replace(">=", ">")})
+        self.undertow()
+        # The code changes once more, so the kept test also runs on a third version.
+        self.write({"src/shop/__init__.py": shop.replace(">= 100 else 5", "> 100 else 7")})
+
+        output = self.keep("old", "1")
+
+        self.assertIn("Passes on the old commit. Fails on the new one, where fee(100) gives 5.\n", output)
+        self.assertIn("Your current code gives 7, so this test fails until you change it.", output)
+
     def test_explains_which_finding_it_needs(self):
         self.commit({"shop.py": SHOP})
         self.assertIn("Run undertow try first.", self.keep("old", code=1))

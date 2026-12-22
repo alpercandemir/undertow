@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `undertow try` and `undertow keep` work on projects whose build writes a version file that Git ignores, such as urllib3 and humanize. Before, neither version could be imported. Both versions now get the same copy from your working tree. This covers files that `pyproject.toml` declares for hatch-vcs or setuptools-scm. If the file does not exist yet, the output says how to create it. [How it works](docs/architecture.md#generated-version-files)
 - `undertow try` gives the reason when pytest stops before it collects a test, for example because `conftest.py` cannot be imported. Before, it only said that no test ran.
 
 ## 0.10.0 · 2026-12-22
