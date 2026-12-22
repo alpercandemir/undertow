@@ -62,16 +62,21 @@ class Describe:
     def __call__(self, value):
         self.nodes = 0
         try:
-            text = ADDRESS.sub("", self.text(value, 0))
+            text = self.clean(self.text(value, 0))
         except Exception as error:
             # An observer must never raise inside the project's own call.
             return f"<unreadable: {type(error).__name__}>"
+        return text if len(text) <= MAX_TEXT else text[:MAX_TEXT] + "…"
+
+    def clean(self, text):
+        """Leave out what differs between two runs of the same code."""
+        text = ADDRESS.sub("", text)
         for path, label in self.places:
             text = text.replace(path, label)
         text = RANDOM_NAME.sub(r"\1", text)
         if self.ports:
             text = PORT.sub(lambda found: "<port>" if int(found[0]) in self.ports else found[0], text)
-        return text if len(text) <= MAX_TEXT else text[:MAX_TEXT] + "…"
+        return text
 
     def text(self, value, depth):
         self.nodes += 1
@@ -83,12 +88,27 @@ class Describe:
                 return self.container(value, kind, depth)
             if issubclass(kind, NAMED):
                 return getattr(value, "__qualname__", None) or value.__name__
+            if kind in (str, bytes, bytearray):
+                return self.string(value)
             if kind.__repr__ is not object.__repr__:
                 return repr(value)
             fields = ", ".join(f"{name}={self.text(item, depth + 1)}" for name, item in public_state(value))
             return f"{kind.__qualname__}({fields})"
         except Exception as error:
             return f"<{kind.__qualname__}, unreadable: {type(error).__name__}>"
+
+    def string(self, value):
+        """Write a long value only as far as the report shows it. As text, bytes can take four times their size."""
+        quotes = ("'", '"') if type(value) is str else (b"'", b'"')
+        size = 2 * MAX_TEXT
+        while size < len(value):
+            # repr() picks its quotes by those in the whole value, so the part gets one of each kind.
+            text = repr(value[:size] + value[:0].join(quote for quote in quotes if quote in value))
+            # Labels are shorter than paths, and the end of the part may cut a path in half.
+            if len(self.clean(text)) >= 2 * MAX_TEXT:
+                return text
+            size *= 2
+        return repr(value)
 
     def container(self, value, kind, depth):
         if kind is dict:
