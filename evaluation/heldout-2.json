@@ -1,0 +1,467 @@
+{
+  "schema": 1,
+  "kind": "heldout",
+  "protocol": {
+    "written": "2026-12-22, before undertow try ran on any of these pull requests",
+    "tool": "fd9ed28f9bb956989d2504cf4a9205bb92f69885",
+    "projects": "Four projects with different kinds of API, from organizations that the earlier sets do not use: an editable TOML parser, a Python code analyzer, a JSON Schema validator and a date library. Four projects and two reserves were chosen before any pull request was listed.",
+    "selection": [
+      "Walk the merged pull requests of the default branch from the newest, merged before 2026-12-22.",
+      "Eligible: a human author and a change to at least one .py file of the shipped package outside its tests.",
+      "Take the newest four with an expected caller-visible change and the newest two without one.",
+      "Skip release pull requests that only change a version number."
+    ],
+    "amended_before_the_first_run": [
+      "The first choice was urllib3, tomlkit, humanize and astroid. urllib3 and humanize import a _version.py that only their build creates, so pytest cannot import a clean checkout of them. Undertow compares clean checkouts, so we expect it to fail there too and did not try. The reserves jsonschema and arrow replaced them. The page with the results must name this limit.",
+      "Skipped astroid #3543, which changes results only on Python 3.13. The environments use 3.12.",
+      "Kept jsonschema #1416 as a control although its test patches a different function after the change, which may produce a finding."
+    ],
+    "rules": "The rules of heldout.json. The second sentence of found was added before the first run.",
+    "commits": "head is the commit that landed on the default branch, and base is its first parent.",
+    "labels": [
+      "One label for each separate effect that a caller of an existing entry point can see. New functions and constants have no old behavior and get no label.",
+      "Each stated input was run directly on both commits, without Undertow, on macOS with Python 3.12, and gave the stated results."
+    ],
+    "scoring": {
+      "found": "A listed finding shows the labelled change, before and after. It may show the same effect on another input.",
+      "missed": "Everything else. A changed function named only as not reached by a test is a miss. All labels of a pull request that could not be compared are misses.",
+      "false_report": "A finding on a pull request without a behavior change, or a finding that the pull request did not cause.",
+      "additional": "A finding that the pull request did cause but no label describes. Counted separately."
+    },
+    "environments": "One Python 3.12 environment per project with the project and its own test dependencies. jsonschema also has its format-nongpl extra."
+  },
+  "cases": [
+    {
+      "id": "tomlkit-736",
+      "repository": "python-poetry/tomlkit",
+      "source_url": "https://github.com/python-poetry/tomlkit",
+      "pr": 736,
+      "base": "064a44ce916b205e18c6d66a7bcae5fb79e132d6",
+      "head": "c923a4e08755c6fab3f81fe7c374e38b731ec7a3",
+      "classification": "bug_fix",
+      "label": "Put a space after the comma when a second entry is added to an inline table.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "InlineTable.append",
+          "input": "Parse a = {x = 1}, add y = 2 to the inline table and write the document.",
+          "before": "The result is a = {x = 1,y = 2}.",
+          "after": "The result is a = {x = 1, y = 2}.",
+          "evidence": "tests/test_items.py::test_adding_to_single_entry_inline_table_uses_spaced_separator"
+        }
+      ]
+    },
+    {
+      "id": "tomlkit-748",
+      "repository": "python-poetry/tomlkit",
+      "source_url": "https://github.com/python-poetry/tomlkit",
+      "pr": 748,
+      "base": "759ca3f2ba252ae28fc4e653054e1921ac4cac83",
+      "head": "064a44ce916b205e18c6d66a7bcae5fb79e132d6",
+      "classification": "bug_fix",
+      "label": "Keep the last line of a table on its own line when dumps sorts the keys.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "tomlkit.dumps",
+          "input": "Parse a table whose last line has no line break, such as [t] with z=2 and a=1, and call dumps(doc, sort_keys=True).",
+          "before": "The moved last line and the next key share one line, which is invalid TOML.",
+          "after": "Each key is on its own line.",
+          "evidence": "tests/test_api.py::test_sorted_keys_separate_moved_final_line"
+        }
+      ]
+    },
+    {
+      "id": "tomlkit-744",
+      "repository": "python-poetry/tomlkit",
+      "source_url": "https://github.com/python-poetry/tomlkit",
+      "pr": 744,
+      "base": "cb65540be3e66635ed3b400cb49d9a866e49222e",
+      "head": "759ca3f2ba252ae28fc4e653054e1921ac4cac83",
+      "classification": "bug_fix",
+      "label": "Reject whitespace that TOML does not allow after a number.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "tomlkit.parse",
+          "input": "Parse a=1 followed by a vertical tab or a form feed.",
+          "before": "The document is accepted.",
+          "after": "Parsing raises a ParseError.",
+          "evidence": "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers"
+        }
+      ]
+    },
+    {
+      "id": "tomlkit-738",
+      "repository": "python-poetry/tomlkit",
+      "source_url": "https://github.com/python-poetry/tomlkit",
+      "pr": 738,
+      "base": "e7a182469cb15a23332a093a278205181c8b4ff5",
+      "head": "cb65540be3e66635ed3b400cb49d9a866e49222e",
+      "classification": "bug_fix",
+      "label": "Keep the space after a local date inside arrays and inline tables.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "tomlkit.parse and as_string",
+          "input": "Parse a = [ 2020-01-01 ] and write it again.",
+          "before": "The space after the date is lost.",
+          "after": "The text is unchanged.",
+          "evidence": "tests/test_items.py::test_parse_date_followed_by_space_in_container"
+        }
+      ]
+    },
+    {
+      "id": "tomlkit-723",
+      "repository": "python-poetry/tomlkit",
+      "source_url": "https://github.com/python-poetry/tomlkit",
+      "pr": 723,
+      "base": "d2aa305673a01eafd0edda54ef07ebcb8902f4d4",
+      "head": "3cdcbde4f35afd83010fcd0a29e5f3665d674628",
+      "classification": "no_change",
+      "label": "Parse comments faster. The accepted text and the results are the same.",
+      "changes": []
+    },
+    {
+      "id": "tomlkit-704",
+      "repository": "python-poetry/tomlkit",
+      "source_url": "https://github.com/python-poetry/tomlkit",
+      "pr": 704,
+      "base": "7bf7284dbd622557d9909f8fee017a4cb169a139",
+      "head": "7133174ab7cc38bcab4d65d81a0e4d7d59edc0bf",
+      "classification": "no_change",
+      "label": "Look up and replace keys in tables faster. The results are the same.",
+      "changes": []
+    },
+    {
+      "id": "astroid-3465",
+      "repository": "pylint-dev/astroid",
+      "source_url": "https://github.com/pylint-dev/astroid",
+      "pr": 3465,
+      "base": "c6150af93ff8600fef573fbef1a5c500fafdb56a",
+      "head": "34a3c6b3af6a00087b5030b420aa53b428f28df7",
+      "classification": "bug_fix",
+      "label": "Keep the operand order when a reflected operation on a constant is inferred.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "NodeNG.inferred of a BinOp",
+          "input": "Infer 10 % True.",
+          "before": "The value is 1.",
+          "after": "The value is 0.",
+          "evidence": "tests/test_inference.py::InferenceTest::test_binary_op_int_and_bool_keeps_operand_order"
+        }
+      ]
+    },
+    {
+      "id": "astroid-3547",
+      "repository": "pylint-dev/astroid",
+      "source_url": "https://github.com/pylint-dev/astroid",
+      "pr": 3547,
+      "base": "bbc09b1b5ee8fe4532c3d069995f1aac53a49962",
+      "head": "c6150af93ff8600fef573fbef1a5c500fafdb56a",
+      "classification": "bug_fix",
+      "label": "Infer a dictionary with unpacking when one of its plain values is unknown.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "NodeNG.inferred of a Dict or its subscript",
+          "input": "Infer {**b, 'k': unknown}, or a lookup in such a dictionary.",
+          "before": "The result is Uninferable.",
+          "after": "The result is a Dict, and the lookup gives the possible values.",
+          "evidence": "tests/test_inference.py::InferenceTest::test_dict_inference_uninferable_item_with_unpack"
+        }
+      ]
+    },
+    {
+      "id": "astroid-3448",
+      "repository": "pylint-dev/astroid",
+      "source_url": "https://github.com/pylint-dev/astroid",
+      "pr": 3448,
+      "base": "9a1f5a230f1df3afd4be61ff8b9f3227d4135d0f",
+      "head": "73b220aabd3246f7d077e1be60e48ff39f3a501a",
+      "classification": "intentional_change",
+      "label": "Resolve distutils submodules without importing setuptools.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "interpreter._import.spec.find_spec",
+          "input": "Find distutils.util on a path that has its own distutils package.",
+          "before": "The location is the copy inside setuptools.",
+          "after": "The location is distutils/util.py on the given path.",
+          "evidence": "tests/test_modutils.py::test_find_spec_distutils_submodule_does_not_import_setuptools"
+        }
+      ]
+    },
+    {
+      "id": "astroid-3557",
+      "repository": "pylint-dev/astroid",
+      "source_url": "https://github.com/pylint-dev/astroid",
+      "pr": 3557,
+      "base": "13720bdfab55e0752f3e383dfd0dec1fc429368d",
+      "head": "9a1f5a230f1df3afd4be61ff8b9f3227d4135d0f",
+      "classification": "bug_fix",
+      "label": "Match module names case-sensitively on case-insensitive file systems.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "modutils.get_module_part",
+          "input": "On macOS, ask for the module part of package.Base when the package has base.py.",
+          "before": "The result is package.Base.",
+          "after": "The result is package.",
+          "evidence": "tests/test_modutils.py::test_get_module_part_respects_case_on_case_insensitive_filesystem"
+        }
+      ]
+    },
+    {
+      "id": "astroid-3499",
+      "repository": "pylint-dev/astroid",
+      "source_url": "https://github.com/pylint-dev/astroid",
+      "pr": 3499,
+      "base": "d5dbb66467678fd69b83d149132dbff164e058e1",
+      "head": "581cd425567b0e7fb3a31ce7515ce02f6f890fd4",
+      "classification": "no_change",
+      "label": "Use less memory and time to infer code that uses NumPy. The inferred values are the same.",
+      "changes": []
+    },
+    {
+      "id": "astroid-3501",
+      "repository": "pylint-dev/astroid",
+      "source_url": "https://github.com/pylint-dev/astroid",
+      "pr": 3501,
+      "base": "e3190c2a22a2386aca4ca0535c46735d62a64a9a",
+      "head": "a1753e195f448d35f602f0823149e413ad4c5a4f",
+      "classification": "no_change",
+      "label": "Refuse very large results earlier. The inferred values are the same.",
+      "changes": []
+    },
+    {
+      "id": "jsonschema-1300",
+      "repository": "python-jsonschema/jsonschema",
+      "source_url": "https://github.com/python-jsonschema/jsonschema",
+      "pr": 1300,
+      "base": "cfc180e53c0cd9a1f4c4e875a1bbf772c62973d1",
+      "head": "a677cbe190f35b016a8699067a08ab134aaa8511",
+      "classification": "bug_fix",
+      "label": "Choose the deepest error only among the most relevant errors of each subschema.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "exceptions.best_match",
+          "input": "Validate a value that breaks a shallow and a deeper rule in the same anyOf branch.",
+          "before": "The best match is the deeper error.",
+          "after": "The best match is the shallower error.",
+          "evidence": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_anyOf_traversal_for_single_shallower_errors_better_match"
+        },
+        {
+          "id": "2",
+          "flow": "exceptions.best_match",
+          "input": "Validate a value whose anyOf branches fail equally at two sibling properties.",
+          "before": "The best match is the error of one property.",
+          "after": "The best match is the anyOf error itself.",
+          "evidence": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_no_anyOf_traversal_for_two_properties_sibling_errors"
+        },
+        {
+          "id": "3",
+          "flow": "exceptions.best_match",
+          "input": "Validate [12, 13] when every item must be 37.",
+          "before": "The best match is the error at index 1.",
+          "after": "The best match is the error at index 0.",
+          "evidence": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_anyOf_traversal_for_single_sibling_errors_choose_first"
+        }
+      ]
+    },
+    {
+      "id": "jsonschema-1482",
+      "repository": "python-jsonschema/jsonschema",
+      "source_url": "https://github.com/python-jsonschema/jsonschema",
+      "pr": 1482,
+      "base": "ee670d9605aed790c8378c5a70fe03f9e0bbbdd9",
+      "head": "9f6fc68476453e5dac836cb38252f32e952481fe",
+      "classification": "bug_fix",
+      "label": "Compare the items of uniqueItems by structure. Described as a speed-up only.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "Validator.is_valid",
+          "input": "Validate [[1], [True], [1]] against {'uniqueItems': True}.",
+          "before": "The value is valid.",
+          "after": "The value is invalid.",
+          "evidence": "The project's new tests call the helper _utils.uniq. We found the effect by reading the change and ran it directly on both commits."
+        }
+      ]
+    },
+    {
+      "id": "jsonschema-1388",
+      "repository": "python-jsonschema/jsonschema",
+      "source_url": "https://github.com/python-jsonschema/jsonschema",
+      "pr": 1388,
+      "base": "6aadb8b7ad7f9d5eee58eed73df5a7d865dad34c",
+      "head": "18855d01f7839083efc5bad1ca67688a7177be42",
+      "classification": "intentional_change",
+      "label": "Check the iri and iri-reference formats with the format-nongpl extra.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "FormatChecker.conforms",
+          "input": "Check 'not an iri' against the format iri with the format-nongpl extra installed.",
+          "before": "The value conforms.",
+          "after": "The value does not conform.",
+          "evidence": "Run directly on both commits. No changed test makes this call."
+        }
+      ]
+    },
+    {
+      "id": "jsonschema-1390",
+      "repository": "python-jsonschema/jsonschema",
+      "source_url": "https://github.com/python-jsonschema/jsonschema",
+      "pr": 1390,
+      "base": "11455212a0ee246163b68aba586a865bda75142d",
+      "head": "b5572c9971358be547bbcf614a304f85886c1627",
+      "classification": "bug_fix",
+      "label": "Quote property names in json_path when they need it.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "ValidationError.json_path",
+          "input": "Read json_path of an error at the property 1.",
+          "before": "The path is $.1.",
+          "after": "The path is $['1'].",
+          "evidence": "jsonschema/tests/test_exceptions.py::TestJsonPathRendering::test_number"
+        }
+      ]
+    },
+    {
+      "id": "jsonschema-1444",
+      "repository": "python-jsonschema/jsonschema",
+      "source_url": "https://github.com/python-jsonschema/jsonschema",
+      "pr": 1444,
+      "base": "a7277432b0f7bcd0551f6e589d30457017125df4",
+      "head": "79ae4a9f32a3e89d3ff7a5bc6210e7dca42a8062",
+      "classification": "no_change",
+      "label": "Correct a comment.",
+      "changes": []
+    },
+    {
+      "id": "jsonschema-1416",
+      "repository": "python-jsonschema/jsonschema",
+      "source_url": "https://github.com/python-jsonschema/jsonschema",
+      "pr": 1416,
+      "base": "c3855b9bc9cc7264c3ea4d0eb056720f48eac654",
+      "head": "594e80dbf19a0b9becd9990ad3bef38f866c80e8",
+      "classification": "no_change",
+      "label": "Import urllib.request only when a remote reference is resolved. The results are the same.",
+      "changes": []
+    },
+    {
+      "id": "arrow-1264",
+      "repository": "arrow-py/arrow",
+      "source_url": "https://github.com/arrow-py/arrow",
+      "pr": 1264,
+      "base": "b423717da81aaf8117313b4b377efaa6413a9639",
+      "head": "2224255c4acc594d734cef0bbc83360452a67983",
+      "classification": "intentional_change",
+      "label": "Undo the 16-day fix of #1242.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "Arrow.humanize",
+          "input": "Humanize a date that is 16 days away.",
+          "before": "The text says 2 weeks.",
+          "after": "The text says a month.",
+          "evidence": "Run directly on both commits. No changed test makes this call."
+        }
+      ]
+    },
+    {
+      "id": "arrow-1242",
+      "repository": "arrow-py/arrow",
+      "source_url": "https://github.com/arrow-py/arrow",
+      "pr": 1242,
+      "base": "67ca577fb248ce9d803a9a85584b90a77ca989f0",
+      "head": "b423717da81aaf8117313b4b377efaa6413a9639",
+      "classification": "bug_fix",
+      "label": "Describe a difference of 16 days in weeks instead of a month.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "Arrow.humanize",
+          "input": "Humanize a date that is 16 days away.",
+          "before": "The text says a month.",
+          "after": "The text says 2 weeks.",
+          "evidence": "Run directly on both commits. No changed test makes this call."
+        }
+      ]
+    },
+    {
+      "id": "arrow-1234",
+      "repository": "arrow-py/arrow",
+      "source_url": "https://github.com/arrow-py/arrow",
+      "pr": 1234,
+      "base": "9da15b8fd2159c3b5c74ed6c505c22a6ec062332",
+      "head": "b247ad073d4c350270528edb5afff8e7f4f7d9e4",
+      "classification": "bug_fix",
+      "label": "Add weeks to the Afrikaans locale.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "Arrow.humanize",
+          "input": "Humanize a date 7 days ahead with locale af.",
+          "before": "The call raises ValueError.",
+          "after": "The text is in een week.",
+          "evidence": "tests/test_locales.py::TestAfrikaansLocale"
+        }
+      ]
+    },
+    {
+      "id": "arrow-1222",
+      "repository": "arrow-py/arrow",
+      "source_url": "https://github.com/arrow-py/arrow",
+      "pr": 1222,
+      "base": "7ccbe66122ca53d90acf9c69c37aa95c81a1fe89",
+      "head": "4c8c44aefc0e5504b9c3cbf0d6adbb0ec4aa4571",
+      "classification": "intentional_change",
+      "label": "Accept week_start in floor and ceil, and check it only for weeks.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "Arrow.floor and Arrow.ceil",
+          "input": "Call floor('week', week_start=7).",
+          "before": "The call raises TypeError.",
+          "after": "The call returns the Sunday that starts the week.",
+          "evidence": "tests/test_arrow.py::TestArrowSpan::test_floor_week_start"
+        },
+        {
+          "id": "2",
+          "flow": "Arrow.span",
+          "input": "Call span('day', week_start=0).",
+          "before": "The call raises ValueError.",
+          "after": "The call returns the span of the day.",
+          "evidence": "tests/test_arrow.py::TestArrowSpan::test_floor_ceil_week_start_ignored_for_non_week_frames"
+        }
+      ]
+    },
+    {
+      "id": "arrow-1201",
+      "repository": "arrow-py/arrow",
+      "source_url": "https://github.com/arrow-py/arrow",
+      "pr": 1201,
+      "base": "1d70d0091980ea489a64fa95a48e99b45f29f0e7",
+      "head": "0fe5f065718e5af3ab47903d1bec82d87d202a63",
+      "classification": "no_change",
+      "label": "Add the constant FORMAT_RFC3339_STRICT. Existing formats are the same.",
+      "changes": []
+    },
+    {
+      "id": "arrow-1010",
+      "repository": "arrow-py/arrow",
+      "source_url": "https://github.com/arrow-py/arrow",
+      "pr": 1010,
+      "base": "0a01d345cbdc2ef8391c8b02f4ac1d3009e73434",
+      "head": "b84ac0b36bcf9171cdbe79f7e0498796e2a2da1e",
+      "classification": "no_change",
+      "label": "Add docstrings to the parser.",
+      "changes": []
+    }
+  ]
+}

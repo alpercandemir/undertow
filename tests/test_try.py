@@ -171,6 +171,42 @@ class Try(TrialProject):
         self.assertNotIn("Changed", output)
         self.assertIn("1 result varied between runs", output)
 
+    def test_compares_calls_that_contain_a_port_the_system_picked(self):
+        shop = ("def page(server):\n    return f'{server}/stock'\n\n\n"
+                "def default():\n    return 'http://127.0.0.1:8080'\n")
+        test = ("import socket\nfrom shop import default, page\n\n\n"
+                "def free_port():\n    with socket.socket() as probe:\n        probe.bind(('127.0.0.1', 0))\n"
+                "        return probe.getsockname()[1]\n\n\n"
+                "def test_running_server():\n    with socket.create_server(('127.0.0.1', 0)) as server:\n"
+                "        assert page(f'http://127.0.0.1:{server.getsockname()[1]}')\n\n\n"
+                "def test_free_port():\n    assert page(f'http://localhost:{free_port()}')\n\n\n"
+                "def test_default():\n    assert default()\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("stock", "items").replace("8080", "9090")})
+
+        output = self.undertow()
+
+        self.assertNotIn("varied between runs", output)
+        self.assertEqual([(item["before"], item["after"]) for item in self.report()["differences"]], [
+            ("'http://127.0.0.1:<port>/stock'", "'http://127.0.0.1:<port>/items'"),
+            ("'http://localhost:<port>/stock'", "'http://localhost:<port>/items'"),
+            # The project chose this port itself.
+            ("'http://127.0.0.1:8080'", "'http://127.0.0.1:9090'")])
+
+    def test_looks_only_once_at_a_call_inside_the_project(self):
+        # Python reports each look to the hook that finds the picked ports, so more of them slow a whole suite down.
+        shop = ("def rate(amount):\n    return amount\n\n\n"
+                "def total(count):\n    return sum(rate(number) for number in range(count))\n")
+        test = ("import sys\nfrom shop import total\n\nlooks = []\n\n\ndef hook(event, arguments):\n"
+                "    if event in ('sys._getframe', 'builtins.id'):\n        looks.append(event)\n\n\n"
+                "def test_total():\n    sys.addaudithook(hook)\n    assert total(1000)\n    assert len(looks) < 1100\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("return sum(", "return 1 + sum(")})
+
+        self.undertow()
+
+        self.assertEqual(self.report()["failing"], [])
+
     def test_observes_generators_and_coroutines(self):
         jobs = ("def chunks():\n    yield 'a'\n    yield ''\n\n\nasync def load(size):\n    return size\n\n\n"
                 "def check(size):\n    if size > 3:\n        raise ValueError(size)\n")
@@ -186,6 +222,61 @@ class Try(TrialProject):
         self.assertIn("jobs.chunks()\n     before  yields 'a', ''\n     after   yields 'a'\n", output)
         self.assertIn("jobs.load(4)\n     before  4\n     after   '4'\n", output)
         self.assertIn("jobs.check(4)\n     before  raises ValueError\n     after   raises KeyError\n", output)
+
+    def test_a_returned_generator_shows_the_values_that_the_caller_reads(self):
+        tags = "made = []\n\n\ndef tags(count):\n    for number in range(count):\n        made.append(number)\n        yield number\n"
+        test = ("from tags import made, tags\n\n\ndef test_tags():\n    unread = tags(9)\n    assert unread and not made\n"
+                "    assert 1 in tags(3)\n    assert made == [0, 1]\n    assert not list(tags(0))\n    assert sum(tags(5))\n")
+        self.commit({"tags.py": tags, "test_tags.py": test})
+        # The function now hands out the generator of another one, which stops earlier.
+        self.commit({"tags.py": tags.replace("def tags(count):", "def tags(count):\n    return _tags(min(count, 4))\n\n\n"
+                                                                 "def _tags(count):")})
+
+        output = self.undertow()
+
+        self.assertIn("tags.tags(5)\n     before  yields 0, 1, 2, 3, 4\n     after   yields 0, 1, 2, 3\n", output)
+        self.assertIn("3 calls compared · 2 same · 1 changed", output)
+        self.assertNotIn("no longer pass", output)
+
+    def test_a_generator_dropped_halfway_does_not_hide_the_next_call(self):
+        tags = "def tags(count):\n    yield from range(count)\n\n\ndef again(count):\n    return tags(count)\n"
+        # Python 3.12.3 says nothing when a program drops a generator that it has not finished. Newer versions do.
+        test = ("import sys\nfrom tags import again, tags\n\nmonitoring = sys.monitoring\n\n\n"
+                "def read_one(reader):\n    assert next(reader) == 0\n"
+                "    events = monitoring.events.PY_THROW, monitoring.events.PY_UNWIND\n"
+                "    watching = [monitoring.register_callback(4, event, None) for event in events]\n    reader.close()\n"
+                "    for event, callback in zip(events, watching):\n        monitoring.register_callback(4, event, callback)\n\n\n"
+                "def test_tags():\n    for count in range(3, 9):\n        read_one(tags(count))\n"
+                "    assert list(again(2))\n    assert sum(tags(4))\n")
+        self.commit({"tags.py": tags, "test_tags.py": test})
+        self.commit({"tags.py": tags.replace("range(count)", "range(count - count // 4)")})
+
+        output = self.undertow()
+
+        self.assertIn("8 calls compared", output)
+        self.assertIn("tags.tags(4)\n     before  yields 0, 1, 2, 3\n     after   yields 0, 1, 2\n", output)
+
+    def test_shows_values_from_every_kind_of_returned_generator(self):
+        shop = "".join(f"def {name}(path):\n    return [path]\n\n\n" for name in ("names", "folders", "broken", "used", "loaded"))
+        changed = ("import os\n\n\ndef names(path):\n    return (name for name in 'ab')\n\n\n"
+                   "def folders(path):\n    return os.walk(path)\n\n\n"
+                   "def broken(path):\n    return (1 / 0 for name in 'ab')\n\n\n"
+                   "def used(path):\n    result = names(path)\n    list(result)\n    return result\n\n\n"
+                   "async def loaded(path):\n    return names(path)\n")
+        self.commit({"shop.py": shop.replace("def loaded", "async def loaded"), "test_shop.py":
+                     "import asyncio\nimport shop\n\n\ndef test_names():\n    assert list(shop.names('no'))\n\n\n"
+                     "def test_folders():\n    assert not list(shop.folders('no'))\n\n\n"
+                     "def test_broken():\n    assert list(shop.broken('no'))\n\n\n"
+                     "def test_used():\n    assert not list(shop.used('no'))\n\n\n"
+                     "def test_loaded():\n    assert next(iter(asyncio.run(shop.loaded('no'))))\n"})
+        self.commit({"shop.py": changed})
+
+        self.undertow()
+
+        self.assertEqual({item["function"]: item["after"] for item in self.report()["differences"]},
+                         {"shop.py::names": "yields 'a', 'b'", "shop.py::folders": "yields nothing",
+                          "shop.py::broken": "raises ZeroDivisionError", "shop.py::used": "yields nothing",
+                          "shop.py::loaded": "yields 'a'"})
 
     def test_compares_a_branch_with_the_main_branch(self):
         self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST})

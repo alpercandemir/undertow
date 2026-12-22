@@ -8,9 +8,11 @@ import inspect
 import json
 from pathlib import Path
 import re
+import socket
 import sys
 import threading
 import types
+import weakref
 
 TOOL = 4
 NO_PYTEST = 78  # exit status, distinct from Python's own 1 and 2
@@ -24,6 +26,8 @@ NAMED = (type, types.ModuleType, types.FunctionType, types.MethodType, types.Bui
 COMPARISONS = {"__eq__", "__ne__", "__hash__"}
 ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+")
 RANDOM_NAME = re.compile(r"(<tmp>/tmp)[a-z0-9_]{8}\b")
+NEW_SOCKET = socket.socket.__init__.__code__
+PORT = re.compile(r"(?<![\w.])\d{4,5}(?!\w|\.\d)")
 
 
 def is_test(relative):
@@ -46,10 +50,11 @@ def public_state(value):
 
 
 class Describe:
-    """Write a value as text. Keep type distinctions and leave out private state and addresses."""
+    """Write a value as text. Keep type distinctions and leave out private state, addresses and picked ports."""
 
-    def __init__(self, places):
+    def __init__(self, places, ports=()):
         self.places = places
+        self.ports = ports
 
     def __call__(self, value):
         self.nodes = 0
@@ -61,6 +66,8 @@ class Describe:
         for path, label in self.places:
             text = text.replace(path, label)
         text = RANDOM_NAME.sub(r"\1", text)
+        if self.ports:
+            text = PORT.sub(lambda found: "<port>" if int(found[0]) in self.ports else found[0], text)
         return text if len(text) <= MAX_TEXT else text[:MAX_TEXT] + "…"
 
     def text(self, value, depth):
@@ -97,9 +104,11 @@ class Recorder:
 
     def __init__(self, root, places):
         self.root = str(root) + "/"
-        self.describe = Describe(places)
+        self.ports, self.binding, self.audited = set(), [], False
+        self.describe = Describe(places, self.ports)
         self.files = {}
         self.open = {}
+        self.recorded = set()
         self.local = threading.local()
         self.test = None
         self.calls, self.tests, self.problems, self.failures = {}, {}, {}, {}
@@ -119,11 +128,25 @@ class Recorder:
         return self.local.frames
 
     def start(self, code, offset):
+        if code is NEW_SOCKET and not self.audited:
+            if self.test is None:
+                return  # Some libraries open a socket when they are imported.
+            # Python calls the hook for every event it knows, so tests without sockets should not pay for it.
+            self.audited = True
+            sys.addaudithook(self.audit)
         origin = self.origin(code.co_filename)
         if origin is None or origin[1]:
             return sys.monitoring.DISABLE
         path = origin[0]
         self.executed.add((path, code.co_qualname))
+        if code.co_qualname in self.recorded:
+            key = hash(sys._getframe(1))
+            if self.followed(key):
+                # The caller starts to read a generator that another function returned.
+                self.active().append(key)
+                return
+            # Python 3.12.3 does not say when a program drops a generator halfway. A new frame can get its key.
+            self.open.pop(key, None)
         if self.test is None or code.co_name.startswith("<") or code.co_name in COMPARISONS:
             return
         frame = sys._getframe(1)
@@ -135,13 +158,16 @@ class Recorder:
         calls = self.calls.setdefault(self.test, {}).setdefault(self.name(path, code, frame), [])
         if len(calls) >= MAX_CALLS:
             return
-        record = [self.arguments(code, frame), None]
-        if code.co_flags & GENERATOR:
-            record[1] = "yields nothing"
-            record.append([])
+        record = [self.arguments(code, frame), None, []]
         calls.append(record)
-        self.open[id(frame)] = record
-        frames.append(id(frame))
+        frames.append(self.keep(code, frame, record))
+
+    def keep(self, code, frame, record):
+        """Find the record again when this frame returns. Unlike id(), hash() is not reported to the audit hook."""
+        key = hash(frame)
+        self.recorded.add(code.co_qualname)
+        self.open[key] = record
+        return key
 
     def name(self, path, code, frame):
         """Name a decorated function after what the caller sees, not the wrapper around it."""
@@ -199,37 +225,81 @@ class Recorder:
             found = getattr(found, "__wrapped__", None)
         return None
 
-    def leave(self):
-        key = id(sys._getframe(2))
+    def followed(self, key):
+        """Tell whether an open record belongs to a returned generator. Only those also hold a reference to it."""
+        return len(self.open.get(key, ())) > 3
+
+    def leave(self, code):
+        if code.co_qualname not in self.recorded:
+            return None, None  # Most calls stay inside the project. Looking at each frame would be slow.
+        key = hash(sys._getframe(2))
         record = self.open.get(key)
         if record is not None and key in self.active():
             self.active().remove(key)
         return key, record
 
     def returned(self, code, offset, value):
-        key, record = self.leave()
+        if self.origin(code.co_filename) is None and not code.co_flags & GENERATOR:
+            return sys.monitoring.DISABLE  # Only project code and the generators it returns have a record.
+        key, record = self.leave(code)
         if record is not None:
-            if not code.co_flags & (GENERATOR | ASYNC_GENERATOR):
-                record[1] = self.describe(value)
             del self.open[key]
+            if code.co_flags & GENERATOR:
+                record[1] = record[1] or "yields nothing"
+            elif isinstance(value, types.GeneratorType):
+                self.follow(value, record)
+            elif not code.co_flags & ASYNC_GENERATOR:
+                record[1] = self.describe(value)
+
+    def follow(self, generator, record):
+        """Note what the caller reads from a returned generator. Reading it here would take the values away."""
+        if generator.gi_frame is None:
+            record[1] = "yields nothing"
+            return
+        key = hash(generator.gi_frame)
+        if self.followed(key) or key in self.open and generator.gi_suspended:
+            return  # The generator already belongs to an earlier call.
+
+        def dropped(_):
+            # Nothing runs when an unread generator goes away, and a later frame can get the same key.
+            if self.open.get(key) is record:
+                del self.open[key]
+
+        self.keep(generator.gi_code, generator.gi_frame, record)
+        record.append(weakref.ref(generator, dropped))
 
     def raised(self, code, offset, error):
-        key, record = self.leave()
+        key, record = self.leave(code)
         if record is not None:
             if not isinstance(error, GeneratorExit):
                 record[1] = f"raises {type(error).__name__}"
             del self.open[key]
 
     def yielded(self, code, offset, value):
-        _, record = self.leave()
+        _, record = self.leave(code)
         if record is not None and code.co_flags & GENERATOR and len(record[2]) < 100:
             record[2].append(self.describe(value))
             record[1] = f"yields {', '.join(record[2])}"
 
     def resumed(self, code, offset, error=None):
-        key = id(sys._getframe(1))
-        if key in self.open:
+        if code.co_qualname in self.recorded and (key := hash(sys._getframe(1))) in self.open:
             self.active().append(key)
+
+    def audit(self, event, arguments):
+        """Notice when a program asks for any free port. A port that it chose itself never gets here."""
+        if event == "socket.bind" and isinstance(arguments[1], tuple) and arguments[1][1:2] == (0,):
+            # An error here would reach the project. Without the port, its calls only stay unmatched.
+            with contextlib.suppress(Exception):
+                self.binding.append(weakref.ref(arguments[0]))
+                sys.monitoring.set_local_events(TOOL, sys._getframe(1).f_code, sys.monitoring.events.INSTRUCTION)
+
+    def bound(self, code, offset):
+        """Read the port right after bind returns, because the caller may close the socket at once."""
+        sys.monitoring.set_local_events(TOOL, code, 0)
+        while self.binding:
+            opened = self.binding.pop()()
+            with contextlib.suppress(OSError, TypeError):
+                self.ports.add(socket.SocketType.getsockname(opened)[1])
 
     def watch(self):
         monitoring = sys.monitoring
@@ -240,6 +310,7 @@ class Recorder:
         for event, handler in handlers.items():
             monitoring.register_callback(TOOL, event, handler)
         monitoring.set_events(TOOL, sum(handlers))
+        monitoring.register_callback(TOOL, events.INSTRUCTION, self.bound)
 
     # The methods below are pytest hooks.
 
@@ -286,7 +357,9 @@ def main():
     code = pytest.main(["-q", "-p", "no:cacheprovider", "--continue-on-collection-errors", f"--rootdir={root}",
                         f"--basetemp={temporary}/pytest", *workers, *selection], plugins=[recorder])
     sys.monitoring.set_events(TOOL, 0)
-    calls = {test: {name: [record[:2] for record in records] for name, records in functions.items()}
+    # Without a result there is nothing to compare. A generator function that nobody reads leaves no record either.
+    calls = {test: {name: [record[:2] for record in records if record[1] is not None]
+                    for name, records in functions.items()}
              for test, functions in recorder.calls.items()}
     Path(output).write_text(json.dumps({"code": int(code), "tests": recorder.tests,
                                         "problems": recorder.problems, "failures": recorder.failures,

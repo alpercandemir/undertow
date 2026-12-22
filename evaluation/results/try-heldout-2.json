@@ -1,0 +1,1686 @@
+{
+ "python": "3.12.13",
+ "platform": "darwin",
+ "cases": [
+  {
+   "id": "arrow-1264",
+   "classification": "intentional_change",
+   "seconds": 68.3,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "b423717da81aaf8117313b4b377efaa6413a9639"
+   },
+   "head": {
+    "sha": "2224255c4acc594d734cef0bbc83360452a67983",
+    "uncommitted": false
+   },
+   "tests": 1902,
+   "calls": {
+    "same": 22831,
+    "changed": 0,
+    "varied": 105
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "arrow/arrow.py::Arrow.humanize": "is a method"
+    }
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "arrow-1242",
+   "classification": "bug_fix",
+   "seconds": 68.1,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "67ca577fb248ce9d803a9a85584b90a77ca989f0"
+   },
+   "head": {
+    "sha": "b423717da81aaf8117313b4b377efaa6413a9639",
+    "uncommitted": false
+   },
+   "tests": 1902,
+   "calls": {
+    "same": 22831,
+    "changed": 0,
+    "varied": 105
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "arrow/arrow.py::Arrow.humanize": "is a method"
+    }
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "arrow-1234",
+   "classification": "bug_fix",
+   "seconds": 87.3,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "9da15b8fd2159c3b5c74ed6c505c22a6ec062332"
+   },
+   "head": {
+    "sha": "b247ad073d4c350270528edb5afff8e7f4f7d9e4",
+    "uncommitted": false
+   },
+   "tests": 1902,
+   "calls": {
+    "same": 25270,
+    "changed": 1,
+    "varied": 110
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "arrow/locales.py::Locale._format_timeframe",
+     "arguments": "'week', 1",
+     "before": "raises KeyError",
+     "after": "'een week'",
+     "test": "tests/test_locales.py::TestAfrikaansLocale::test_timeframes",
+     "index": 5,
+     "number": 1
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "arrow-1222",
+   "classification": "intentional_change",
+   "seconds": 75.6,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "7ccbe66122ca53d90acf9c69c37aa95c81a1fe89"
+   },
+   "head": {
+    "sha": "4c8c44aefc0e5504b9c3cbf0d6adbb0ec4aa4571",
+    "uncommitted": false
+   },
+   "tests": 1857,
+   "calls": {
+    "same": 39171,
+    "changed": 0,
+    "varied": 193
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "arrow/arrow.py::Arrow.ceil": "is a method",
+     "arrow/arrow.py::Arrow.floor": "is a method",
+     "arrow/arrow.py::Arrow.span": "is a method"
+    }
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "arrow-1201",
+   "classification": "no_change",
+   "seconds": 53.1,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "1d70d0091980ea489a64fa95a48e99b45f29f0e7"
+   },
+   "head": {
+    "sha": "0fe5f065718e5af3ab47903d1bec82d87d202a63",
+    "uncommitted": false
+   },
+   "tests": 1853,
+   "calls": {
+    "same": 22435,
+    "changed": 0,
+    "varied": 106
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [
+    {
+     "test": "tests/test_arrow.py::TestArrowConversion::test_anchorage_dst",
+     "reason": "assert datetime.timedelta(days=-1, seconds=54000) != datetime.timedelta(days=-1, seconds=54000)"
+    }
+   ],
+   "not_run": []
+  },
+  {
+   "id": "arrow-1010",
+   "classification": "no_change",
+   "seconds": 49.1,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "0a01d345cbdc2ef8391c8b02f4ac1d3009e73434"
+   },
+   "head": {
+    "sha": "b84ac0b36bcf9171cdbe79f7e0498796e2a2da1e",
+    "uncommitted": false
+   },
+   "tests": 1852,
+   "calls": {
+    "same": 22434,
+    "changed": 0,
+    "varied": 106
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [
+    {
+     "test": "tests/test_arrow.py::TestArrowConversion::test_anchorage_dst",
+     "reason": "assert datetime.timedelta(days=-1, seconds=54000) != datetime.timedelta(days=-1, seconds=54000)"
+    }
+   ],
+   "not_run": []
+  },
+  {
+   "id": "astroid-3465",
+   "classification": "bug_fix",
+   "seconds": 314.4,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "c6150af93ff8600fef573fbef1a5c500fafdb56a"
+   },
+   "head": {
+    "sha": "34a3c6b3af6a00087b5030b420aa53b428f28df7",
+    "uncommitted": false
+   },
+   "tests": 2913,
+   "calls": {
+    "same": 16767,
+    "changed": 5,
+    "varied": 86
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "astroid/nodes/node_ng.py::NodeNG.infer",
+     "arguments": "",
+     "before": "yields <Const.str l.0>",
+     "after": "yields Uninferable",
+     "test": "tests/test_inference.py::InferenceTest::test_binary_op_reflected_str_mod_does_not_format",
+     "index": 0,
+     "number": 4
+    },
+    {
+     "group": "new_test",
+     "function": "astroid/nodes/node_ng.py::NodeNG.inferred",
+     "arguments": "",
+     "before": "[<Const.int l.3>, <Const.int l.4>]",
+     "after": "[<Const.int l.4>, <Const.int l.3>]",
+     "test": "tests/test_inference.py::test_class_attribute_only_set_by_the_metaclass",
+     "index": 0,
+     "number": 5
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__dir__'",
+     "before": "[<FunctionDef.__dir__ l.0>, <FunctionDef.__dir__ l.0>, <BoundMethod __dir__ of builtins.object, <BoundMethod __dir__ of builtins.type]",
+     "after": "[<FunctionDef.__dir__ l.0>, <FunctionDef.__dir__ l.0>, <BoundMethod __dir__ of builtins.type, <BoundMethod __dir__ of builtins.object]",
+     "test": "tests/test_builder.py::test_arguments_of_signature",
+     "index": 0,
+     "number": 1
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__eq__'",
+     "before": "[<FunctionDef.__eq__ l.0>, <BoundMethod __eq__ of builtins.type, <BoundMethod __eq__ of builtins.object]",
+     "after": "[<FunctionDef.__eq__ l.0>, <BoundMethod __eq__ of builtins.object, <BoundMethod __eq__ of builtins.type]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 4,
+     "number": 2
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__format__'",
+     "before": "[<FunctionDef.__format__ l.0>, <BoundMethod __format__ of builtins.type, <BoundMethod __format__ of builtins.object]",
+     "after": "[<FunctionDef.__format__ l.0>, <BoundMethod __format__ of builtins.object, <BoundMethod __format__ of builtins.type]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 5,
+     "number": 3
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "astroid-3547",
+   "classification": "bug_fix",
+   "seconds": 316.4,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "bbc09b1b5ee8fe4532c3d069995f1aac53a49962"
+   },
+   "head": {
+    "sha": "c6150af93ff8600fef573fbef1a5c500fafdb56a",
+    "uncommitted": false
+   },
+   "tests": 2910,
+   "calls": {
+    "same": 16743,
+    "changed": 5,
+    "varied": 94
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "astroid/nodes/node_ng.py::NodeNG.inferred",
+     "arguments": "",
+     "before": "[Uninferable]",
+     "after": "[<Dict.dict l.6>]",
+     "test": "tests/test_inference.py::InferenceTest::test_dict_inference_ambiguous_value_with_unpack",
+     "index": 0,
+     "number": 4
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__delattr__'",
+     "before": "[<FunctionDef.__delattr__ l.0>, <BoundMethod __delattr__ of builtins.object, <BoundMethod __delattr__ of builtins.type]",
+     "after": "[<FunctionDef.__delattr__ l.0>, <BoundMethod __delattr__ of builtins.type, <BoundMethod __delattr__ of builtins.object]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 1,
+     "number": 1
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__format__'",
+     "before": "[<FunctionDef.__format__ l.0>, <BoundMethod __format__ of builtins.type, <BoundMethod __format__ of builtins.object]",
+     "after": "[<FunctionDef.__format__ l.0>, <BoundMethod __format__ of builtins.object, <BoundMethod __format__ of builtins.type]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 5,
+     "number": 2
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__gt__'",
+     "before": "[<FunctionDef.__gt__ l.0>, <BoundMethod __gt__ of builtins.type, <BoundMethod __gt__ of builtins.object]",
+     "after": "[<FunctionDef.__gt__ l.0>, <BoundMethod __gt__ of builtins.object, <BoundMethod __gt__ of builtins.type]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 9,
+     "number": 3
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "astroid-3448",
+   "classification": "intentional_change",
+   "seconds": 304.5,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "9a1f5a230f1df3afd4be61ff8b9f3227d4135d0f"
+   },
+   "head": {
+    "sha": "73b220aabd3246f7d077e1be60e48ff39f3a501a",
+    "uncommitted": false
+   },
+   "tests": 2907,
+   "calls": {
+    "same": 14271,
+    "changed": 4,
+    "varied": 87
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "astroid/interpreter/_import/util.py::is_namespace": "is not a plain function"
+    }
+   },
+   "differences": [
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__new__'",
+     "before": "[<FunctionDef.__new__ l.0>, <BoundMethod __new__ of builtins.object, <BoundMethod __new__ of builtins.type]",
+     "after": "[<FunctionDef.__new__ l.0>, <BoundMethod __new__ of builtins.type, <BoundMethod __new__ of builtins.object]",
+     "test": "tests/test_builder.py::BuilderTest::test_inspect_build0",
+     "index": 0,
+     "number": 1
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__dir__'",
+     "before": "[<FunctionDef.__dir__ l.0>, <BoundMethod __dir__ of builtins.type, <BoundMethod __dir__ of builtins.object]",
+     "after": "[<FunctionDef.__dir__ l.0>, <BoundMethod __dir__ of builtins.object, <BoundMethod __dir__ of builtins.type]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 2,
+     "number": 2
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__gt__'",
+     "before": "[<FunctionDef.__gt__ l.0>, <BoundMethod __gt__ of builtins.type, <BoundMethod __gt__ of builtins.object]",
+     "after": "[<FunctionDef.__gt__ l.0>, <BoundMethod __gt__ of builtins.object, <BoundMethod __gt__ of builtins.type]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 9,
+     "number": 3
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__init__'",
+     "before": "[<FunctionDef.__init__ l.0>, <BoundMethod __init__ of builtins.type, <BoundMethod __init__ of builtins.object]",
+     "after": "[<FunctionDef.__init__ l.0>, <BoundMethod __init__ of builtins.object, <BoundMethod __init__ of builtins.type]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 11
+    }
+   ],
+   "stopped": [],
+   "failing": [
+    {
+     "test": "tests/test_modutils.py::test_import_dotted_library",
+     "reason": "AttributeError: module 'unittest' has no attribute 'mock'"
+    },
+    {
+     "test": "tests/test_modutils.py::test_find_setuptools_pep660_editable_install",
+     "reason": "AttributeError: module 'unittest' has no attribute 'mock'"
+    }
+   ],
+   "not_run": []
+  },
+  {
+   "id": "astroid-3557",
+   "classification": "bug_fix",
+   "seconds": 284.4,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "13720bdfab55e0752f3e383dfd0dec1fc429368d"
+   },
+   "head": {
+    "sha": "9a1f5a230f1df3afd4be61ff8b9f3227d4135d0f",
+    "uncommitted": false
+   },
+   "tests": 2905,
+   "calls": {
+    "same": 14262,
+    "changed": 1,
+    "varied": 85
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "astroid/manager.py::AstroidManager.clear_cache": "is a method"
+    }
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "astroid/modutils.py::get_module_part",
+     "arguments": "'package.Base'",
+     "before": "'package.Base'",
+     "after": "'package'",
+     "test": "tests/test_modutils.py::test_get_module_part_respects_case_on_case_insensitive_filesystem",
+     "index": 0,
+     "number": 1
+    }
+   ],
+   "stopped": [],
+   "failing": [
+    {
+     "test": "tests/test_modutils.py::test_import_dotted_library",
+     "reason": "AttributeError: module 'unittest' has no attribute 'mock'"
+    },
+    {
+     "test": "tests/test_modutils.py::test_find_setuptools_pep660_editable_install",
+     "reason": "AttributeError: module 'unittest' has no attribute 'mock'"
+    }
+   ],
+   "not_run": []
+  },
+  {
+   "id": "astroid-3499",
+   "classification": "no_change",
+   "seconds": 292.7,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "d5dbb66467678fd69b83d149132dbff164e058e1"
+   },
+   "head": {
+    "sha": "581cd425567b0e7fb3a31ce7515ce02f6f890fd4",
+    "uncommitted": false
+   },
+   "tests": 2896,
+   "calls": {
+    "same": 18985,
+    "changed": 3,
+    "varied": 92
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "astroid/inference_tip.py::inference_tip": "uses FunctionDef",
+     "astroid/manager.py::AstroidManager.clear_cache": "is a method"
+    }
+   },
+   "differences": [
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__hash__'",
+     "before": "[<FunctionDef.__hash__ l.0>, <BoundMethod __hash__ of builtins.object, <BoundMethod __hash__ of builtins.type]",
+     "after": "[<FunctionDef.__hash__ l.0>, <BoundMethod __hash__ of builtins.type, <BoundMethod __hash__ of builtins.object]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 10,
+     "number": 1
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__init__'",
+     "before": "[<FunctionDef.__init__ l.0>, <BoundMethod __init__ of builtins.object, <BoundMethod __init__ of builtins.type]",
+     "after": "[<FunctionDef.__init__ l.0>, <BoundMethod __init__ of builtins.type, <BoundMethod __init__ of builtins.object]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 11,
+     "number": 2
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__repr__'",
+     "before": "[<FunctionDef.__repr__ l.0>, <BoundMethod __repr__ of builtins.object, <BoundMethod __repr__ of builtins.type]",
+     "after": "[<FunctionDef.__repr__ l.0>, <BoundMethod __repr__ of builtins.type, <BoundMethod __repr__ of builtins.object]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 19,
+     "number": 3
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "astroid-3501",
+   "classification": "no_change",
+   "seconds": 556.7,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "e3190c2a22a2386aca4ca0535c46735d62a64a9a"
+   },
+   "head": {
+    "sha": "a1753e195f448d35f602f0823149e413ad4c5a4f",
+    "uncommitted": false
+   },
+   "tests": 2896,
+   "calls": {
+    "same": 14215,
+    "changed": 5,
+    "varied": 89
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "astroid/protocols.py::const_infer_binary_op": "is not a plain function"
+    }
+   },
+   "differences": [
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__delattr__'",
+     "before": "[<FunctionDef.__delattr__ l.0>, <BoundMethod __delattr__ of builtins.type, <BoundMethod __delattr__ of builtins.object]",
+     "after": "[<FunctionDef.__delattr__ l.0>, <BoundMethod __delattr__ of builtins.object, <BoundMethod __delattr__ of builtins.type]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 1,
+     "number": 1
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__format__'",
+     "before": "[<FunctionDef.__format__ l.0>, <BoundMethod __format__ of builtins.object, <BoundMethod __format__ of builtins.type]",
+     "after": "[<FunctionDef.__format__ l.0>, <BoundMethod __format__ of builtins.type, <BoundMethod __format__ of builtins.object]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 5,
+     "number": 2
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__le__'",
+     "before": "[<FunctionDef.__le__ l.0>, <BoundMethod __le__ of builtins.type, <BoundMethod __le__ of builtins.object]",
+     "after": "[<FunctionDef.__le__ l.0>, <BoundMethod __le__ of builtins.object, <BoundMethod __le__ of builtins.type]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 13,
+     "number": 3
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__reduce_ex__'",
+     "before": "[<FunctionDef.__reduce_ex__ l.0>, <BoundMethod __reduce_ex__ of builtins.object, <BoundMethod __reduce_ex__ of builtins.type]",
+     "after": "[<FunctionDef.__reduce_ex__ l.0>, <BoundMethod __reduce_ex__ of builtins.type, <BoundMethod __reduce_ex__ of builtins.object]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 18
+    },
+    {
+     "group": "missed",
+     "function": "astroid/nodes/scoped_nodes/scoped_nodes.py::ClassDef.getattr",
+     "arguments": "'__str__'",
+     "before": "[<FunctionDef.__str__ l.0>, <BoundMethod __str__ of builtins.object, <BoundMethod __str__ of builtins.type]",
+     "after": "[<FunctionDef.__str__ l.0>, <BoundMethod __str__ of builtins.type, <BoundMethod __str__ of builtins.object]",
+     "test": "tests/test_object_model.py::test_all_object_dunders_accessible",
+     "index": 22
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "jsonschema-1300",
+   "classification": "bug_fix",
+   "seconds": 50.1,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "cfc180e53c0cd9a1f4c4e875a1bbf772c62973d1"
+   },
+   "head": {
+    "sha": "a677cbe190f35b016a8699067a08ab134aaa8511",
+    "uncommitted": false
+   },
+   "tests": 8515,
+   "calls": {
+    "same": 25816,
+    "changed": 84,
+    "varied": 13
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "jsonschema/exceptions.py::by_relevance": "has a default value that is not a constant"
+    }
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::best_match",
+     "arguments": "list_iterator()",
+     "before": "<ValidationError: \"[] is not of type 'object'\">",
+     "after": "<ValidationError: \"{'bar': []} does not have enough properties\">",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_anyOf_traversal_for_single_shallower_errors_better_match",
+     "index": 0,
+     "number": 1
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::best_match",
+     "arguments": "list_reverseiterator()",
+     "before": "<ValidationError: \"[] is not of type 'object'\">",
+     "after": "<ValidationError: \"{'bar': []} does not have enough properties\">",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_anyOf_traversal_for_single_shallower_errors_better_match",
+     "index": 1
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error._contents",
+     "arguments": "",
+     "before": "{'message': \"[] is not of type 'object'\", 'cause': None, 'context': [], 'validator': 'type', 'validator_value': 'object', 'path': deque(['foo', 'bar']), 'schema_path': deque([0, 'properties', 'foo', 'properties', 'bar', 'type']), 'instance': [], 'schema': {'type': 'object'}, 'parent': <ValidationError: \"{'foo': {'bar': []}} is not valid under any of the given schemas\">}",
+     "after": "{'message': \"{'bar': []} does not have enough properties\", 'cause': None, 'context': [], 'validator': 'minProperties', 'validator_value': 2, 'path': deque(['foo']), 'schema_path': deque([0, 'properties', 'foo', 'minProperties']), 'instance': {'bar': []}, 'schema': {'minProperties': 2, 'properties': {'bar': {'type': 'object'}}}, 'parent': <ValidationError: \"{'foo': {'bar': []}} is not valid under any of the given schemas\">}",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_anyOf_traversal_for_single_shallower_errors_better_match",
+     "index": 0,
+     "number": 4
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.__str__",
+     "arguments": "",
+     "before": "\"[] is not of type 'object'\\n\\nFailed validating 'type' in schema[0]['properties']['foo']['properties']['bar']:\\n    {'type': 'object'}\\n\\nOn instance['foo']['bar']:\\n    []\"",
+     "after": "\"{'bar': []} does not have enough properties\\n\\nFailed validating 'minProperties' in schema[0]['properties']['foo']:\\n    {'minProperties': 2, 'properties': {'bar': {'type': 'object'}}}\\n\\nOn instance['foo']:\\n    {'bar': []}\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_anyOf_traversal_for_single_shallower_errors_better_match",
+     "index": 0,
+     "number": 7
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error._contents",
+     "arguments": "",
+     "before": "{'message': \"[] is not of type 'object'\", 'cause': None, 'context': [], 'validator': 'type', 'validator_value': 'object', 'path': deque(['foo', 'bar']), 'schema_path': deque([1, 'properties', 'foo', 'properties', 'bar', 'type']), 'instance': [], 'schema': {'type': 'object'}, 'parent': <ValidationError: \"{'foo': {'bar': []}} is not valid under any of the given schemas\">}",
+     "after": "{'message': \"{'bar': []} does not have enough properties\", 'cause': None, 'context': [], 'validator': 'minProperties', 'validator_value': 2, 'path': deque(['foo']), 'schema_path': deque([1, 'properties', 'foo', 'minProperties']), 'instance': {'bar': []}, 'schema': {'minProperties': 2, 'properties': {'bar': {'type': 'object'}}}, 'parent': <ValidationError: \"{'foo': {'bar': []}} is not valid under any of the given schemas\">}",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_anyOf_traversal_least_relevant_among_most_relevant_errors",
+     "index": 0,
+     "number": 5
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.__str__",
+     "arguments": "",
+     "before": "\"[] is not of type 'object'\\n\\nFailed validating 'type' in schema[1]['properties']['foo']['properties']['bar']:\\n    {'type': 'object'}\\n\\nOn instance['foo']['bar']:\\n    []\"",
+     "after": "\"{'bar': []} does not have enough properties\\n\\nFailed validating 'minProperties' in schema[1]['properties']['foo']:\\n    {'minProperties': 2, 'properties': {'bar': {'type': 'object'}}}\\n\\nOn instance['foo']:\\n    {'bar': []}\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_anyOf_traversal_least_relevant_among_most_relevant_errors",
+     "index": 0,
+     "number": 8
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::best_match",
+     "arguments": "list_iterator()",
+     "before": "<ValidationError: \"0 is not of type 'array'\">",
+     "after": "<ValidationError: \"[0, 'not an int'] is not valid under any of the given schemas\">",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_no_anyOf_traversal_for_two_items_sibling_errors",
+     "index": 2,
+     "number": 2
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::best_match",
+     "arguments": "list_reverseiterator()",
+     "before": "<ValidationError: \"0 is not of type 'array'\">",
+     "after": "<ValidationError: \"[0, 'not an int'] is not valid under any of the given schemas\">",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_no_anyOf_traversal_for_two_items_sibling_errors",
+     "index": 3
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error._contents",
+     "arguments": "",
+     "before": "{'message': \"0 is not of type 'array'\", 'cause': None, 'context': [], 'validator': 'type', 'validator_value': 'array', 'path': deque([0]), 'schema_path': deque([0, 'items', 'type']), 'instance': 0, 'schema': {'type': 'array', 'items': {'type': 'integer'}}, 'parent': <ValidationError: \"[0, 'not an int'] is not valid under any of the given schemas\">}",
+     "after": "{'message': \"[0, 'not an int'] is not valid under any of the given schemas\", 'cause': None, 'context': [<ValidationError: \"0 is not of type 'array'\">, <ValidationError: \"'not an int' is not of type 'array'\">, <ValidationError: \"'not an int' is not of type 'integer'\">], 'validator': 'anyOf', 'validator_value': [{'type': 'array', 'items': {'$ref': '#/$defs/int_array'}}, {'$ref': '#/$defs/int_array'}], 'path': deque([]), 'schema_path': deque(['anyOf']), 'instance': [0, 'not an int'], 'schema': {'anyOf': [{'type': 'array', 'items': {'$ref': '#/$defs/int_array'}}, {'$ref': '#/$defs/int_array'}], '$defs': {'int_array': {'type': 'array', 'items': {'type': 'integer'}}}}, 'parent': None}",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_no_anyOf_traversal_for_two_items_sibling_errors",
+     "index": 2,
+     "number": 6
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.__str__",
+     "arguments": "",
+     "before": "\"0 is not of type 'array'\\n\\nFailed validating 'type' in schema[0]['items']:\\n    {'type': 'array', 'items': {'type': 'integer'}}\\n\\nOn instance[0]:\\n    0\"",
+     "after": "\"[0, 'not an int'] is not valid under any of the given schemas\\n\\nFailed validating 'anyOf' in schema:\\n    {'anyOf': [{'type': 'array', 'items': {'$ref': '#/$defs/int_array'}},\\n               {'$ref': '#/$defs/int_array'}],\\n     '$defs': {'int_array': {'type': 'array',\\n                             'items': {'type': 'integer'}}}}\\n\\nOn instance:\\n    [0, 'not an int']\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_no_anyOf_traversal_for_two_items_sibling_errors",
+     "index": 2,
+     "number": 9
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::best_match",
+     "arguments": "list_iterator()",
+     "before": "<ValidationError: \"1 is not of type 'string'\">",
+     "after": "<ValidationError: \"{'foo': 1, 'bar': 1} is not valid under any of the given schemas\">",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_no_anyOf_traversal_for_two_properties_sibling_errors",
+     "index": 0,
+     "number": 3
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::best_match",
+     "arguments": "list_reverseiterator()",
+     "before": "<ValidationError: \"1 is not of type 'string'\">",
+     "after": "<ValidationError: \"{'foo': 1, 'bar': 1} is not valid under any of the given schemas\">",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_no_anyOf_traversal_for_two_properties_sibling_errors",
+     "index": 1
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error._contents",
+     "arguments": "",
+     "before": "{'message': \"1 is not of type 'string'\", 'cause': None, 'context': [], 'validator': 'type', 'validator_value': 'string', 'path': deque(['bar']), 'schema_path': deque([1, 'properties', 'bar', 'type']), 'instance': 1, 'schema': {'type': 'string'}, 'parent': <ValidationError: \"{'foo': 1, 'bar': 1} is not valid under any of the given schemas\">}",
+     "after": "{'message': \"{'foo': 1, 'bar': 1} is not valid under any of the given schemas\", 'cause': None, 'context': [<ValidationError: \"1 is not of type 'string'\">, <ValidationError: \"1 is not of type 'string'\">], 'validator': 'anyOf', 'validator_value': [{'properties': {'foo': {'type': 'string'}}}, {'properties': {'bar': {'type': 'string'}}}], 'path': deque([]), 'schema_path': deque(['anyOf']), 'instance': {'foo': 1, 'bar': 1}, 'schema': {'anyOf': [{'properties': {'foo': {\u2026: \u2026}}}, {'properties': {'bar': {\u2026: \u2026}}}]}, 'parent': None}",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_no_anyOf_traversal_for_two_properties_sibling_errors",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.__str__",
+     "arguments": "",
+     "before": "\"1 is not of type 'string'\\n\\nFailed validating 'type' in schema[1]['properties']['bar']:\\n    {'type': 'string'}\\n\\nOn instance['bar']:\\n    1\"",
+     "after": "\"{'foo': 1, 'bar': 1} is not valid under any of the given schemas\\n\\nFailed validating 'anyOf' in schema:\\n    {'anyOf': [{'properties': {'foo': {'type': 'string'}}},\\n               {'properties': {'bar': {'type': 'string'}}}]}\\n\\nOn instance:\\n    {'foo': 1, 'bar': 1}\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_no_anyOf_traversal_for_two_properties_sibling_errors",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error._contents",
+     "arguments": "",
+     "before": "{'message': \"0 is not of type 'array'\", 'cause': None, 'context': [], 'validator': 'type', 'validator_value': 'array', 'path': deque([0]), 'schema_path': deque([0, 'items', 'type']), 'instance': 0, 'schema': {'type': 'array', 'items': {'type': 'integer'}}, 'parent': <ValidationError: \"[0, 'not an int'] is not valid under any of the given schemas\">}",
+     "after": "{'message': \"[0, 'not an int'] is not valid under any of the given schemas\", 'cause': None, 'context': [<ValidationError: \"0 is not of type 'array'\">, <ValidationError: \"'not an int' is not of type 'array'\">, <ValidationError: \"'not an int' is not of type 'integer'\">], 'validator': 'oneOf', 'validator_value': [{'type': 'array', 'items': {'$ref': '#/$defs/int_array'}}, {'$ref': '#/$defs/int_array'}], 'path': deque([]), 'schema_path': deque(['oneOf']), 'instance': [0, 'not an int'], 'schema': {'oneOf': [{'type': 'array', 'items': {'$ref': '#/$defs/int_array'}}, {'$ref': '#/$defs/int_array'}], '$defs': {'int_array': {'type': 'array', 'items': {'type': 'integer'}}}}, 'parent': None}",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_no_oneOf_traversal_for_two_items_sibling_errors",
+     "index": 2
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.__str__",
+     "arguments": "",
+     "before": "\"0 is not of type 'array'\\n\\nFailed validating 'type' in schema[0]['items']:\\n    {'type': 'array', 'items': {'type': 'integer'}}\\n\\nOn instance[0]:\\n    0\"",
+     "after": "\"[0, 'not an int'] is not valid under any of the given schemas\\n\\nFailed validating 'oneOf' in schema:\\n    {'oneOf': [{'type': 'array', 'items': {'$ref': '#/$defs/int_array'}},\\n               {'$ref': '#/$defs/int_array'}],\\n     '$defs': {'int_array': {'type': 'array',\\n                             'items': {'type': 'integer'}}}}\\n\\nOn instance:\\n    [0, 'not an int']\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_no_oneOf_traversal_for_two_items_sibling_errors",
+     "index": 2
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error._contents",
+     "arguments": "",
+     "before": "{'message': \"1 is not of type 'string'\", 'cause': None, 'context': [], 'validator': 'type', 'validator_value': 'string', 'path': deque(['bar']), 'schema_path': deque([1, 'properties', 'bar', 'type']), 'instance': 1, 'schema': {'type': 'string'}, 'parent': <ValidationError: \"{'foo': 1, 'bar': 1} is not valid under any of the given schemas\">}",
+     "after": "{'message': \"{'foo': 1, 'bar': 1} is not valid under any of the given schemas\", 'cause': None, 'context': [<ValidationError: \"1 is not of type 'string'\">, <ValidationError: \"1 is not of type 'string'\">], 'validator': 'oneOf', 'validator_value': [{'properties': {'foo': {'type': 'string'}}}, {'properties': {'bar': {'type': 'string'}}}], 'path': deque([]), 'schema_path': deque(['oneOf']), 'instance': {'foo': 1, 'bar': 1}, 'schema': {'oneOf': [{'properties': {'foo': {\u2026: \u2026}}}, {'properties': {'bar': {\u2026: \u2026}}}]}, 'parent': None}",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_no_oneOf_traversal_for_two_properties_sibling_errors",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.__str__",
+     "arguments": "",
+     "before": "\"1 is not of type 'string'\\n\\nFailed validating 'type' in schema[1]['properties']['bar']:\\n    {'type': 'string'}\\n\\nOn instance['bar']:\\n    1\"",
+     "after": "\"{'foo': 1, 'bar': 1} is not valid under any of the given schemas\\n\\nFailed validating 'oneOf' in schema:\\n    {'oneOf': [{'properties': {'foo': {'type': 'string'}}},\\n               {'properties': {'bar': {'type': 'string'}}}]}\\n\\nOn instance:\\n    {'foo': 1, 'bar': 1}\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestBestMatch::test_no_oneOf_traversal_for_two_properties_sibling_errors",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::by_relevance.<locals>.relevance",
+     "arguments": "<ValidationError: 'Oh no!'>",
+     "before": "(0, deque([]), True, False, True)",
+     "after": "(0, True, False, True)",
+     "test": "jsonschema/tests/test_exceptions.py::TestByRelevance::test_global_errors_are_even_better_matches",
+     "index": 0,
+     "number": 10
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::by_relevance.<locals>.relevance",
+     "arguments": "<ValidationError: 'Oh yes!'>",
+     "before": "(-1, deque(['foo']), True, False, True)",
+     "after": "(-1, True, False, True)",
+     "test": "jsonschema/tests/test_exceptions.py::TestByRelevance::test_global_errors_are_even_better_matches",
+     "index": 1,
+     "number": 11
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::by_relevance.<locals>.relevance",
+     "arguments": "<ValidationError: 'Oh no!'>",
+     "before": "(-1, deque(['baz']), True, False, True)",
+     "after": "(-1, True, False, True)",
+     "test": "jsonschema/tests/test_exceptions.py::TestByRelevance::test_short_paths_are_better_matches",
+     "index": 0,
+     "number": 12
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::by_relevance.<locals>.relevance",
+     "arguments": "<ValidationError: 'Oh yes!'>",
+     "before": "(-2, deque(['foo', 'bar']), True, False, True)",
+     "after": "(-2, True, False, True)",
+     "test": "jsonschema/tests/test_exceptions.py::TestByRelevance::test_short_paths_are_better_matches",
+     "index": 1
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::by_relevance.<locals>.relevance",
+     "arguments": "<ValidationError: 'Oh no!'>",
+     "before": "(0, deque([]), False, False, True)",
+     "after": "(0, False, False, True)",
+     "test": "jsonschema/tests/test_exceptions.py::TestByRelevance::test_strong_keywords_are_higher_priority",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::by_relevance.<locals>.relevance",
+     "arguments": "<ValidationError: 'Oh yes!'>",
+     "before": "(0, deque([]), True, False, True)",
+     "after": "(0, True, False, True)",
+     "test": "jsonschema/tests/test_exceptions.py::TestByRelevance::test_strong_keywords_are_higher_priority",
+     "index": 1
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::by_relevance.<locals>.relevance",
+     "arguments": "<ValidationError: 'Oh fine!'>",
+     "before": "(0, deque([]), True, True, True)",
+     "after": "(0, True, True, True)",
+     "test": "jsonschema/tests/test_exceptions.py::TestByRelevance::test_strong_keywords_are_higher_priority",
+     "index": 2
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "jsonschema-1482",
+   "classification": "bug_fix",
+   "seconds": 46.5,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "ee670d9605aed790c8378c5a70fe03f9e0bbbdd9"
+   },
+   "head": {
+    "sha": "9f6fc68476453e5dac836cb38252f32e952481fe",
+    "uncommitted": false
+   },
+   "tests": 8325,
+   "calls": {
+    "same": 25027,
+    "changed": 0,
+    "varied": 12
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "jsonschema/_utils.py::uniq": "uses the attribute islice"
+    }
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "jsonschema-1388",
+   "classification": "intentional_change",
+   "seconds": 35.4,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "6aadb8b7ad7f9d5eee58eed73df5a7d865dad34c"
+   },
+   "head": {
+    "sha": "18855d01f7839083efc5bad1ca67688a7177be42",
+    "uncommitted": false
+   },
+   "tests": 7815,
+   "calls": {
+    "same": 23884,
+    "changed": 6,
+    "varied": 14
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "missed",
+     "function": "jsonschema/__init__.py::__getattr__",
+     "arguments": "'draft202012_format_checker'",
+     "before": "<FormatChecker checkers=['date', 'date-time', 'duration', 'email', 'hostname', 'idn-email', 'idn-hostname', 'ipv4', 'ipv6', 'json-pointer', 'regex', 'relative-json-pointer', 'time', 'uri', 'uri-reference', 'uri-template', 'uuid']>",
+     "after": "<FormatChecker checkers=['date', 'date-time', 'duration', 'email', 'hostname', 'idn-email', 'idn-hostname', 'ipv4', 'ipv6', 'iri', 'iri-reference', 'json-pointer', 'regex', 'relative-json-pointer', 'time', 'uri', 'uri-reference', 'uri-template', 'uuid']>",
+     "test": "jsonschema/tests/test_deprecations.py::TestDeprecations::test_draftN_format_checker",
+     "index": 1,
+     "number": 1
+    },
+    {
+     "group": "missed",
+     "function": "jsonschema/__init__.py::__getattr__",
+     "arguments": "'draft201909_format_checker'",
+     "before": "<FormatChecker checkers=['date', 'date-time', 'duration', 'email', 'hostname', 'idn-email', 'idn-hostname', 'ipv4', 'ipv6', 'json-pointer', 'regex', 'relative-json-pointer', 'time', 'uri', 'uri-reference', 'uri-template', 'uuid']>",
+     "after": "<FormatChecker checkers=['date', 'date-time', 'duration', 'email', 'hostname', 'idn-email', 'idn-hostname', 'ipv4', 'ipv6', 'iri', 'iri-reference', 'json-pointer', 'regex', 'relative-json-pointer', 'time', 'uri', 'uri-reference', 'uri-template', 'uuid']>",
+     "test": "jsonschema/tests/test_deprecations.py::TestDeprecations::test_draftN_format_checker",
+     "index": 4
+    },
+    {
+     "group": "missed",
+     "function": "jsonschema/__init__.py::__getattr__",
+     "arguments": "'draft7_format_checker'",
+     "before": "<FormatChecker checkers=['date', 'date-time', 'email', 'hostname', 'idn-email', 'idn-hostname', 'ipv4', 'ipv6', 'json-pointer', 'regex', 'relative-json-pointer', 'time', 'uri', 'uri-reference', 'uri-template']>",
+     "after": "<FormatChecker checkers=['date', 'date-time', 'email', 'hostname', 'idn-email', 'idn-hostname', 'ipv4', 'ipv6', 'iri', 'iri-reference', 'json-pointer', 'regex', 'relative-json-pointer', 'time', 'uri', 'uri-reference', 'uri-template']>",
+     "test": "jsonschema/tests/test_deprecations.py::TestDeprecations::test_draftN_format_checker",
+     "index": 7
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "jsonschema-1390",
+   "classification": "bug_fix",
+   "seconds": 30.7,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "11455212a0ee246163b68aba586a865bda75142d"
+   },
+   "head": {
+    "sha": "b5572c9971358be547bbcf614a304f85886c1627",
+    "uncommitted": false
+   },
+   "tests": 7802,
+   "calls": {
+    "same": 24152,
+    "changed": 12,
+    "varied": 13
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.json_path",
+     "arguments": null,
+     "before": "'$.\\\\'",
+     "after": "\"$['\\\\\\\\']\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestJsonPathRendering::test_backslash",
+     "index": 0,
+     "number": 1
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.json_path",
+     "arguments": null,
+     "before": "\"$.\\\\'\"",
+     "after": "\"$['\\\\\\\\\\\\'']\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestJsonPathRendering::test_backslash_single_quote",
+     "index": 0,
+     "number": 2
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.json_path",
+     "arguments": null,
+     "before": "'$.\"'",
+     "after": "'$[\\'\"\\']'",
+     "test": "jsonschema/tests/test_exceptions.py::TestJsonPathRendering::test_double_quote",
+     "index": 0,
+     "number": 3
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.json_path",
+     "arguments": null,
+     "before": "'$.'",
+     "after": "\"$['']\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestJsonPathRendering::test_empty",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.json_path",
+     "arguments": null,
+     "before": "'$.-'",
+     "after": "\"$['-']\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestJsonPathRendering::test_hyphen",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.json_path",
+     "arguments": null,
+     "before": "'$.a[0]'",
+     "after": "\"$['a[0]']\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestJsonPathRendering::test_json_path_injection",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.json_path",
+     "arguments": null,
+     "before": "'$.1'",
+     "after": "\"$['1']\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestJsonPathRendering::test_number",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.json_path",
+     "arguments": null,
+     "before": "'$.['",
+     "after": "\"$['[']\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestJsonPathRendering::test_open_bracket",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.json_path",
+     "arguments": null,
+     "before": "'$..'",
+     "after": "\"$['.']\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestJsonPathRendering::test_period",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.json_path",
+     "arguments": null,
+     "before": "\"$.'\"",
+     "after": "\"$['\\\\'']\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestJsonPathRendering::test_single_quote",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.json_path",
+     "arguments": null,
+     "before": "'$. '",
+     "after": "\"$[' ']\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestJsonPathRendering::test_space",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "jsonschema/exceptions.py::_Error.json_path",
+     "arguments": null,
+     "before": "'$._'",
+     "after": "\"$['_']\"",
+     "test": "jsonschema/tests/test_exceptions.py::TestJsonPathRendering::test_underscore",
+     "index": 0
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": [
+    "noxfile.py::tests"
+   ]
+  },
+  {
+   "id": "jsonschema-1444",
+   "classification": "no_change",
+   "seconds": 33.6,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "a7277432b0f7bcd0551f6e589d30457017125df4"
+   },
+   "head": {
+    "sha": "79ae4a9f32a3e89d3ff7a5bc6210e7dca42a8062",
+    "uncommitted": false
+   },
+   "tests": 7815,
+   "calls": {
+    "same": 23947,
+    "changed": 0,
+    "varied": 13
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "jsonschema-1416",
+   "classification": "no_change",
+   "seconds": 39.6,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "c3855b9bc9cc7264c3ea4d0eb056720f48eac654"
+   },
+   "head": {
+    "sha": "594e80dbf19a0b9becd9990ad3bef38f866c80e8",
+    "uncommitted": false
+   },
+   "tests": 7815,
+   "calls": {
+    "same": 25359,
+    "changed": 1,
+    "varied": 21
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "jsonschema/validators.py::_RefResolver.resolving",
+     "arguments": "'http://bar#baz'",
+     "before": "raises _RefResolutionError",
+     "after": "yields 12",
+     "test": "jsonschema/tests/test_validators.py::TestRefResolver::test_it_retrieves_unstored_refs_via_urlopen",
+     "index": 0,
+     "number": 1
+    }
+   ],
+   "stopped": [
+    {
+     "test": "jsonschema/tests/test_validators.py::TestRefResolver::test_it_retrieves_unstored_refs_via_urlopen",
+     "reason": "AttributeError: module jsonschema.validators has no attribute urlopen"
+    }
+   ],
+   "failing": [],
+   "not_run": [
+    "jsonschema/benchmarks/import_benchmark.py::import_time"
+   ]
+  },
+  {
+   "id": "tomlkit-736",
+   "classification": "bug_fix",
+   "seconds": 22.9,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "064a44ce916b205e18c6d66a7bcae5fb79e132d6"
+   },
+   "head": {
+    "sha": "c923a4e08755c6fab3f81fe7c374e38b731ec7a3",
+    "uncommitted": false
+   },
+   "tests": 849,
+   "calls": {
+    "same": 8488,
+    "changed": 4,
+    "varied": 2
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "tomlkit/items.py::InlineTable.as_string": "is a method"
+    }
+   },
+   "differences": [
+    {
+     "group": "caught",
+     "function": "tomlkit/container.py::Container.as_string",
+     "arguments": "",
+     "before": "'x = [{name = \"John Doe\",email = \"john@doe.com\"}]'",
+     "after": "'x = [{name = \"John Doe\", email = \"john@doe.com\"}]'",
+     "test": "tests/test_items.py::test_append_dict_to_array",
+     "index": 0,
+     "number": 3
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/container.py::Container.as_string",
+     "arguments": "",
+     "before": "'a = {b = 1,c = 2,d = {e = 1}}\\n'",
+     "after": "'a = {b = 1, c = 2, d = {e = 1}}\\n'",
+     "test": "tests/test_items.py::test_adding_to_single_entry_inline_table_uses_spaced_separator",
+     "index": 0,
+     "number": 1
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/container.py::Container.as_string",
+     "arguments": "",
+     "before": "'a = {x = 1,y = 2}\\n'",
+     "after": "'a = {x = 1, y = 2}\\n'",
+     "test": "tests/test_items.py::test_adding_to_empty_parsed_inline_table_uses_spaced_separator",
+     "index": 0,
+     "number": 2
+    }
+   ],
+   "stopped": [
+    {
+     "test": "tests/test_items.py::test_append_dict_to_array",
+     "reason": "assert 'x = [{name =...hn@doe.com\"}]' == 'x = [{name =...hn@doe.com\"}]'"
+    }
+   ],
+   "failing": [
+    {
+     "test": "tests/test_toml_tests.py",
+     "reason": "FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/project/tests/toml-test/tests/files-toml-1.1.0'"
+    }
+   ],
+   "not_run": []
+  },
+  {
+   "id": "tomlkit-748",
+   "classification": "bug_fix",
+   "seconds": 22.5,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "759ca3f2ba252ae28fc4e653054e1921ac4cac83"
+   },
+   "head": {
+    "sha": "064a44ce916b205e18c6d66a7bcae5fb79e132d6",
+    "uncommitted": false
+   },
+   "tests": 844,
+   "calls": {
+    "same": 7297,
+    "changed": 5,
+    "varied": 1
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::dumps",
+     "arguments": "{'t': {'z': 2, 'a': 1}}, True",
+     "before": "'[t]\\na=1z=2\\n'",
+     "after": "'[t]\\na=1\\nz=2\\n'",
+     "test": "tests/test_api.py::test_sorted_keys_separate_moved_final_line[[t]\\nz=2\\na=1-[t]\\na=1\\nz=2\\n]",
+     "index": 0,
+     "number": 1
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::dumps",
+     "arguments": "{'t': [{'z': 2, 'a': 1}]}, True",
+     "before": "'[[t]]\\na=1 # notez=2\\n'",
+     "after": "'[[t]]\\na=1 # note\\nz=2\\n'",
+     "test": "tests/test_api.py::test_sorted_keys_separate_moved_final_line[[[t]]\\nz=2\\na=1 # note-[[t]]\\na=1 # note\\nz=2\\n]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::dumps",
+     "arguments": "{'t': {'z': 2, 'a': 1}}, True",
+     "before": "'[t]\\r\\na=1  z=2\\r\\n'",
+     "after": "'[t]\\r\\na=1  \\r\\nz=2\\r\\n'",
+     "test": "tests/test_api.py::test_sorted_keys_separate_moved_final_line[[t]\\r\\nz=2\\r\\na=1  -[t]\\r\\na=1  \\r\\nz=2\\r\\n]",
+     "index": 0,
+     "number": 2
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::dumps",
+     "arguments": "{'t': [{'z': {'x': 2}, 'a': {'y': 1}}]}, True",
+     "before": "'[[t]]\\n[t.a]\\ny=1 # note[t.z]\\nx=2\\n'",
+     "after": "'[[t]]\\n[t.a]\\ny=1 # note\\n[t.z]\\nx=2\\n'",
+     "test": "tests/test_api.py::test_sorted_keys_separate_moved_final_line[[[t]]\\n[t.z]\\nx=2\\n[t.a]\\ny=1 # note-[[t]]\\n[t.a]\\ny=1 # note\\n[t.z]\\nx=2\\n]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::dumps",
+     "arguments": "{'t': [{'z': {'x': 2}, 'a': {}}]}, True",
+     "before": "'[[t]]\\n[t.a]\\n# note[t.z]\\nx=2\\n'",
+     "after": "'[[t]]\\n[t.a]\\n# note\\n[t.z]\\nx=2\\n'",
+     "test": "tests/test_api.py::test_sorted_keys_separate_moved_final_line[[[t]]\\n[t.z]\\nx=2\\n[t.a]\\n# note-[[t]]\\n[t.a]\\n# note\\n[t.z]\\nx=2\\n]",
+     "index": 0
+    }
+   ],
+   "stopped": [],
+   "failing": [
+    {
+     "test": "tests/test_toml_tests.py",
+     "reason": "FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/project/tests/toml-test/tests/files-toml-1.1.0'"
+    }
+   ],
+   "not_run": []
+  },
+  {
+   "id": "tomlkit-744",
+   "classification": "bug_fix",
+   "seconds": 20.3,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "cb65540be3e66635ed3b400cb49d9a866e49222e"
+   },
+   "head": {
+    "sha": "759ca3f2ba252ae28fc4e653054e1921ac4cac83",
+    "uncommitted": false
+   },
+   "tests": 829,
+   "calls": {
+    "same": 6478,
+    "changed": 10,
+    "varied": 1
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::parse",
+     "arguments": "'a=1\\x0b\\n'",
+     "before": "{'a': 1}",
+     "after": "raises InvalidNumberError",
+     "test": "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=1\\x0b\\n]",
+     "index": 0,
+     "number": 1
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::parse",
+     "arguments": "'a=1.5\\x0c\\n'",
+     "before": "{'a': 1.5}",
+     "after": "raises InvalidNumberError",
+     "test": "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=1.5\\x0c\\n]",
+     "index": 0,
+     "number": 2
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::parse",
+     "arguments": "'a=0x1\\x0b\\n'",
+     "before": "{'a': 1}",
+     "after": "raises InvalidNumberError",
+     "test": "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=0x1\\x0b\\n]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::parse",
+     "arguments": "'a=0b1\\x0b\\n'",
+     "before": "{'a': 1}",
+     "after": "raises InvalidNumberError",
+     "test": "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=0b1\\x0b\\n]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::parse",
+     "arguments": "'a=0o7\\x0c\\n'",
+     "before": "{'a': 7}",
+     "after": "raises InvalidNumberError",
+     "test": "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=0o7\\x0c\\n]",
+     "index": 0,
+     "number": 3
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::parse",
+     "arguments": "'a=+1\\x0b\\n'",
+     "before": "{'a': 1}",
+     "after": "raises InvalidNumberError",
+     "test": "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=+1\\x0b\\n]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::parse",
+     "arguments": "'a=-1.5\\x0c\\n'",
+     "before": "{'a': -1.5}",
+     "after": "raises InvalidNumberError",
+     "test": "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=-1.5\\x0c\\n]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::parse",
+     "arguments": "'a=1\\x0b\\nb=2\\n'",
+     "before": "{'a': 1, 'b': 2}",
+     "after": "raises InvalidNumberError",
+     "test": "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=1\\x0b\\nb=2\\n]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::parse",
+     "arguments": "'a=[1\\x0b]\\n'",
+     "before": "{'a': [1]}",
+     "after": "raises InvalidNumberError",
+     "test": "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a=[1\\x0b]\\n]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/api.py::parse",
+     "arguments": "'a={b=1\\x0c}\\n'",
+     "before": "{'a': {'b': 1}}",
+     "after": "raises InvalidNumberError",
+     "test": "tests/test_parser.py::test_parser_rejects_non_toml_whitespace_after_numbers[a={b=1\\x0c}\\n]",
+     "index": 0
+    }
+   ],
+   "stopped": [],
+   "failing": [
+    {
+     "test": "tests/test_toml_tests.py",
+     "reason": "FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/project/tests/toml-test/tests/files-toml-1.1.0'"
+    }
+   ],
+   "not_run": []
+  },
+  {
+   "id": "tomlkit-738",
+   "classification": "bug_fix",
+   "seconds": 23.6,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "e7a182469cb15a23332a093a278205181c8b4ff5"
+   },
+   "head": {
+    "sha": "cb65540be3e66635ed3b400cb49d9a866e49222e",
+    "uncommitted": false
+   },
+   "tests": 822,
+   "calls": {
+    "same": 8437,
+    "changed": 7,
+    "varied": 2
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "tomlkit/container.py::Container.as_string",
+     "arguments": "",
+     "before": "'a = [ 2020-01-01]'",
+     "after": "'a = [ 2020-01-01 ]'",
+     "test": "tests/test_items.py::test_parse_date_followed_by_space_in_container[a = [ 2020-01-01 ]]",
+     "index": 0,
+     "number": 1
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/container.py::Container.as_string",
+     "arguments": "",
+     "before": "'a = { b = 2020-01-01}'",
+     "after": "'a = { b = 2020-01-01 }'",
+     "test": "tests/test_items.py::test_parse_date_followed_by_space_in_container[a = { b = 2020-01-01 }]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/container.py::Container.as_string",
+     "arguments": "",
+     "before": "'a = [ 2020-01-01, 1 ]'",
+     "after": "'a = [ 2020-01-01 , 1 ]'",
+     "test": "tests/test_items.py::test_parse_date_followed_by_space_in_container[a = [ 2020-01-01 , 1 ]]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/container.py::Container.as_string",
+     "arguments": "",
+     "before": "'a = [ 2020-01-01# c\\n]'",
+     "after": "'a = [ 2020-01-01 # c\\n]'",
+     "test": "tests/test_items.py::test_parse_date_followed_by_space_in_container[a = [ 2020-01-01 # c\\n]]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/container.py::Container.as_string",
+     "arguments": "",
+     "before": "'a = [ 2020-01-01 07:32:00]'",
+     "after": "'a = [ 2020-01-01 07:32:00 ]'",
+     "test": "tests/test_items.py::test_parse_date_followed_by_space_in_container[a = [ 2020-01-01 07:32:00 ]]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/container.py::Container.as_string",
+     "arguments": "",
+     "before": "'a = { b = 2020-01-01 07:32:00}'",
+     "after": "'a = { b = 2020-01-01 07:32:00 }'",
+     "test": "tests/test_items.py::test_parse_date_followed_by_space_in_container[a = { b = 2020-01-01 07:32:00 }]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "tomlkit/container.py::Container.as_string",
+     "arguments": "",
+     "before": "'a = [ 2020-01-01 07:32:00# c\\n]'",
+     "after": "'a = [ 2020-01-01 07:32:00 # c\\n]'",
+     "test": "tests/test_items.py::test_parse_date_followed_by_space_in_container[a = [ 2020-01-01 07:32:00 # c\\n]]",
+     "index": 0
+    }
+   ],
+   "stopped": [],
+   "failing": [
+    {
+     "test": "tests/test_toml_tests.py",
+     "reason": "FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/project/tests/toml-test/tests/files-toml-1.1.0'"
+    }
+   ],
+   "not_run": []
+  },
+  {
+   "id": "tomlkit-723",
+   "classification": "no_change",
+   "seconds": 20.8,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "d2aa305673a01eafd0edda54ef07ebcb8902f4d4"
+   },
+   "head": {
+    "sha": "3cdcbde4f35afd83010fcd0a29e5f3665d674628",
+    "uncommitted": false
+   },
+   "tests": 802,
+   "calls": {
+    "same": 6237,
+    "changed": 0,
+    "varied": 1
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [
+    {
+     "test": "tests/test_toml_tests.py",
+     "reason": "FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/project/tests/toml-test/tests/files-toml-1.1.0'"
+    }
+   ],
+   "not_run": []
+  },
+  {
+   "id": "tomlkit-704",
+   "classification": "no_change",
+   "seconds": 20.1,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "7bf7284dbd622557d9909f8fee017a4cb169a139"
+   },
+   "head": {
+    "sha": "7133174ab7cc38bcab4d65d81a0e4d7d59edc0bf",
+    "uncommitted": false
+   },
+   "tests": 758,
+   "calls": {
+    "same": 5383,
+    "changed": 0,
+    "varied": 1
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "tomlkit/container.py::Container.__contains__": "is a method",
+     "tomlkit/container.py::Container.__setitem__": "is a method"
+    }
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [
+    {
+     "test": "tests/test_toml_tests.py",
+     "reason": "FileNotFoundError: [Errno 2] No such file or directory: '<tmp>/project/tests/toml-test/tests/files-toml-1.1.0'"
+    }
+   ],
+   "not_run": []
+  }
+ ]
+}

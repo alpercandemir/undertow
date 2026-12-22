@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `undertow try` compares calls that contain the port of a local test server. The system picks a new port on every run, so these calls never matched. Reports show such a port as `<port>`. A port that your project chooses itself is still compared. [How it works](docs/architecture.md#observed-calls)
+- `undertow try` shows the values that a caller reads from a returned generator. Before, it showed `<generator object>`, so moving a `yield` into a helper looked like a change and could hide a real one. [How it works](docs/architecture.md#observed-calls)
+- `undertow try` spends less time watching code outside your project.
+- A [second independent evaluation](evaluation/heldout-2.md) on 24 new pull requests from tomlkit, astroid, jsonschema and arrow. `undertow try` showed 10 of 19 changes, with and without the changes above. It also reported something on 3 of 8 pull requests that change no behavior. Two of them come from a project that returns values in an order that changes by itself. This is not fixed yet.
+
 ## 0.10.0 · 2026-12-22
 
 The first release since 0.5.0. Versions 0.6 to 0.9 were never published. Undertow now starts with one command, `undertow try`, that needs no input.
