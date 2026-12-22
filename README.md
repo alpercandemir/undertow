@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/alpercandemir/undertow/actions/workflows/ci.yml"><img src="https://github.com/alpercandemir/undertow/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/alpercandemir/undertow/releases/latest"><img src="https://img.shields.io/github/v/release/alpercandemir/undertow" alt="Latest release"></a>
 </p>
 
 **See what your change really changed, even when the tests still pass.**
@@ -14,7 +15,7 @@
 undertow try
 ```
 
-That is the whole command. There is no configuration to write and no function to name. Undertow runs your existing Python tests before and after your change, watches every result your code hands back, and shows the ones that differ.
+Undertow runs your existing Python tests on the code before and after your change. It compares every result that the tests receive and shows the ones that differ. You configure nothing and name nothing.
 
 ```text
 Changed, and your tests still pass
@@ -25,32 +26,29 @@ Changed, and your tests still pass
      seen in tests/models/test_responses.py::test_iter_text
 ```
 
-This comes from [HTTPX #2998](https://github.com/encode/httpx/pull/2998). An existing test received the different result and still passed. Here the change was a deliberate fix. Undertow shows what changed, and you decide whether you meant it.
-
-[Install](#install) · [Review a pull request](#review-a-pull-request) · [How it works](docs/architecture.md#observed-calls) · [Evaluation](evaluation/try.md)
-
-## Why use it?
-
-A passing test suite tells you that your assertions hold. It does not tell you what else moved. That gap matters most when you did not write the code yourself.
-
-- **Nothing to set up.** Your tests already call your code with realistic values.
-- **A change cannot hide itself.** The old commit's tests check the new code, even if the change edits or deletes them.
-- **Gaps are visible.** Undertow names changed functions that no test reached.
-- **Results are real.** Every difference was produced by both commits and then produced again. No model is involved.
-
-On [20 past Click and HTTPX pull requests](evaluation/try.md), it showed **14 of 18** known behavior changes and reported nothing on the four controls. We tuned it on the same pull requests, so expect less elsewhere. It sees the calls your tests make. For changed functions that only compute a value, it also tries [inputs close to those calls](docs/architecture.md#inputs-close-to-observed-calls).
+This is a real change, [HTTPX #2998](https://github.com/encode/httpx/pull/2998). A test received the different result and still passed. Here the change was a deliberate fix. Undertow shows what changed, and you decide whether you meant it.
 
 ## Install
 
-You need Git, pytest and Python 3.12 or later on Linux or macOS. Undertow uses your project's `.venv` when there is one.
+You need Git, and a project that runs its tests with pytest on Python 3.12 or later, on Linux or macOS.
 
 ```sh
-uv tool install git+https://github.com/alpercandemir/undertow.git
+uv tool install git+https://github.com/alpercandemir/undertow@v0.10.0
 cd your-project
 undertow try
 ```
 
-Run it before you commit. Uncommitted work is included, new files too. On a branch, it compares with the point where you left the main branch. It runs the tests of both versions with your permissions, so [use it on code you trust](SECURITY.md#local-trial). [Options and output](docs/installation.md#compare-through-your-own-tests)
+Run it before you commit. It includes uncommitted work and uses your project's `.venv`. On a branch, it compares with the point where you left the main branch. It runs your code with your permissions, so [use it on code you trust](SECURITY.md#local-trial). [Install without uv, options and output](docs/installation.md)
+
+## Use it on every pull request
+
+Copy [this workflow](docs/examples/undertow-try.yml) to `.github/workflows/undertow.yml`. The next pull request shows its changes in the job summary.
+
+- **No configuration, no secrets, no comments.** It can only read your repository, so it also works for forks.
+- **A difference never fails the check.** You decide what you meant.
+- **No comparison, no green check.** If Undertow could not compare, the check fails and says why. Tests that could not run are listed.
+
+[Guide and limits](docs/pull-requests.md)
 
 ## Keep a result as a test
 
@@ -68,42 +66,36 @@ def test_fee_kept():
     assert fee(100) == 0
 ```
 
-Undertow saves the test only after it passes on the commit you chose and fails on the other one with the recorded result. It never overwrites a file. This works for top-level functions called with plain values. Methods and calls that need an object are refused, so the HTTPX finding above cannot be kept this way. [Details](docs/installation.md#keep-a-result-as-a-test)
+Undertow saves the test only after it passes on the side you chose and fails on the other. It works for functions called with plain values, not for methods. [Details](docs/installation.md#keep-a-result-as-a-test)
 
-<a id="what-changed-in-httpx"></a>
+## How well does it work?
 
-## When do you need a probe?
+**On projects it had never seen, `undertow try` showed 8 of 20 known behavior changes.** It reported nothing on the 8 pull requests that change no behavior.
 
-When no test makes the call you care about. [HTTPX #3364](https://github.com/encode/httpx/pull/3364) is an example. 1,425 tests passed on both commits, with external network tests left out, and none of them made a request with `params={}`. We wrote a [probe](evaluation/probes/httpx_query_params.py) that does, without saying what the result should be.
+We picked 24 merged pull requests from four well-known projects and wrote down the expected changes before the first run. We have not edited that list since.
 
-```python
-def probe(params):
-    request = httpx.Request("GET", "https://example.invalid/?a=1", params=params)
-    return str(request.url)
-```
+| Project | Shown | What decided it |
+| --- | ---: | --- |
+| marshmallow | 5 of 5 | Its tests call functions that return values. |
+| packaging | 3 of 6 | Some new results were generators, whose values Undertow did not show. |
+| Requests | 0 of 4 | Three go through a local server whose address changes on every run. No test makes the fourth call. |
+| Rich | 0 of 5 | Two results go to a stream, two were lost to a bug in Undertow, and one replaces a method of Python itself. |
 
-```diff
-- https://example.invalid/?a=1
-+ https://example.invalid/
-```
+This release [fixes that bug](evaluation/heldout.md#what-we-fixed-afterwards) and shows 9 of 20 on the same list. We still quote 8, because a fix cannot be judged by the case that inspired it.
 
-The empty dictionary now clears the query. HTTPX later [added its own test](https://github.com/encode/httpx/pull/3440) for that behavior. [Reproduce it](docs/behavior-replay.md#replay-an-httpx-query-change) or [write your own probe](docs/installation.md#write-a-scenario-by-hand).
+A comparison took between 11 seconds and 4 minutes, because your tests run at least twice. [Every hit, miss and limit](evaluation/heldout.md)
 
-## Review a pull request
+On Click and HTTPX, the projects we used to improve the command, it showed [14 of 18](evaluation/try.md). Expect a result closer to the first number.
 
-**Trusted internal branches only.** The GitHub Actions preview executes code from both commits. Read the [security requirements](SECURITY.md) first.
+## What can it miss?
 
-1. Copy the [pinned workflow](docs/examples/undertow-pr.yml) to `.github/workflows/undertow.yml` on the default branch. You can [add your own cases](docs/pull-requests.md#add-business-cases).
-2. Open a PR and [check how many cases ran](docs/pull-requests.md#read-the-check). A confirmed difference can pass the check. An unavailable comparison fails it. Zero attempts mean unknown coverage.
-3. To keep a result as a test, use [`undertow keep`](docs/installation.md#keep-a-result-as-a-test) locally. The review never changes your branch.
+- **Calls that no test makes.** Undertow sees what your tests see. It names changed functions that no test reached, and for some simple functions it also tries [inputs close to the tested ones](docs/architecture.md#inputs-close-to-observed-calls).
+- **Effects that are not results.** It compares returned and yielded values and exception types. Text written to a stream or file, timing, log output and exception messages are not compared.
+- **Results that vary.** Random values, dates and changing ports differ on every run, so they are counted and left out. Tests that call a local server on a random port are a common case.
+- **Whatever a broken test would have shown.** Undertow lists the tests that fail on both versions. A long list usually means that a dependency is missing.
 
-## Supported projects
+If no test makes the call you care about, you can [write the inputs yourself](docs/installation.md#first-review). That also works for [JavaScript and TypeScript](docs/javascript-replay.md), [commands](docs/command-replay.md) and [local HTTP services](docs/http-replay.md).
 
-| Scenario | What it compares | Verified test |
-| --- | --- | --- |
-| [Python](docs/behavior-replay.md) | Return values and exception class names | pytest |
-| [JavaScript and TypeScript](docs/javascript-replay.md) | Function results, throws and rejections | `node:test` |
-| [Commands](docs/command-replay.md) | Exit status, stdout and stderr | Report only |
-| [Local HTTP](docs/http-replay.md) | Status codes and selected response fields | Report only |
+## Learn more
 
-[Local guide](docs/installation.md) · [GitHub Actions guide](docs/pull-requests.md) · [Architecture](docs/architecture.md) · [Five runnable examples](evaluation/replay-examples/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Glossary](GLOSSARY.md)
+[Local guide](docs/installation.md) · [Pull requests](docs/pull-requests.md) · [How it works](docs/architecture.md#observed-calls) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Glossary](GLOSSARY.md)

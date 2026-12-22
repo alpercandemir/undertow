@@ -64,7 +64,7 @@ Each case is a list of positional **arguments**. `[]` omits the argument and `[{
 - **Source file.** A regular file with an explicit `./` path. Use `.mjs` for ES modules, `.cjs` for CommonJS, or `.js` with the project's package type. Imports may be built-ins and local files.
 - **Export.** A named ES module function, or a function property of `module.exports`. Classes, methods that need a receiver and a function exported as `module.exports` itself are unsupported.
 - **TypeScript.** ES modules with relative imports ending in `.js`, as in [query.ts](../examples/javascript-replay/typescript/query.ts). Each run transpiles the committed sources to ES2022 in an empty directory. There is no type check, and `tsconfig.json` and project scripts are ignored. A syntax error anywhere can fail the build. JSX, project references, path aliases, mixed JS and TS builds and data files are unsupported.
-- **Left out of the copy.** Symlinks, `node_modules`, `build`, `out`, `dist`, and `.js` files beside a `.ts` file of the same name. Imports must resolve inside the copy. The [Actions review](pull-requests.md#project-dependencies) adds locked npm packages. For a project with its own build, use [command replay](command-replay.md).
+- **Left out of the copy.** Symlinks, `node_modules`, `build`, `out`, `dist`, and `.js` files beside a `.ts` file of the same name. Imports must resolve inside the copy. The [Actions review](scenario-review.md#project-dependencies) adds locked npm packages. For a project with its own build, use [command replay](command-replay.md).
 
 ## Discover and edit
 

@@ -161,6 +161,16 @@ def stopped(before, after):
             if test not in before["problems"] and before["tests"].get(test) in ("passed", None)]
 
 
+def failing(observed):
+    """List tests that fail on both commits, for example without a dependency. They show little or nothing."""
+    found = {}
+    for before, after in observed:
+        for test, reason in after["problems"].items():
+            if test in before["problems"]:
+                found.setdefault(test, reason)
+    return [{"test": test, "reason": reason} for test, reason in found.items()]
+
+
 def functions(path):
     """Map each function to its executable source. Comments and docstrings do not change behavior."""
     found = {}
@@ -357,6 +367,8 @@ def display(report):
     seen = {item["test"] for item in report["differences"]}
     listed("Existing tests that no longer pass",
            [f"{item['test']}  {shorten(item['reason'])}" for item in report["stopped"] if item["test"] not in seen])
+    listed("Tests that fail on both versions, so they can hide a change",
+           [f"{item['test']}  {shorten(item['reason'])}" for item in report["failing"]])
     listed("Changed, but no test reached it", [label(name) for name in report["not_run"]])
     same, changed, varied = (report["calls"][name] for name in ("same", "changed", "varied"))
     tried, new = report["nearby"]["tried"], report["nearby"]["changed"]
@@ -441,6 +453,7 @@ def run(args):
                             "varied": sum(result["varied"] for result in results)},
                   "nearby": extra,
                   "differences": distinct(changed) + beyond, "stopped": stopped(before, after),
+                  "failing": failing(observed),
                   "not_run": list(not_run(old, new, executed))}
         number(report["differences"])
         example = keepable(report["differences"], (old, new))

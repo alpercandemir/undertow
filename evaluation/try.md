@@ -1,5 +1,7 @@
 # What a project's own tests reveal
 
+**This is the set we improved the command on. The fair number is 8 of 20, from the [independent evaluation](heldout.md).**
+
 `undertow try` takes no input. We ran it on the 20 frozen Click and HTTPX pull requests from the [historical benchmark](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md), which label 18 behavior changes. The run used Python 3.12.13 on macOS on 22 December 2026. [Recorded reports](results/try-historical.json) · [Labels](historical.json) · [Runner](try_benchmark.py)
 
 The recorded reports replace made-up logins from the HTTPX tests with `<redacted>`.
@@ -28,7 +30,7 @@ A comparison took 6 to 26 seconds and covered between 4,249 and 8,707 calls.
 
 ## Limits of this result
 
-- We improved the command after seeing its first results on these same pull requests. This is not a held-out test.
+- We improved the command after seeing its first results on these same pull requests. This is not a held-out test. The [independent evaluation](heldout.md) is.
 - One reviewer, an AI assistant that also wrote the command, matched the reports to the labels. No maintainer has checked them.
 - Most labels were visible because the pull request included a test for its own change. A change without tests gives Undertow less to observe.
 - Both projects have thorough suites. Expect less from a project with few tests. Undertow names changed functions that no test reached.

@@ -1,0 +1,472 @@
+{
+  "schema": 1,
+  "kind": "heldout",
+  "protocol": {
+    "written": "2026-12-22, before undertow try ran on any of these projects",
+    "tool": "3b6197efd14deac04f4074bdb2bac6a8effec809",
+    "projects": "Well-known pure Python projects with a pytest suite and four different kinds of API, from other organizations than Click and HTTPX. Chosen before their pull requests were listed.",
+    "selection": [
+      "Walk the merged pull requests of the default branch from the newest, merged before 2026-12-22.",
+      "Eligible: a human author and a change to at least one .py file of the shipped package.",
+      "Take the newest four with an expected caller-visible change and the newest two without one."
+    ],
+    "amended_before_the_first_run": [
+      "Skip release pull requests that only change a version number. They would be easy labels. This skipped requests #7445 and #7440.",
+      "For a pull request landed by rebase, the base is the parent of its first landed commit."
+    ],
+    "commits": "base and head surround what landed on the default branch.",
+    "labels": [
+      "One label for each separate effect that a caller of an existing entry point can see. New functions have no old behavior and get no label.",
+      "Each stated input was run directly on both commits, without Undertow, and gave the stated results."
+    ],
+    "scoring": {
+      "found": "A listed finding shows the labelled change, before and after.",
+      "missed": "Everything else. A changed function named only as not reached by a test is a miss. All labels of a pull request that could not be compared are misses.",
+      "false_report": "A finding on a pull request without a behavior change, or a finding that the pull request did not cause.",
+      "additional": "A finding that the pull request did cause but no label describes. Counted separately."
+    },
+    "environments": "One Python 3.12 environment per project with the project and its own test dependency group."
+  },
+  "cases": [
+    {
+      "id": "requests-7505",
+      "repository": "psf/requests",
+      "source_url": "https://github.com/psf/requests",
+      "pr": 7505,
+      "base": "6f205ff422bccd5e4c4fc0b64c5f3e7df5181db6",
+      "head": "6f66281a1d6326b1b9c4ac09ca30de0fc4e6ef43",
+      "classification": "bug_fix",
+      "label": "Recognize wrappers that only expose read() through __getattr__.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "PreparedRequest.prepare_body",
+          "input": "Prepare a POST whose data is an object that proxies read() through __getattr__ and has no __iter__.",
+          "before": "The request gets Content-Type application/x-www-form-urlencoded.",
+          "after": "The request gets no Content-Type.",
+          "evidence": "tests/test_requests.py::TestRequests::test_post_getattr_proxy_read_only"
+        }
+      ]
+    },
+    {
+      "id": "requests-7502",
+      "repository": "psf/requests",
+      "source_url": "https://github.com/psf/requests",
+      "pr": 7502,
+      "base": "661970d171d9c3e12e4c789c4768db647d8c4da0",
+      "head": "6f205ff422bccd5e4c4fc0b64c5f3e7df5181db6",
+      "classification": "bug_fix",
+      "label": "Read uploaded files that proxy read() through __getattr__.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "RequestEncodingMixin._encode_files",
+          "input": "Prepare a POST with files={'file': NamedTemporaryFile(mode='w+')}.",
+          "before": "Encoding raises TypeError.",
+          "after": "The file content is in the multipart body.",
+          "evidence": "tests/test_requests.py::TestRequests::test_post_named_tempfile"
+        }
+      ]
+    },
+    {
+      "id": "requests-7433",
+      "repository": "psf/requests",
+      "source_url": "https://github.com/psf/requests",
+      "pr": 7433,
+      "base": "0b401c76b6e80a4eecf3c690085b2553f6e261ca",
+      "head": "6404f345e562d962abe6700a1c357ec1e7e18232",
+      "classification": "bug_fix",
+      "label": "Treat wrappers that proxy __iter__ through __getattr__ as streams.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "PreparedRequest.prepare_body",
+          "input": "POST a stream wrapper to a URL that answers with a 307 redirect.",
+          "before": "The request raises TypeError.",
+          "after": "The redirected request sends the body.",
+          "evidence": "tests/test_requests.py::TestRequests::test_getattr_proxy_stream_follows_redirect"
+        }
+      ]
+    },
+    {
+      "id": "requests-7429",
+      "repository": "psf/requests",
+      "source_url": "https://github.com/psf/requests",
+      "pr": 7429,
+      "base": "a4f9a5999bdb9bf2d6e7c8aa973b28cacb17134f",
+      "head": "86b378d3f60f828daa13ca50aa82e287ff7b66b4",
+      "classification": "intentional_change",
+      "label": "Accept params as the second positional argument of Session.get.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "Session.get",
+          "input": "Call Session().get(url, {'a': 1}).",
+          "before": "The call raises TypeError.",
+          "after": "The request is sent with the query a=1.",
+          "evidence": "src/requests/sessions.py::Session.get"
+        }
+      ]
+    },
+    {
+      "id": "requests-7497",
+      "repository": "psf/requests",
+      "source_url": "https://github.com/psf/requests",
+      "pr": 7497,
+      "base": "fbd0eb37320376740a1010f52f2b9870e8210d88",
+      "head": "661970d171d9c3e12e4c789c4768db647d8c4da0",
+      "classification": "no_change",
+      "label": "Lint comments and line wrapping change. The code is the same.",
+      "changes": []
+    },
+    {
+      "id": "requests-7498",
+      "repository": "psf/requests",
+      "source_url": "https://github.com/psf/requests",
+      "pr": 7498,
+      "base": "e50e5945294f79ee9ab4ec69de24d14f9b26a7ae",
+      "head": "1190afd14fca74292946d62c4c8169880a47ff67",
+      "classification": "no_change",
+      "label": "A class annotation is added. Nothing reads it at run time.",
+      "changes": []
+    },
+    {
+      "id": "packaging-1611",
+      "repository": "pypa/packaging",
+      "source_url": "https://github.com/pypa/packaging",
+      "pr": 1611,
+      "base": "7ca67dc89c204fd4773793da8d9cfb38b738ea07",
+      "head": "08c75d0881f9190add04c162b930c27b0fd759a3",
+      "classification": "intentional_change",
+      "label": "Add tvOS, watchOS and visionOS tags and skip iOS versions that never existed.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "ios_platforms",
+          "input": "List ios_platforms((26, 0), 'arm64-iphoneos').",
+          "before": "The tags include iOS 19 to 25.",
+          "after": "The tags go from iOS 26.0 to 18.9.",
+          "evidence": "tests/test_tags.py::TestIOSPlatforms::test_ios_26_skips_missing_versions"
+        },
+        {
+          "id": "2",
+          "flow": "ios_platforms",
+          "input": "List ios_platforms(multiarch='arm64-iphoneos') when platform.ios_ver() only returns its fallback values.",
+          "before": "The call raises ValueError.",
+          "after": "The call yields ios_12_0_arm64_iphoneos.",
+          "evidence": "tests/test_tags.py::TestIOSPlatforms::test_version_detection_without_ctypes"
+        },
+        {
+          "id": "3",
+          "flow": "platform_tags",
+          "input": "Call platform_tags() when platform.system() is tvOS, watchOS or visionOS.",
+          "before": "The generic platform tag is used.",
+          "after": "The tags of that operating system are used.",
+          "evidence": "src/packaging/tags.py::platform_tags"
+        }
+      ]
+    },
+    {
+      "id": "packaging-1610",
+      "repository": "pypa/packaging",
+      "source_url": "https://github.com/pypa/packaging",
+      "pr": 1610,
+      "base": "1eb66ee0a5259a2f6ffb23735bf9a6757abc1e7b",
+      "head": "17517100c95af0ffb8ad304c1cca77258c35c29b",
+      "classification": "bug_fix",
+      "label": "Recognize iPadOS.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "platform_tags",
+          "input": "Call platform_tags() when platform.system() is iPadOS.",
+          "before": "The generic platform tag is used.",
+          "after": "The iOS tags are used.",
+          "evidence": "tests/test_tags.py::TestManylinuxPlatform"
+        }
+      ]
+    },
+    {
+      "id": "packaging-1403",
+      "repository": "pypa/packaging",
+      "source_url": "https://github.com/pypa/packaging",
+      "pr": 1403,
+      "base": "04270c6e246d430d1241afc5eec9b78b011b2fc7",
+      "head": "1eb66ee0a5259a2f6ffb23735bf9a6757abc1e7b",
+      "classification": "intentional_change",
+      "label": "Reject backslashes in marker values.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "Marker",
+          "input": "Parse the marker sys_platform == \"linu\\x78\".",
+          "before": "The marker is accepted and its value is linux.",
+          "after": "Parsing raises InvalidMarker.",
+          "evidence": "tests/test_markers.py::TestMarker::test_parses_invalid_quoted_string_with_backslash"
+        }
+      ]
+    },
+    {
+      "id": "packaging-1555",
+      "repository": "pypa/packaging",
+      "source_url": "https://github.com/pypa/packaging",
+      "pr": 1555,
+      "base": "f91ea7931fa551eb498ca2cdf5644dbbf20bcbc6",
+      "head": "cf2cdf099375f7e208168cd2d8880699aeef0583",
+      "classification": "bug_fix",
+      "label": "Detect a free-threaded ABI that is not first in the list.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "cpython_tags",
+          "input": "List cpython_tags((3, 16), ['none', 'cp316t'], ['platform']).",
+          "before": "The stable ABI tags are abi3.",
+          "after": "The stable ABI tags are abi3t.",
+          "evidence": "tests/test_tags.py::TestCPythonTags::test_no_abi3_in_threaded_interpreter"
+        }
+      ]
+    },
+    {
+      "id": "packaging-1642",
+      "repository": "pypa/packaging",
+      "source_url": "https://github.com/pypa/packaging",
+      "pr": 1642,
+      "base": "7fda004755c33829e8fef702110aaffc9d6ffd21",
+      "head": "6d717f61c220a9369ecfeb03a18e9d05d88ef8d0",
+      "classification": "no_change",
+      "label": "Annotations are added to attributes that already exist.",
+      "changes": []
+    },
+    {
+      "id": "packaging-1640",
+      "repository": "pypa/packaging",
+      "source_url": "https://github.com/pypa/packaging",
+      "pr": 1640,
+      "base": "a1527f8bed98d3faa41a83048564d02e56d20a76",
+      "head": "7fda004755c33829e8fef702110aaffc9d6ffd21",
+      "classification": "no_change",
+      "label": "A return annotation becomes a protocol. The returned callable is the same.",
+      "changes": []
+    },
+    {
+      "id": "marshmallow-3141",
+      "repository": "marshmallow-code/marshmallow",
+      "source_url": "https://github.com/marshmallow-code/marshmallow",
+      "pr": 3141,
+      "base": "91c2172c45cce58d29ca5a2c86a62659e11fb0ff",
+      "head": "91094c2c2ce05ac4a1a3f8d4748843e6c928d3a4",
+      "classification": "bug_fix",
+      "label": "Report oversized dates as validation errors.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "DateTime.deserialize",
+          "input": "Deserialize 2**1024 with format='timestamp', or an RFC date with an oversized time zone.",
+          "before": "The call raises OverflowError.",
+          "after": "The call raises ValidationError.",
+          "evidence": "tests/test_deserialization.py::TestFieldDeserialization::test_overflow_rfc_datetime_field_deserialization"
+        }
+      ]
+    },
+    {
+      "id": "marshmallow-3140",
+      "repository": "marshmallow-code/marshmallow",
+      "source_url": "https://github.com/marshmallow-code/marshmallow",
+      "pr": 3140,
+      "base": "567dfde1763c0bf84434f0fc180e6eed4f2c6801",
+      "head": "336cb52a2313798fdf3f03a51eca56a651e4d0ae",
+      "classification": "bug_fix",
+      "label": "Reject equal together with a zero min or max.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "Length",
+          "input": "Construct Length(0, None, equal=3).",
+          "before": "The validator is created.",
+          "after": "The constructor raises ValueError.",
+          "evidence": "tests/test_validate.py::test_length_equal"
+        }
+      ]
+    },
+    {
+      "id": "marshmallow-3084",
+      "repository": "marshmallow-code/marshmallow",
+      "source_url": "https://github.com/marshmallow-code/marshmallow",
+      "pr": 3084,
+      "base": "8dd74114b3fce353bf19a6a6ec24e969b5771964",
+      "head": "215681db77147e43118ccd3b9269b7150ba545c9",
+      "classification": "bug_fix",
+      "label": "Reject booleans and oversized numbers in TimeDelta.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "TimeDelta.deserialize",
+          "input": "Deserialize True with precision days.",
+          "before": "The result is one day.",
+          "after": "The call raises ValidationError.",
+          "evidence": "tests/test_deserialization.py::TestFieldDeserialization::test_invalid_timedelta_field_deserialization"
+        },
+        {
+          "id": "2",
+          "flow": "TimeDelta.deserialize",
+          "input": "Deserialize 2**1024 with precision days.",
+          "before": "The call raises OverflowError.",
+          "after": "The call raises ValidationError.",
+          "evidence": "tests/test_deserialization.py::TestFieldDeserialization::test_overflow_timedelta_field_deserialization"
+        }
+      ]
+    },
+    {
+      "id": "marshmallow-3082",
+      "repository": "marshmallow-code/marshmallow",
+      "source_url": "https://github.com/marshmallow-code/marshmallow",
+      "pr": 3082,
+      "base": "d08471b17880c62b789971ada638707a11d3f8d4",
+      "head": "5761beab3985d654d712f9326e08bfb2e2ec9c4c",
+      "classification": "bug_fix",
+      "label": "Use an empty data_key in Pluck.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "Schema.load / Schema.dump",
+          "input": "Load and dump a Pluck of a field with data_key=''.",
+          "before": "Loading raises ValidationError and dumping raises KeyError.",
+          "after": "The value is loaded and dumped.",
+          "evidence": "tests/test_fields.py::TestPluckFiekd::test_pluck_empty_data_key"
+        }
+      ]
+    },
+    {
+      "id": "marshmallow-3102",
+      "repository": "marshmallow-code/marshmallow",
+      "source_url": "https://github.com/marshmallow-code/marshmallow",
+      "pr": 3102,
+      "base": "f9882187c78cd0ff0d39ed6b201f7f8e2fef128f",
+      "head": "88efe3ea5e4ebdac59ea7500892e671f454b5a88",
+      "classification": "no_change",
+      "label": "Compatibility code for Python 3.10 is removed. dt.UTC is the same object as dt.timezone.utc.",
+      "changes": []
+    },
+    {
+      "id": "marshmallow-3034",
+      "repository": "marshmallow-code/marshmallow",
+      "source_url": "https://github.com/marshmallow-code/marshmallow",
+      "pr": 3034,
+      "base": "0c05c83d8a0602bef2520e54f5fd62c2f8ccc955",
+      "head": "324f387b023d5f94cab847f6ce702f684e908700",
+      "classification": "no_change",
+      "label": "Only docstrings change.",
+      "changes": []
+    },
+    {
+      "id": "rich-4079",
+      "repository": "Textualize/rich",
+      "source_url": "https://github.com/Textualize/rich",
+      "pr": 4079,
+      "base": "19c67b9a3479841e9133bea94607c89ee931d3fc",
+      "head": "ffe2edc5968eac19d5493c2d7b27965031a692e9",
+      "classification": "bug_fix",
+      "label": "Keep the code style of inline code in Markdown tables.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "Markdown",
+          "input": "Render a table whose cell is `print('hello');` with the monokai inline theme.",
+          "before": "The cell uses the default inline code style.",
+          "after": "The cell uses the monokai colors.",
+          "evidence": "tests/test_markdown.py::test_inline_code_in_table_cells"
+        }
+      ]
+    },
+    {
+      "id": "rich-4077",
+      "repository": "Textualize/rich",
+      "source_url": "https://github.com/Textualize/rich",
+      "pr": 4077,
+      "base": "58ac15120fe254886c10d6253667733c83604cb4",
+      "head": "19c67b9a3479841e9133bea94607c89ee931d3fc",
+      "classification": "bug_fix",
+      "label": "Forward isatty to the wrapped file.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "FileProxy.isatty",
+          "input": "Call isatty() on a proxy of a file whose isatty() returns True.",
+          "before": "The result is False.",
+          "after": "The result is True.",
+          "evidence": "tests/test_file_proxy.py::test_isatty"
+        }
+      ]
+    },
+    {
+      "id": "rich-4076",
+      "repository": "Textualize/rich",
+      "source_url": "https://github.com/Textualize/rich",
+      "pr": 4076,
+      "base": "9cb198944f8184df92217efc8b20d3fffa4b4fa0",
+      "head": "58ac15120fe254886c10d6253667733c83604cb4",
+      "classification": "bug_fix",
+      "label": "Keep trailing newlines in Text.from_ansi.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "Text.from_ansi / AnsiDecoder.decode",
+          "input": "Decode 'Hello\\n'.",
+          "before": "The trailing newline is lost.",
+          "after": "The trailing newline is kept.",
+          "evidence": "tests/test_ansi.py::test_decode_newlines"
+        },
+        {
+          "id": "2",
+          "flow": "Text.from_ansi / AnsiDecoder.decode",
+          "input": "Decode 'Hello\\r\\nWorld'.",
+          "before": "The plain text is 'Hello\\nWorld'.",
+          "after": "The first line is lost and the plain text is '\\nWorld'. The description does not mention this.",
+          "evidence": "rich/ansi.py::AnsiDecoder.decode"
+        }
+      ]
+    },
+    {
+      "id": "rich-4075",
+      "repository": "Textualize/rich",
+      "source_url": "https://github.com/Textualize/rich",
+      "pr": 4075,
+      "base": "1fc7cb210ae52eb099df39818ddb9569e5b14c7b",
+      "head": "9cb198944f8184df92217efc8b20d3fffa4b4fa0",
+      "classification": "bug_fix",
+      "label": "Respect end when print has no arguments.",
+      "changes": [
+        {
+          "id": "1",
+          "flow": "Console.print",
+          "input": "Call Console().print(end='!').",
+          "before": "The output is a newline.",
+          "after": "The output is '!'.",
+          "evidence": "tests/test_console.py::test_print_empty_with_end"
+        }
+      ]
+    },
+    {
+      "id": "rich-4253",
+      "repository": "Textualize/rich",
+      "source_url": "https://github.com/Textualize/rich",
+      "pr": 4253,
+      "base": "7ceca93d4bb1435358ac7d247505692097fe4b47",
+      "head": "3a109ccdffe5b2d0e30684a304fbd388e99ce57b",
+      "classification": "no_change",
+      "label": "Annotations move to the current typing syntax.",
+      "changes": []
+    },
+    {
+      "id": "rich-4252",
+      "repository": "Textualize/rich",
+      "source_url": "https://github.com/Textualize/rich",
+      "pr": 4252,
+      "base": "4a9a4637c91640fded310bc657af57f4ffd86bdc",
+      "head": "7ceca93d4bb1435358ac7d247505692097fe4b47",
+      "classification": "no_change",
+      "label": "Only formatting and import order change.",
+      "changes": []
+    }
+  ]
+}

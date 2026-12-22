@@ -117,6 +117,33 @@ class Try(TrialProject):
         self.assertIn("test_cart.py::test_size", output)
         self.assertRegex(output, r"test_fee.py .*cannot import name 'fee'")
 
+    def test_names_tests_that_fail_on_both_versions(self):
+        shop = "def fee(amount):\n    return 0 if amount >= 100 else 5\n\n\ndef tax():\n    return 1\n"
+        self.commit({"shop.py": shop,
+                     "test_tax.py": "from shop import tax\n\n\ndef test_tax():\n    assert tax() == 1\n",
+                     "test_fee.py": "import missing_package\nfrom shop import fee\n\n\ndef test_fee():\n    fee(100)\n"})
+        self.commit({"shop.py": shop.replace(">=", ">"),
+                     "test_new.py": "import missing_package\n\n\ndef test_new():\n    pass\n"})
+
+        output = self.undertow()
+
+        self.assertIn("Tests that fail on both versions, so they can hide a change", output)
+        self.assertIn("test_fee.py  ModuleNotFoundError: No module named 'missing_package'", output)
+        self.assertIn("test_new.py  ModuleNotFoundError", output)
+        self.assertIn("No difference in the 1 call", output)
+        self.assertEqual([item["test"] for item in self.report()["failing"]], ["test_fee.py", "test_new.py"])
+
+    def test_confirms_a_difference_when_the_test_folder_has_its_own_pytest_configuration(self):
+        shop = "def fee(amount):\n    return 0 if amount >= 100 else 5\n"
+        self.commit({"shop.py": shop, "tests/pytest.ini": "[pytest]\n",
+                     "tests/test_shop.py": "from shop import fee\n\n\ndef test_fee():\n    assert fee(100) in (0, 5)\n"})
+        self.commit({"shop.py": shop.replace(">=", ">")})
+
+        output = self.undertow()
+
+        self.assertIn("shop.fee(100)\n     before  0\n     after   5\n", output)
+        self.assertNotIn("varied between runs", output)
+
     def test_groups_repeated_changes_and_shows_only_the_part_that_differs(self):
         page = "def page(name):\n    return 'x' * 300 + 'version 1' + name + 'y' * 300\n"
         test = ("import pytest\nfrom site_page import page\n\n\n"

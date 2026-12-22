@@ -282,7 +282,8 @@ def main():
     recorder.watch()
     # Worker processes would run the tests out of the recorder's sight.
     workers = ["-n0"] if find_spec("xdist") else []
-    code = pytest.main(["-q", "-p", "no:cacheprovider", "--continue-on-collection-errors",
+    # A configuration inside the test folder would otherwise rename the tests when only some of them run.
+    code = pytest.main(["-q", "-p", "no:cacheprovider", "--continue-on-collection-errors", f"--rootdir={root}",
                         f"--basetemp={temporary}/pytest", *workers, *selection], plugins=[recorder])
     sys.monitoring.set_events(TOOL, 0)
     calls = {test: {name: [record[:2] for record in records] for name, records in functions.items()}

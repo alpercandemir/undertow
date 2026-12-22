@@ -6,17 +6,24 @@ You need Linux or macOS, Git and Python 3.11 or later. `undertow try` needs Pyth
 
 ## Install for your project
 
-Run this from any directory. The example installs the Python package from the same commit as the [preview workflow](pull-requests.md#set-up-once).
+With [uv](https://docs.astral.sh/uv/), run this from any directory.
+
+```sh
+uv tool install git+https://github.com/alpercandemir/undertow@v0.10.0
+undertow --version
+```
+
+Expect `undertow 0.10.0`. To upgrade, run the same command with a newer [release](https://github.com/alpercandemir/undertow/releases). [Installation help](#troubleshooting)
+
+Without uv, or to [export tests from scenarios](#first-review), use a virtual environment.
 
 ```sh
 python3 -m venv "$HOME/.venvs/undertow"
 . "$HOME/.venvs/undertow/bin/activate"
-revision=6380194c489171a02a2a1dbb2a35035bc1c44554
-python -m pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git@$revision"
-undertow --version
+python -m pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow@v0.10.0"
 ```
 
-Expect `undertow 0.10.0`. [Installation help](#troubleshooting)
+Undertow is not on PyPI.
 
 ## Compare through your own tests
 
@@ -40,6 +47,7 @@ undertow try
 | Changed, and an existing test now fails | A test from the old commit catches the difference. |
 | Changed for inputs your tests do not use | No test makes this call. Undertow made it by slightly changing a recorded one. Check whether your callers can send such a value. |
 | Existing tests that no longer pass | An old test fails without a different recorded result, or can no longer load. |
+| Tests that fail on both versions | They stop early or never start, often because a dependency is missing. A change behind them stays hidden. |
 | Changed, but no test reached it | Undertow has no evidence for these functions. |
 
 Exit 0 means the comparison ran, with or without differences. Exit 1 means nothing could be compared. The saved `report.json` holds every difference and both commit SHAs. `head.uncommitted` tells whether the head is a temporary commit of your working tree.

@@ -5,7 +5,7 @@ Undertow compares caller-visible behavior across two committed revisions. A revi
 ## Working agreements
 
 1. Inspect `git status --short --branch` and existing diffs before editing. Preserve unrelated work, including untracked files.
-2. Consult the [glossary](GLOSSARY.md), [architecture and decisions](docs/architecture.md) and the relevant [PR](docs/pull-requests.md) or [local](docs/installation.md) guide as needed. Check current behavior against the checkout.
+2. Consult the [glossary](GLOSSARY.md), [architecture and decisions](docs/architecture.md) and the relevant [pull request](docs/pull-requests.md), [scenario review](docs/scenario-review.md) or [local](docs/installation.md) guide as needed. Check current behavior against the checkout.
 3. Work in small reviewable changes. Reproduce one behavior at a public boundary, see the test fail for the intended reason, implement the smallest fix and repeat. Characterize existing behavior before moving it.
 4. Record consequential decisions and their rationale in the relevant architecture section. Run the checks below and any task-specific checks. Report results, limitations and remaining gaps.
 

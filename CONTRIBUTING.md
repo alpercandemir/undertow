@@ -14,10 +14,12 @@ python3 -B -m unittest discover -s tests -p 'test_try.py' -v
 
 ## GitHub Actions changes
 
-The relevant tests are `test_actions_distribution.py`, `test_actions_reliability.py`, `test_automatic.py`, `test_project_setup.py` and `test_publisher.py`. Also run actionlint.
+The [pull request workflow](docs/examples/undertow-try.yml) is covered by `test_try_workflow.py`, which runs its own shell steps on a merge commit. It installs Undertow from the tag of the version in `pyproject.toml`, so change both together.
+
+The other tests cover the [scenario review](docs/scenario-review.md). They are `test_actions_distribution.py`, `test_actions_reliability.py`, `test_automatic.py`, `test_project_setup.py` and `test_publisher.py`. Also run actionlint.
 
 ```sh
-actionlint .github/workflows/{ci,review,release,undertow}.yml docs/examples/undertow-pr.yml
+actionlint .github/workflows/{ci,review,release,undertow}.yml docs/examples/undertow-{pr,try}.yml
 ```
 
 Cover stale evidence and unavailable comparisons, and protect the boundaries in [Security](SECURITY.md). A hosted trial needs separate authorization.

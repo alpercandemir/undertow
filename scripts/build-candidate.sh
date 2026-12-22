@@ -25,7 +25,7 @@ test "$(grep -c "@$GITHUB_SHA$" "$output/undertow.yml")" = 1
   echo "Review generates zero tests and never writes to the branch."
   echo
   echo "Replace the previous trigger and copied job together. For rollback restore all saved files, the pin and grants and request a fresh review."
-  echo "[Compatibility and setup](https://github.com/alpercandemir/undertow/blob/$GITHUB_SHA/docs/pull-requests.md) · [Migration](https://github.com/alpercandemir/undertow/blob/$GITHUB_SHA/docs/actions-migration.md)"
+  echo "[Compatibility and setup](https://github.com/alpercandemir/undertow/blob/$GITHUB_SHA/docs/scenario-review.md) · [Migration](https://github.com/alpercandemir/undertow/blob/$GITHUB_SHA/docs/actions-migration.md)"
   echo
   echo "### Changes since $previous"
   echo "[Changelog](https://github.com/alpercandemir/undertow/blob/$GITHUB_SHA/CHANGELOG.md) · [Full comparison](https://github.com/alpercandemir/undertow/compare/$previous...$GITHUB_SHA)"
