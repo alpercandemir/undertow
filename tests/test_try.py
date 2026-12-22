@@ -30,6 +30,16 @@ def test_never_negative():
     assert json.loads(inventory_response(2, 3)) == {"available": 0}
 """
 
+HATCH = '[tool.hatch.build.hooks.vcs]\nversion-file = "src/shop/_version.py"\n'
+# This package cannot be imported from a clean checkout, because its build writes _version.py and Git ignores it.
+GENERATED = {"pyproject.toml": HATCH, ".gitignore": "_version.py\nlocal.py\n",
+             "src/shop/__init__.py": "from ._version import version\n\n\ndef release():\n    return version\n\n\n"
+                                     "def fee(amount):\n    return 0 if amount >= 100 else 5\n",
+             "tests/test_shop.py": "from pathlib import Path\nimport shop\n\n\ndef test_fee():\n"
+                                   "    assert shop.fee(100) in (0, 5) and shop.release()\n\n\n"
+                                   "def test_private_file():\n"
+                                   "    assert not Path(shop.__file__).with_name('local.py').exists()\n"}
+
 
 class Try(TrialProject):
     def test_finds_a_change_the_projects_own_tests_miss(self):
@@ -132,6 +142,107 @@ class Try(TrialProject):
         self.assertIn("test_new.py  ModuleNotFoundError", output)
         self.assertIn("No difference in the 1 call", output)
         self.assertEqual([item["test"] for item in self.report()["failing"]], ["test_fee.py", "test_new.py"])
+
+    def change_fee(self):
+        return self.commit({"src/shop/__init__.py": GENERATED["src/shop/__init__.py"].replace(">=", ">")})
+
+    def test_uses_one_copy_of_a_generated_version_file_for_both_versions(self):
+        self.commit(GENERATED)
+        self.change_fee()
+        # Building the project leaves the first file behind. The second one is private and nothing declares it.
+        self.write({"src/shop/_version.py": "version = '1.dev1'\n", "src/shop/local.py": "TOKEN = 'private'\n"})
+        before = self.state()
+
+        output = self.undertow()
+
+        self.assertIn("src/shop/_version.py is generated and not committed. Both versions use the copy in your "
+                      "working tree.", output)
+        self.assertIn("shop.fee(100)\n     before  0\n     after   5\n", output)
+        self.assertIn("2 calls compared · 1 same · 1 changed", output)
+        report = self.report()
+        self.assertEqual(report["version_files"], {"shared": ["src/shop/_version.py"], "missing": []})
+        self.assertEqual(report["failing"], [])
+        self.assertEqual(self.state(), before)
+
+    def test_reads_each_way_to_declare_a_version_file(self):
+        self.commit({**GENERATED, "pyproject.toml": ""})
+        self.change_fee()
+        self.write({"src/shop/_version.py": "version = '1.dev1'\n"})
+        for declaration in ('[tool.hatch.build.targets.wheel.hooks.vcs]\nversion-file = "src/shop/_version.py"\n',
+                            '[tool.setuptools_scm]\nversion_file = "src/shop/_version.py"\n',
+                            '[tool.setuptools_scm]\nwrite_to = "src/shop/_version.py"\n'):
+            with self.subTest(declaration):
+                # One of the two commits is enough, because both need the file.
+                self.write({"pyproject.toml": declaration})
+                self.git("commit", "--quiet", "--all", "--amend", "-m", "Change")
+
+                self.assertIn("shop.fee(100)\n     before  0\n     after   5\n", self.undertow())
+
+    def test_explains_how_to_create_a_missing_version_file(self):
+        self.commit(GENERATED)
+        self.change_fee()
+
+        output = self.undertow(code=1)
+
+        self.assertIn("ModuleNotFoundError: No module named 'shop._version'", output)
+        self.assertIn("src/shop/_version.py does not exist. Your build tool writes it and no commit contains it. "
+                      "Install the project from this folder, for example with uv sync or pip install --editable ., "
+                      "then run undertow try again.", output)
+        self.assertEqual(self.report()["version_files"], {"shared": [], "missing": ["src/shop/_version.py"]})
+
+    def test_copies_only_a_python_file_inside_the_project(self):
+        outside = self.work / "outside.py"
+        outside.write_text("version = 'outside'\n")
+        self.commit(GENERATED)
+        self.change_fee()
+        self.write({".env": "TOKEN=private\n", "src/shop/_version.py": ""})
+        (self.repo / "src/shop/_version.py").unlink()
+        (self.repo / "src/shop/_version.py").symlink_to(outside)
+        for name in (".env", "../outside.py", str(outside), "src/shop/_version.py"):
+            with self.subTest(name):
+                self.write({"pyproject.toml": HATCH.replace("src/shop/_version.py", name)})
+                self.git("commit", "--quiet", "--all", "--amend", "-m", "Change")
+
+                self.assertIn("No test ran on both commits", self.undertow(code=1))
+
+                latest = max((self.repo / ".undertow").glob("try-*/report.json"), key=lambda path: path.stat().st_mtime_ns)
+                self.assertEqual(json.loads(latest.read_text())["version_files"]["shared"], [])
+
+    def test_never_adds_a_version_file_that_differs_from_a_committed_one(self):
+        project = {name: content for name, content in GENERATED.items() if name != ".gitignore"}
+        self.commit({**project, "src/shop/_version.py": "version = '1'\n"})
+        self.commit({".gitignore": GENERATED[".gitignore"], "src/shop/_version.py": None})
+        self.write({"src/shop/_version.py": "version = '2.dev1'\n"})
+
+        output = self.undertow()
+
+        self.assertNotIn("'2.dev1'", output)
+        self.assertEqual(self.report()["version_files"]["shared"], [])
+        self.assertRegex(output, r"no longer pass\n\n  tests/test_shop.py  ModuleNotFoundError")
+
+    def test_shares_a_version_file_that_git_does_not_ignore(self):
+        self.commit({**GENERATED, ".gitignore": ""})
+        self.write({"src/shop/_version.py": "version = '1.dev1'\n",
+                    "src/shop/__init__.py": GENERATED["src/shop/__init__.py"].replace(">=", ">")})
+
+        output = self.undertow()
+
+        self.assertIn("Uncommitted work is included", output)
+        self.assertIn("2 calls compared · 1 same · 1 changed", output)
+
+    def test_gives_the_reason_when_pytest_cannot_start(self):
+        shop = "def fee(amount):\n    return 5\n"
+        self.commit({"shop.py": shop, "tests/conftest.py": "import missing_package\n",
+                     "tests/test_shop.py": "from shop import fee\n\n\ndef test_fee():\n    assert fee(1)\n"})
+        self.commit({"shop.py": shop.replace("5", "6")})
+
+        output = self.undertow(code=1)
+
+        self.assertIn("tests/conftest.py  ModuleNotFoundError: No module named 'missing_package'", output)
+
+        self.commit({"tests/conftest.py": "", "pytest.ini": "[pytest]\naddopts = --unknown-option\n"})
+        self.commit({"shop.py": shop})
+        self.assertIn("unrecognized arguments: --unknown-option", self.undertow(code=1))
 
     def test_confirms_a_difference_when_the_test_folder_has_its_own_pytest_configuration(self):
         shop = "def fee(amount):\n    return 0 if amount >= 100 else 5\n"

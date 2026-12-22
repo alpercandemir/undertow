@@ -9,6 +9,7 @@ import tempfile
 from .git import environment, git_snapshot, path_in_snapshot, revisions, snapshots, uncommitted
 from .onboarding import UsageError
 from .python.draft import draft, Unwritable
+from .python.version_file import share
 from .trial import interpreter, label, parsed, record, shorten, Unavailable
 
 KEYS = {"old": "before", "new": "after"}
@@ -109,6 +110,7 @@ def on_current_code(python, repo, report, results, directory, check):
             return results[side]
     tree = directory / "current"
     git_snapshot(repo, current, tree, environment())
+    share(repo, [tree])
     return check(tree, "current")
 
 
@@ -124,6 +126,7 @@ def run(args):
     python = interpreter(repo)
     with snapshots(repo, base, head) as snapshot, tempfile.TemporaryDirectory() as directory:
         trees = [snapshot["base"].path, snapshot["head"].path]
+        share(repo, trees)
         origin, module = finding["test"].split("::")[0], finding["function"].split("::")[0]
         try:
             write = draft(finding, KEYS[side], parsed(trees, origin), parsed(trees, module))

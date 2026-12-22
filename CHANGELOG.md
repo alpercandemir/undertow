@@ -7,6 +7,8 @@
 - `undertow try` spends less time watching code outside your project.
 - `undertow try` no longer breaks tests that limit their memory while they handle large `bytes` or `str` values. It wrote a large `bytes` or `str` value as text in full before it shortened it, which could take four times the memory of the value. In urllib3, 16 tests failed on both versions because of this, so changes behind them stayed hidden. [How it works](docs/architecture.md#observed-calls)
 - A [second independent evaluation](evaluation/heldout-2.md) on 24 new pull requests from tomlkit, astroid, jsonschema and arrow. `undertow try` showed 10 of 19 changes, with and without the changes above. It also reported something on 3 of 8 pull requests that change no behavior. Two of them come from a project that returns values in an order that changes by itself. This is not fixed yet.
+- `undertow try` and `undertow keep` work on projects whose build writes a version file that Git ignores, such as urllib3 and humanize. Before, neither version could be imported. Both versions now get the same copy from your working tree. This covers files that `pyproject.toml` declares for hatch-vcs or setuptools-scm. If the file does not exist yet, the output says how to create it. [How it works](docs/architecture.md#generated-version-files)
+- `undertow try` gives the reason when pytest stops before it collects a test, for example because `conftest.py` cannot be imported. Before, it only said that no test ran.
 
 ## 0.10.0 · 2026-12-22
 

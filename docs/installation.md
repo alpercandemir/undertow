@@ -37,6 +37,7 @@ undertow try
 - **What it compares with.** On a branch, the commit where the branch left the main branch. On the main branch, uncommitted work is compared with `HEAD`. Without any, `HEAD` is compared with the last commit you pushed, or its parent if everything is pushed.
 - **How to choose other commits.** Use `--against` and `--head`. With either one, only committed sources are compared.
 - **What happens to your files.** Nothing. Your files, index, stash and branches stay as they are. Git keeps the compared version as a temporary commit that no branch points to and removes it in a later cleanup.
+- **What it adds.** If your build writes a version file that is not committed, such as `_version.py`, both versions get the copy from your working tree. The output names it. Other ignored files are never copied. [Details](architecture.md#generated-version-files)
 - **Which Python it uses.** Your project's `.venv` or `venv` when there is one, otherwise the environment that runs Undertow. It needs Python 3.12 or later, pytest and your project's dependencies.
 - **What it runs.** Your tests on both commits, then the affected tests again to confirm each difference. Changed functions that [cannot have side effects](architecture.md#inputs-close-to-observed-calls) also run alone with slightly different inputs. Each run may take up to ten minutes. See the [security notes](../SECURITY.md#local-trial).
 
@@ -214,6 +215,7 @@ adapter=$(python -IB -c 'import undertow.javascript as js; print(js.__path__[0])
 | Missing `tarfile.data_filter` | Update Python and recreate the environment. Some older 3.11 builds lack it. |
 | No single merge base | Fetch the relevant history, or name a shared commit with `--against`. |
 | `undertow try` finds no pytest | Create a `.venv` in your project with Python 3.12 or later. Install pytest and the project's dependencies there. |
+| `undertow try` says that a version file does not exist | Install your project from this folder, for example with `uv sync` or `pip install --editable .`. The build then writes the file. |
 | No suggestion | Check that a supported declaration changed, or [write a scenario by hand](#write-a-scenario-by-hand). |
 | Invalid configuration | Check the named property against the [schema](../schema/undertow-v1.schema.json). Use one adapter per file. Python cases live in the probe. |
 | Unavailable or partial comparison | Read the case reasons in `summary.md`. Check imports, source paths and [time limits](behavior-replay.md#time-limits-and-isolation). |
