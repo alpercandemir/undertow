@@ -5,6 +5,7 @@
 ### Zero-input comparison
 
 - `undertow try` runs your existing Python tests before and after your change and shows every result that differs, including those your tests do not notice. It includes uncommitted work and new files without changing your files, index, stash or branches. It needs no configuration, probe or function name. [How it works](docs/architecture.md#observed-calls)
+- It also finds some changes at values your tests never use, such as `>=` becoming `>`. It tries inputs close to the recorded ones, only in changed functions that a static check shows have no side effects. Methods and functions that use imports are skipped. [How it stays safe](docs/architecture.md#inputs-close-to-observed-calls)
 - Saved reports mark uncommitted work with `head.uncommitted`. A project without pytest gets one sentence that explains the fix.
 - It also names changed functions that no test reached and existing tests that stopped passing. It requires Python 3.12 or later and pytest in the project's environment.
 

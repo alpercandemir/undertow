@@ -48,7 +48,11 @@ in your local Git objects until Git cleans them up. A private file that Git does
 not ignore is stored too, as it would be after `git add`. Each run gets a disposable copy, a temporary
 home directory and a small environment without your shell variables. This keeps
 common credentials out of the tests but is not a sandbox. Tests that contact
-real services will contact them again, up to eight times. The saved report
+real services will contact them again, up to eight times. Undertow also calls
+some changed functions with inputs that no test used. It does this only after
+a [static check](docs/architecture.md#inputs-close-to-observed-calls) finds no
+side effects, and it runs a copy of the function without the rest of the
+project. The saved report
 contains values your tests used. It stays in `.undertow/`, which ignores itself
 in Git when Undertow creates it.
 

@@ -38,7 +38,7 @@ A passing test suite tells you that your assertions hold. It does not tell you w
 - **Gaps are visible.** Undertow names changed functions that no test reached.
 - **Results are real.** Every difference was produced by both commits and then produced again. No model is involved.
 
-On [20 past Click and HTTPX pull requests](evaluation/try.md), it showed **14 of 18** known behavior changes and reported nothing on the four controls. We tuned it on the same pull requests, so expect less elsewhere. It sees only the calls your tests make.
+On [20 past Click and HTTPX pull requests](evaluation/try.md), it showed **14 of 18** known behavior changes and reported nothing on the four controls. We tuned it on the same pull requests, so expect less elsewhere. It sees the calls your tests make. For changed functions that only compute a value, it also tries [inputs close to those calls](docs/architecture.md#inputs-close-to-observed-calls).
 
 ## Install
 

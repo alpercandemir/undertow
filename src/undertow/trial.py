@@ -12,10 +12,13 @@ import tempfile
 
 from .git import environment, snapshots, uncommitted
 from .onboarding import commits
+from .python import nearby
 from .python.recorder import is_test, NO_PYTEST
 
 RECORDER = Path(__file__).parent / "python" / "recorder.py"
 RUN_SECONDS = 600
+NEARBY_SECONDS = 10  # per function and commit
+RECORDED, NEW_INPUTS = 20, 200  # per function
 SHOWN = 10  # functions per group
 EXAMPLES = 3  # different changes per function
 WIDTH = 100
@@ -112,22 +115,27 @@ def record(python, tree, label, selection=()):
         return json.loads(output.read_text())
 
 
-def differences(base, head, source):
-    """Pair the calls each test made on both commits. Equal inputs with different results are candidates."""
-    same, changed = 0, []
+def pairs(base, head):
+    """Match the calls each test made with equal inputs on both commits."""
     for test, functions in base["calls"].items():
         for name, calls in functions.items():
             others = head["calls"].get(test, {}).get(name, [])
             for index, ((arguments, before), (other, after)) in enumerate(zip(calls, others)):
-                if arguments != other or before is None or after is None:
-                    continue
-                if before == after:
-                    same += 1
-                    continue
-                group = ("new_test" if source == "new" else
-                         "caught" if head["tests"].get(test) == "failed" else "missed")
-                changed.append({"group": group, "function": name, "arguments": arguments, "before": before,
-                                "after": after, "test": test, "index": index})
+                if arguments == other and before is not None and after is not None:
+                    yield {"function": name, "arguments": arguments, "before": before, "after": after,
+                           "test": test, "index": index}
+
+
+def differences(base, head, source):
+    """Equal inputs with different results are candidates."""
+    same, changed = 0, []
+    for call in pairs(base, head):
+        if call["before"] == call["after"]:
+            same += 1
+            continue
+        group = ("new_test" if source == "new" else
+                 "caught" if head["tests"].get(call["test"]) == "failed" else "missed")
+        changed.append({"group": group, **call})
     return same, changed
 
 
@@ -181,6 +189,79 @@ def not_run(old, new, executed):
                     yield f"{path.as_posix()}::{name}"
 
 
+def compute(python, source, name, inputs):
+    """Run extracted code alone. It has no project, no imports and nothing but literal arguments."""
+    with tempfile.TemporaryDirectory() as directory:
+        env = {"PATH": os.environ.get("PATH", os.defpath), "LC_ALL": "C.UTF-8", "PYTHONHASHSEED": "0",
+               "PYTHONDONTWRITEBYTECODE": "1", "HOME": directory}
+        try:
+            result = subprocess.run([python, nearby.__file__], cwd=directory, env=env, text=True, capture_output=True,
+                                    input=json.dumps({"source": source, "name": name, "inputs": inputs}),
+                                    timeout=NEARBY_SECONDS)
+        except subprocess.TimeoutExpired:
+            raise nearby.Unsure(f"did not finish within {NEARBY_SECONDS} seconds") from None
+    if result.returncode:
+        raise nearby.Unsure("could not run on its own")
+    return json.loads(result.stdout)
+
+
+def try_nearby(python, old, new, function, calls, used):
+    """Compare one function on inputs close to its recorded calls. Return how many were tried and what changed."""
+    path, name = function.split("::")
+    try:
+        sources = [nearby.extract(ast.parse((tree / path).read_bytes()), name) for tree in (old, new)]
+    except (OSError, SyntaxError, RecursionError):
+        raise nearby.Unsure("could not be read") from None
+    if sources[0] == sources[1]:
+        return 0, []
+    recorded = [text for text in calls if text is not None and nearby.parse(text)][:RECORDED]
+    if not recorded:
+        raise nearby.Unsure("was never called with plain values only")
+    inputs = {}
+    for text, origin in nearby.vary(recorded, nearby.constants(sources)):
+        if text not in used and len(inputs) < NEW_INPUTS:
+            inputs.setdefault(text, origin)
+
+    def observe(texts):
+        return [compute(python, source, name, texts) for source in sources]
+
+    # The extracted code must first give the results that the tests received.
+    before, after = observe([*recorded, *inputs])
+    if any((calls[text]["before"], calls[text]["after"]) != pair for text, pair in zip(recorded, zip(before, after))):
+        raise nearby.Unsure("gave the tests a different result than it gives on its own")
+    changed = [{**calls[inputs[text]], "group": "nearby", "arguments": text, "before": left, "after": right}
+               for text, left, right in zip(inputs, before[len(recorded):], after[len(recorded):]) if left != right]
+    if changed:
+        again = zip(changed, *observe([item["arguments"] for item in changed]))
+        changed = [item for item, left, right in again if (item["before"], item["after"]) == (left, right)]
+    return len(inputs), changed
+
+
+def beyond_tests(python, old, new, observed, reported):
+    """Try new inputs in changed functions that have no side effects. Explain each changed one left out."""
+    calls, used = {}, {}
+    for runs in observed:
+        for run in runs:
+            for functions_called in run["calls"].values():
+                for function, records in functions_called.items():
+                    used.setdefault(function, set()).update(arguments for arguments, _ in records)
+        for call in pairs(*runs):
+            calls.setdefault(call["function"], {}).setdefault(call["arguments"], call)
+    tried, changed, skipped = {}, [], {}
+    for function in sorted(calls.keys() - reported):
+        path, name = function.split("::")
+        try:
+            count, found = try_nearby(python, old, new, function, calls[function], used[function])
+        except nearby.Unsure as reason:
+            if functions(old / path).get(name) != functions(new / path).get(name):
+                skipped[function] = str(reason)
+            continue
+        if count:
+            tried[function] = count
+            changed += found
+    return {"tried": tried, "changed": len(changed), "skipped": skipped}, changed
+
+
 def distinct(changed):
     """Show each behavior once, under the strongest thing the tests say about it."""
     findings = {}
@@ -223,9 +304,12 @@ def show(findings):
     for function, changes in list(grouped.items())[:SHOWN]:
         for members in list(changes.values())[:EXAMPLES]:
             finding, start, end = members[0]
-            arguments = "" if finding["arguments"] is None else f"({shorten(finding['arguments'])})"
+            nearby_input = finding["group"] == "nearby"  # No test shows this call, so print all of it.
+            arguments = finding["arguments"] if nearby_input else shorten(finding["arguments"] or "")
+            arguments = "" if finding["arguments"] is None else f"({arguments})"
+            origin = "close to a call in" if nearby_input else "seen in"
             print(f"\n  {label(function)}{arguments}\n    before  {shorten(finding['before'], start, end)}\n"
-                  f"    after   {shorten(finding['after'], start, end)}\n    seen in {shorten(finding['test'])}")
+                  f"    after   {shorten(finding['after'], start, end)}\n    {origin} {shorten(finding['test'])}")
             if len(members) > 1:
                 print(f"    and {len(members) - 1} more call{'s' * (len(members) > 2)} with the same change")
         if (others := len(changes) - EXAMPLES) > 0:
@@ -247,20 +331,31 @@ def display(report):
         if members := [item for item in report["differences"] if item["group"] == group]:
             print(f"\n{GROUPS[group]}")
             show(members)
+    if members := [item for item in report["differences"] if item["group"] == "nearby"]:
+        print("\nChanged for inputs your tests do not use")
+        show(members)
     seen = {item["test"] for item in report["differences"]}
     listed("Existing tests that no longer pass",
            [f"{item['test']}  {shorten(item['reason'])}" for item in report["stopped"] if item["test"] not in seen])
     listed("Changed, but no test reached it", [label(name) for name in report["not_run"]])
     same, changed, varied = (report["calls"][name] for name in ("same", "changed", "varied"))
+    tried, new = report["nearby"]["tried"], report["nearby"]["changed"]
     print()
     if changed:
         print(f"{same + changed} call{'s' * (same + changed != 1)} compared · {same} same · {changed} changed")
-        print("A change is not always a bug. You decide which ones you meant.")
     elif same:
-        print(f"No difference in the {same} call{'s' * (same != 1)} your tests make. Other inputs may still differ.")
+        print(f"No difference in the {same} call{'s' * (same != 1)} your tests make."
+              + " Other inputs may still differ." * (not new))
     elif report["status"] == "unavailable":
         print("No test ran on both commits, so there is nothing to compare." if not report["tests"] else
               "Your tests ran, but none called the project's code in a way Undertow could compare.")
+    if tried:
+        print(f"{sum(tried.values())} new inputs tried in {len(tried)} function{'s' * (len(tried) != 1)} without side "
+              f"effects · {new} changed")
+    if skipped := len(report["nearby"]["skipped"]):
+        print(f"{skipped} changed function{'s' * (skipped != 1)} got no new inputs. The report says why.")
+    if changed or new:
+        print("A change is not always a bug. You decide which ones you meant.")
     if varied:
         print(f"{varied} result{'s' * (varied != 1)} varied between runs and {'were' if varied != 1 else 'was'} left out.")
 
@@ -288,24 +383,27 @@ def run(args):
     with snapshots(args.repo, base, head) as trees, tempfile.TemporaryDirectory() as directory:
         old, new = trees["base"].path, trees["head"].path
         before, after, result = compare(python, old, with_tests(new, old, Path(directory) / "new"), "existing")
-        results, executed = [result], after["executed"]
+        results, executed, observed = [result], after["executed"], [(before, after)]
         added = [str(path) for path in sorted(filter(is_test, files(new))) if path.suffix == ".py"
                  and path.name != "conftest.py"
                  and (not (old / path).is_file() or (old / path).read_bytes() != (new / path).read_bytes())]
         if added:
-            _, latest, result = compare(python, with_tests(old, new, Path(directory) / "old"), new, "new", added)
+            earlier, latest, result = compare(python, with_tests(old, new, Path(directory) / "old"), new, "new", added)
             results.append(result)
             executed += latest["executed"]
+            observed.append((earlier, latest))
         changed = [item for result in results for item in result["changed"]]
         same = sum(result["same"] for result in results)
+        extra, beyond = beyond_tests(python, old, new, observed, {item["function"] for item in changed})
         report = {"schema_version": 1, "kind": "observed_calls", "status": "unavailable",
                   "base": {"sha": base}, "head": {"sha": head, "uncommitted": bool(temporary)},
                   "tests": len(before["tests"]),
                   "calls": {"same": same, "changed": len(changed),
                             "varied": sum(result["varied"] for result in results)},
-                  "differences": distinct(changed), "stopped": stopped(before, after),
+                  "nearby": extra,
+                  "differences": distinct(changed) + beyond, "stopped": stopped(before, after),
                   "not_run": list(not_run(old, new, executed))}
-    if changed or report["stopped"]:
+    if changed or beyond or report["stopped"]:
         report["status"] = "observed_difference"
     elif same:
         report["status"] = "no_observed_difference"

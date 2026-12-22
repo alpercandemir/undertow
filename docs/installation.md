@@ -33,19 +33,20 @@ This command is newer than the revision pinned above. Until the next release, in
 - **How to choose other commits.** Use `--against` and `--head`. With either one, only committed sources are compared.
 - **What happens to your files.** Nothing. Your files, index, stash and branches stay as they are. Git keeps the compared version as a temporary commit that no branch points to and removes it in a later cleanup.
 - **Which Python it uses.** Your project's `.venv` or `venv` when there is one, otherwise the environment that runs Undertow. It needs Python 3.12 or later, pytest and your project's dependencies.
-- **What it runs.** Your tests on both commits, then the affected tests again to confirm each difference. Each run may take up to ten minutes. See the [security notes](../SECURITY.md#local-trial).
+- **What it runs.** Your tests on both commits, then the affected tests again to confirm each difference. Changed functions that [cannot have side effects](architecture.md#inputs-close-to-observed-calls) also run alone with slightly different inputs. Each run may take up to ten minutes. See the [security notes](../SECURITY.md#local-trial).
 
 | Section in the output | Meaning |
 | --- | --- |
 | Changed, and your tests still pass | A test received a different result and did not notice. Look here first. |
 | Changed, and covered by tests in this change | A test that the change adds or edits receives a different result on the old code. |
 | Changed, and an existing test now fails | A test from the old commit catches the difference. |
+| Changed for inputs your tests do not use | No test makes this call. Undertow made it by slightly changing a recorded one. Check whether your callers can send such a value. |
 | Existing tests that no longer pass | An old test fails without a different recorded result, or can no longer load. |
 | Changed, but no test reached it | Undertow has no evidence for these functions. |
 
 Exit 0 means the comparison ran, with or without differences. Exit 1 means nothing could be compared. The saved `report.json` holds every difference and both commit SHAs. `head.uncommitted` tells whether the head is a temporary commit of your working tree.
 
-"No difference" covers only the calls your tests make. To check other inputs, or to export a verified test, write a scenario as shown below.
+"No difference" covers only the calls your tests make and the new inputs that the output counts. `nearby.skipped` in the report explains why a changed function got no new inputs. Most methods and functions that use imports are skipped. To check other inputs, or to export a verified test, write a scenario as shown below.
 
 ## First review
 

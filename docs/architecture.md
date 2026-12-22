@@ -72,7 +72,18 @@ When both units are reserved, the [original feed](../evaluation/replay-examples/
 
 The report puts changes that no test noticed first. It also names changed functions that no test reached, and existing tests that stopped passing. No difference means only that these calls agree.
 
-This path does not use the adapter protocol. It observes calls in place and never replays an argument, so it runs nothing beyond the project's tests. It saves evidence but does not export a test.
+This path does not use the adapter protocol. It saves evidence but does not export a test.
+
+### Inputs close to observed calls
+
+Tests often miss the exact value where a condition changes. If `amount >= 100` becomes `amount > 100` and no test uses 100, the observed calls agree. For some changed functions, Undertow therefore [varies recorded arguments](../src/undertow/python/nearby.py) and compares both commits again. The danger is calling something that sends, deletes or charges, so two independent barriers decide what runs.
+
+- **A static check.** It has a list of allowed syntax, builtins and methods. Anything else makes the function unsure, and an unsure function is skipped. It must be a top-level function without a decorator. It may use constants, helpers in the same file that pass the same check, and containers it created itself. Imports, attributes, methods of the project, global writes and changes to an argument are all refused.
+- **Execution without the project.** Undertow copies the approved source into a fresh process. No project module is imported and only the allowed builtins exist. Arguments are rebuilt from literals, so a client or an open file can never be one. The process may run for ten seconds.
+
+The copy must first repeat every recorded result it is given, on both commits. This catches code that a test patched. New inputs change one number or string at a time: plus or minus 1, or a constant from either version of the code. Constants above ten million are left out because they could exhaust memory. A difference must repeat in a new process. Undertow uses up to 20 recorded calls and 200 new inputs per function, and skips functions whose observed calls already differ.
+
+We chose the strict check over wider reach. [On the historical pull requests](../evaluation/try.md#inputs-close-to-the-tests) it accepts 1 of 32 changed functions, so it helps with standalone calculations and rarely with classes. The report names every changed function it skipped and why.
 
 ## Evidence and identity
 

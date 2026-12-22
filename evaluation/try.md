@@ -32,7 +32,21 @@ A comparison took 6 to 26 seconds and covered between 4,249 and 8,707 calls.
 - One reviewer, an AI assistant that also wrote the command, matched the reports to the labels. No maintainer has checked them.
 - Most labels were visible because the pull request included a test for its own change. A change without tests gives Undertow less to observe.
 - Both projects have thorough suites. Expect less from a project with few tests. Undertow names changed functions that no test reached.
-- Of the [five replay examples](replay-examples/README.md), it finds only `stock-feed`. The other four depend on inputs that no existing test uses.
+- Of the [five replay examples](replay-examples/README.md), it finds `stock-feed` through the tests and `credit-split` through a nearby input. The other three change methods, which it does not try with new inputs.
+
+## Inputs close to the tests
+
+The recorded reports predate [nearby inputs](../docs/architecture.md#inputs-close-to-observed-calls). We ran the four control pull requests again with them on 22 December 2026. All four still report no difference. That says little about false reports, because no function in them passed the safety check and no new input was tried.
+
+Reading the source of all 20 pull requests shows how far the feature reaches.
+
+| Functions | Number | Pass the safety check |
+| --- | ---: | ---: |
+| Changed in the 20 pull requests | 32 | 1 |
+| All of Click at `1a4d8c1` | 440 | 4 |
+| All of HTTPX at `41597ad` | 430 | 11 |
+
+Of the 32 changed functions, 26 are methods. The one that passes is `percent_encoded` in HTTPX #3373, whose labels the tests already showed. **So nearby inputs add no label here, and the result stays at 14 of 18.** They help projects that keep calculations in standalone functions, such as `credit-split`. We have not measured how common those are.
 
 ## Repeat it
 

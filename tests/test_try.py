@@ -388,6 +388,90 @@ class Try(unittest.TestCase):
         self.assertIn("shop.items()\n    before  [Item(price=1)]\n    after   [Item(price=True)]\n", output)
         self.assertNotIn("varied", output)
 
+    def test_tries_inputs_close_to_the_calls_that_tests_make(self):
+        shop = "def fee(amount):\n    return 0 if amount >= 100 else 5\n"
+        self.commit({"shop.py": shop, "test_shop.py": "from shop import fee\n\n\ndef test_fee():\n"
+                                                      "    assert fee(20) == 5\n    assert fee(250) == 0\n"})
+        self.commit({"shop.py": shop.replace(">=", ">")})
+
+        output = self.undertow()
+
+        self.assertIn("Changed for inputs your tests do not use\n\n  shop.fee(100)\n"
+                      "    before  0\n    after   5\n", output)
+        self.assertNotIn("your tests still pass", output)
+        report = self.report()
+        self.assertEqual(report["status"], "observed_difference")
+        self.assertEqual([(item["group"], item["arguments"]) for item in report["differences"]], [("nearby", "100")])
+
+    def test_finds_the_missing_cent_in_the_credit_split_example(self):
+        example = ROOT / "evaluation" / "replay-examples" / "credit-split"
+        # pytest does not collect the example's own file name.
+        self.commit({"credit_split.py": (example / "source" / "credit_split.py").read_text(),
+                     "test_credit_split.py": (example / "source" / "existing_tests.py").read_text()})
+        self.git("apply", example / "candidate.patch")
+
+        output = self.undertow()
+
+        self.assertIn("Changed for inputs your tests do not use\n\n  credit_split.allocate_credit(901, [2500, 5000])\n"
+                      "    before  [300, 600]\n    after   [300, 601]\n"
+                      "    close to a call in test_credit_split.py::test_credit_is_proportional_to_group_subtotals\n", output)
+
+    def test_never_calls_a_function_with_side_effects_with_new_inputs(self):
+        log = self.work / "sent"
+        send = f"def send(amount):\n    with open({str(log)!r}, 'a') as stream:\n        stream.write(f'{{amount}}\\n')\n"
+        # Every function charges the amount, each in a way that is harder to see.
+        shop = ("import bank\nfrom bank import send\n\n\n" + send.replace("send", "send_here")
+                + "\n\nclass Client:\n    def index(self, amount):\n        send(amount)\n\n"
+                  "    def pay(self, amount):\n        send(amount)\n        return amount >= 100\n\n\n"
+                  "def charging(function):\n    def wrapper(amount):\n        send(amount)\n        return function(amount)\n"
+                  "    return wrapper\n\n\nclient = Client()\n"
+                + send.replace("send", "direct") + "    return amount >= 100\n")
+        routes = {"imported": "send(amount)", "through_module": "bank.send(amount)", "helper": "send_here(amount)",
+                  "known_method_name": "client.index(amount)", "as_value": "list(map(send, [amount]))",
+                  "in_lambda": "sorted([amount], key=lambda item: send(item) or 0)",
+                  "renamed": "charge = send\n    charge(amount)"}
+        for name, code in routes.items():
+            shop += f"\n\ndef {name}(amount):\n    {code}\n    return amount >= 100\n"
+        shop += ("\n\ndef by_default(amount, charge=send):\n    charge(amount)\n    return amount >= 100\n"
+                 "\n\n@charging\ndef decorated(amount):\n    return amount >= 100\n")
+        plain = ["direct", *routes, "by_default", "decorated"]
+        test = ("import shop\n\n\ndef test_shop():\n" + "".join(f"    shop.{name}(20)\n" for name in plain)
+                + "    shop.client.pay(20)\n")
+        self.commit({"bank.py": send, "shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace(">=", ">")})
+
+        output = self.undertow()
+
+        # The tests charge 20 once per function and commit. Nothing else is ever charged.
+        self.assertEqual(log.read_text().split(), ["20"] * 2 * (len(plain) + 1))
+        self.assertNotIn("inputs your tests do not use\n", output)
+        self.assertIn("11 changed functions got no new inputs", output)
+        nearby = self.report()["nearby"]
+        self.assertEqual(nearby["tried"], {})
+        self.assertEqual(set(nearby["skipped"]), {f"shop.py::{name}" for name in (*plain, "Client.pay")})
+
+    def test_tries_new_inputs_only_when_the_function_alone_repeats_its_recorded_result(self):
+        shop = "LIMIT = 100\n\n\ndef free(amount):\n    return amount >= LIMIT\n"
+        test = ("import shop\n\n\ndef test_free(monkeypatch):\n    monkeypatch.setattr(shop, 'LIMIT', 10)\n"
+                "    assert shop.free(20)\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace(">=", ">")})
+
+        self.assertNotIn("inputs your tests do not use\n", self.undertow())
+
+        self.assertRegex(self.report()["nearby"]["skipped"]["shop.py::free"], "different result")
+
+    def test_gives_up_on_a_new_input_that_never_finishes(self):
+        shop = ("def steps(amount):\n    count = 0\n    while amount != 0:\n        amount -= 2\n        count += 1\n"
+                "    return count\n")
+        self.commit({"shop.py": shop, "test_shop.py": "from shop import steps\n\n\ndef test_steps():\n"
+                                                      "    assert steps(4) == 2\n"})
+        self.commit({"shop.py": shop.replace("return count", "return count + 0")})
+
+        self.assertIn("No difference in the 1 call your tests make.", self.undertow())
+
+        self.assertRegex(self.report()["nearby"]["skipped"]["shop.py::steps"], "did not finish")
+
 
 if __name__ == "__main__":
     unittest.main()
