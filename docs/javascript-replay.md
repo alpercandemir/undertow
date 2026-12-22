@@ -109,7 +109,7 @@ Each input runs in a fresh process and copy with a temporary home and temporary 
 
 ## Keep one behavior
 
-The adapter supports `execute`, `discover`, `generate` and `verify`. Export uses the built-in [node:test runner](architecture.md#isolated-verification) on Node 24 or 26. There is no extra test package. Use the same example repository and commits as above. Review the finding before choosing which behavior to keep.
+The adapter supports `execute`, `discover`, `generate` and `verify`. Export uses the built-in [node:test runner](architecture.md#verified-export) on Node 24 or 26. There is no extra test package. Use the same example repository and commits as above. Review the finding before choosing which behavior to keep.
 
 ```sh
 id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["findings"][0]["evidence_id"])' "$demo/review/report.json")

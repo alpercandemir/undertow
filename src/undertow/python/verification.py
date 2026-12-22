@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 import sys
 
-from ..git import path_in_snapshot
 from .export import ASSERTION, generate
 from .runtime import loaded_from_snapshot, use_snapshot
 
@@ -15,17 +14,12 @@ class ModuleNotLoaded(ValueError):
     """A declared module could not be attributed to the snapshot."""
 
 
-def run_test(test, modules, compares_exceptions, *, placed=False):
+def run_test(test, modules, compares_exceptions):
     os.environ["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
     import pytest
 
     root = Path.cwd()
     use_snapshot(root, verifying=True)
-
-    if placed:
-        # Exercise ordinary repository-root discovery and project configuration.
-        # Do not make src/ importable unless the project itself does so.
-        sys.path[:2] = [str(root)]
 
     class Result:
         call = None
@@ -33,11 +27,6 @@ def run_test(test, modules, compares_exceptions, *, placed=False):
 
         def __init__(self):
             self.phases = []
-
-        @pytest.hookimpl(trylast=True)
-        def pytest_collection_modifyitems(self, items):
-            if placed:
-                items[:] = [item for item in items if item.path == test and item.name == ASSERTION]
 
         def pytest_runtest_logreport(self, report):
             self.phases.append((report.when, "xfail" if hasattr(report, "wasxfail") else report.outcome))
@@ -59,9 +48,8 @@ def run_test(test, modules, compares_exceptions, *, placed=False):
                         self.call = "fail"
 
     result = Result()
-    options = [] if placed else ["--noconftest", "-c", os.devnull, "--import-mode=importlib",
-                                  str(test) + "::" + ASSERTION]
-    code = pytest.main(["-q", "--assert=plain", "-p", "no:cacheprovider", *options], plugins=[result])
+    code = pytest.main(["-q", "--assert=plain", "--noconftest", "-c", os.devnull, "-p", "no:cacheprovider",
+                        "--import-mode=importlib", str(test) + "::test_undertow_regression"], plugins=[result])
     if not all(loaded_from_snapshot(module, root) for module in modules):
         raise ModuleNotLoaded("A declared project module did not load from this revision.")
     outcome = {("pass", 0): "passed", ("fail", 1): "failed"}.get((result.call, code))
@@ -72,23 +60,18 @@ def run_test(test, modules, compares_exceptions, *, placed=False):
 
 def verify(args, revision, expectation, draft):
     finding = expectation["finding"]
-    if draft != generate(args.probe, expectation, adopt=args.adopt)["draft"]:
+    if draft != generate(args.probe, expectation)["draft"]:
         raise ValueError("The draft differs from the generated assertion.")
     test = args.request.resolve().parent / "test_undertow_regression.py"
     data = draft["source"].encode("utf-8")
-    if args.placement:
-        if not args.adopt or args.placement.is_absolute() or ".." in args.placement.parts:
-            raise ValueError("Unsafe placement")
-        test = path_in_snapshot(Path.cwd(), args.placement)
-    with test.open("xb") as stream:
-        stream.write(data)
+    test.write_bytes(data)
     if args.logs:
         side = "base" if revision == finding["base"]["revision"] else "head"
         with (args.logs / f"pytest-{side}.log").open("wb") as log:
             os.dup2(log.fileno(), 1)
             os.dup2(log.fileno(), 2)
     compares_exceptions = any("raised" in finding[side]["observation"] for side in ("base", "head"))
-    outcome, actual = run_test(test, args.module, compares_exceptions, placed=bool(args.placement))
+    outcome, actual = run_test(test, args.module, compares_exceptions)
     if test.is_symlink() or not test.is_file() or test.stat().st_size != len(data) or test.read_bytes() != data:
         raise ValueError("The draft changed during verification.")
     proof = {"revision": revision, "evidence_id": finding["evidence_id"], "assertion_id": ASSERTION,

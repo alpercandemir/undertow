@@ -1,7 +1,5 @@
 """Reconcile a current internal pull request on GitHub.com. No project imports."""
 
-from collections import Counter
-from dataclasses import dataclass
 from pathlib import Path
 import json
 import os
@@ -11,8 +9,8 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from . import budget
-from .feedback import digest, render, selectable
-from .publication import LIMIT, decode, integer, preview, read_archive, read_plan, require
+from .feedback import digest
+from .publication import LIMIT, decode, integer, preview, require
 
 CALLER = ".github/workflows/undertow.yml"
 MARK = re.compile(r"<!-- undertow-feedback-v1 ([1-9][0-9]*) ([1-9][0-9]*) ([1-9][0-9]*) -->\n")
@@ -28,33 +26,20 @@ def identifier(value):
     return integer(value, 1, 2**63 - 1)
 
 
-def repository_name(value):
-    require(re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+", value) and value.split("/")[1] not in (".", ".."))
-    return value
-
-
-@dataclass
-class Review:
-    repo: str
-    run: int
-    attempt: int
-    repository: int
-    number: int
-    target: str
-    head: str
-    api: object
-
-    def __post_init__(self):
-        repository_name(self.repo)
-        identifier(self.run)
-        identifier(self.attempt)
-        identifier(self.number)
-        identifier(self.repository)
-        sha(self.target)
-        sha(self.head)
+class Context:
+    def __init__(self, repo, run, attempt, event, api):
+        require(re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+", repo) and repo.split("/")[1] not in (".", ".."))
+        require(event["action"] in ("opened", "reopened", "synchronize"))
+        pull = event["pull_request"]
+        self.repo, self.api = repo, api
+        self.run, self.attempt = identifier(run), identifier(attempt)
+        self.repository, self.number = identifier(event["repository"]["id"]), identifier(event["number"])
+        self.target, self.head = sha(pull["base"]["sha"]), sha(pull["head"]["sha"])
         self.root = f"/repos/{self.repo}"
         self.issue = f"{self.root}/issues/{self.number}"
         self.link = f"https://github.com/{self.repo}/actions/runs/{self.run}"
+        self.check_repo(event["repository"])
+        self.check_pull(pull)
 
     def check_repo(self, repo):
         require(repo["full_name"] == self.repo and identifier(repo["id"]) == self.repository)
@@ -76,14 +61,10 @@ class Review:
                 and self.number in [identifier(p["number"]) for p in job["pull_requests"]])
         return workflow_revision(job)
 
-    def current(self, *, completed=False, branch=None):
+    def current(self):
         job = self.get(f"/actions/runs/{self.run}")
         self.check_origin(job, self.run, self.attempt)
-        require(job["head_sha"] == self.head)
-        if completed:
-            require(job["status"] == "completed" and job["conclusion"] == "success")
-        else:
-            require(job["status"] == "in_progress")
+        require(job["head_sha"] == self.head and job["status"] == "in_progress")
         workflow = identifier(job["workflow_id"])
         runs = self.get(f"/actions/workflows/{workflow}/runs?event=pull_request&head_sha={self.head}&per_page=100")
         require(integer(runs["total_count"], 1, 100) == len(runs["workflow_runs"]))
@@ -93,21 +74,8 @@ class Review:
         for other in runs["workflow_runs"]:
             if identifier(other["run_number"]) > identifier(job["run_number"]):
                 require(other["pull_requests"] and all(identifier(p["number"]) != self.number for p in other["pull_requests"]))
-        pull = self.get(f"/pulls/{self.number}")
-        self.check_pull(pull)
-        if branch is not None:
-            require(pull["head"]["ref"] == branch)
+        self.check_pull(self.get(f"/pulls/{self.number}"))
         return job
-
-
-class Context(Review):
-    def __init__(self, repo, run, attempt, event, api):
-        require(event["action"] in ("opened", "reopened", "synchronize"))
-        pull = event["pull_request"]
-        super().__init__(repo, run, attempt, event["repository"]["id"], event["number"],
-                         pull["base"]["sha"], pull["head"]["sha"], api)
-        self.check_repo(event["repository"])
-        self.check_pull(pull)
 
 
 def receipt(identifier, attempt, body):
@@ -233,20 +201,21 @@ def artifact(ctx, number, kind, checksum):
 def workflow_revision(job):
     path = "alpercandemir/undertow/.github/workflows/"
     refs = job["referenced_workflows"]
-    require(len(refs) == 2)
-    revisions = {sha(ref["sha"]) for ref in refs}
-    revision, = revisions
-    require({ref["path"] for ref in refs} == {path + name + ".yml@" + revision for name in ("adopt", "review")})
+    revision, = {sha(ref["sha"]) for ref in refs}
+    # Earlier callers also referenced adopt.yml, which committed a chosen test. Accept
+    # their runs, so that the comment they left on an open PR can be updated or cleared.
+    names = [ref["path"].removeprefix(path).removesuffix(".yml@" + revision) for ref in refs]
+    require(sorted(names) in (["review"], ["adopt", "review"]))
     return revision
 
 
-def verify_workflow(revision, engine, *, name="review", fetch=read):
+def verify_workflow(revision, engine, fetch=read):
     # A workflow cannot contain its own commit ID. Compare the actual callee
     # with the template in the trusted code checkout, substituting only its pins.
-    path = f".github/workflows/{name}.yml"
+    path = ".github/workflows/review.yml"
     template = Path(path).read_bytes()
     old, = set(re.findall(rb"ENGINE: ([a-f0-9]{40})", template))
-    require(template.count(old) == (3 if name == "review" else 5))
+    require(template.count(old) == 3)
     remote = fetch(f"https://raw.githubusercontent.com/alpercandemir/undertow/{revision}/{path}")
     require(remote == template.replace(old, sha(engine).encode()))
 
@@ -269,17 +238,7 @@ def publish(ctx, inputs, verify=verify_workflow):
             checksum = inputs["DIGEST"].removeprefix("sha256:")
             data = artifact(ctx, number, kind, checksum)
             phase = "evidence validation"
-            if kind == "review" and inputs["RESULT"] == "success":
-                index, reports = read_plan(read_archive(data), ctx.target, base, ctx.head, inputs["ENGINE"], decision=True)
-                counts = Counter(f["evidence_id"] for r in reports for f in r["findings"])
-                prefix = f"ut1.{ctx.number}.{ctx.run}.{ctx.attempt}.{number}.{checksum}."
-                keys = {key: prefix + key for r in reports if r["kind"] in ("behavior", "javascript")
-                        for f in r["findings"] if counts[key := f["evidence_id"]] == 1}
-                link_form = f"https://github.com/{ctx.repo}/actions/workflows/undertow.yml"
-                offer = keys and ctx.attempt == 1 and selectable(reports)
-                text = render(reports, index["plan"], references=(link_form, keys) if offer else None)
-            else:
-                text = preview(data, kind, ctx.target, base, ctx.head, inputs["ENGINE"])
+            text = preview(data, kind, ctx.target, base, ctx.head, inputs["ENGINE"])
             link += f" · [Archive]({ctx.link}/artifacts/{number})"
         else:
             require(inputs["RESULT"] == "failure" and not inputs["ARTIFACT_ID"] and not inputs["DIGEST"])

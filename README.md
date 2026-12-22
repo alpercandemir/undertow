@@ -107,7 +107,7 @@ The empty dictionary now clears the query. HTTPX [added its own test](https://gi
 2. Open a PR and [check how many cases ran](docs/pull-requests.md#read-the-check). A confirmed difference can pass the check. An unavailable comparison fails it. Zero attempts mean unknown coverage.
 3. A repository writer can [choose one finding](docs/pull-requests.md#select-one-finding) and keep the original (`base`) or changed (`head`) behavior in a test. Automatic review and `skip` leave the branch unchanged.
 
-Undertow adds a test to the PR branch only after [verifying it on both commits](docs/architecture.md#isolated-verification). The test must pass on the chosen commit and fail at the generated assertion with the recorded result on the other.
+Undertow adds a test to the PR branch only after [verifying it on both commits](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/docs/architecture.md#isolated-verification). The test must pass on the chosen commit and fail at the generated assertion with the recorded result on the other.
 
 ## Supported projects
 

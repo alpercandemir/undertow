@@ -22,10 +22,9 @@ _active = ContextVar("invocation", default=None)
 
 
 @contextmanager
-def invocation(seconds=480, *, started=None):
+def invocation(seconds=480):
     now = time.monotonic()
-    if started is None:
-        started = os.getenv("UNDERTOW_STARTED")
+    started = os.getenv("UNDERTOW_STARTED")
     wall = time.time()
     age = wall - int(started) if started is not None else 0
     if age < 0:

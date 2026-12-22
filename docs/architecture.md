@@ -8,9 +8,8 @@ flowchart TD
     replay --> confirm["Run differing inputs alone"]
     confirm --> review["Report findings and gaps"]
     review -->|GitHub| comment["Reconcile one advisory comment"]
-    comment -->|Writer chooses base or head| verify["Verify one test on both commits"]
-    comment -->|No choice or skip| stop["Leave the branch unchanged"]
-    verify -->|Both proof pairs verified| write["Add one file if the head still matches"]
+    review -->|Local| choice["Reviewer keeps old or new behavior"]
+    choice --> verify["Save one test verified on both commits"]
 ```
 
 ## Components and entry points
@@ -20,13 +19,12 @@ The Python [coordinator](../src/undertow/coordinator.py) owns replay order, time
 | Entry point | Responsibility |
 | --- | --- |
 | [Automatic review](../.github/workflows/review.yml) | Build a [plan](../src/undertow/planning.py), prepare the revisions, execute the cases and hand evidence to a separate publisher. |
-| [Manual decision](../.github/workflows/adopt.yml) | Validate one selection, verify the test and pass a proof to a separate writer. |
 | [Local trial](../src/undertow/trial.py) | Run the project's own Python tests on both commits and [compare what they received](#observed-calls). |
 | [Kept test](../src/undertow/keep.py) | Write one observed difference as an ordinary test and [check it on both commits](#kept-tests). |
 | [Local CLI](../src/undertow/cli.py) | Suggest editable scenarios, check the environment, compare commits and export a verified test locally. |
 | [Checkout scripts](../actions/behavior-replay/) | Exercise adapters and reproduce earlier reports from a source checkout. |
 
-The [consumer workflow](examples/undertow-pr.yml) pins both reusable workflows together. Automatic review ends with evidence. The [legacy callee](../.github/workflows/undertow.yml) retains its earlier contract for installed callers. Earlier previews and previously generated tests grant no write authority.
+The [consumer workflow](examples/undertow-pr.yml) pins the reusable workflow to an exact commit. Automatic review ends with evidence. The [legacy callee](../.github/workflows/undertow.yml) retains its earlier contract for installed callers.
 
 ## Adapter protocol
 
@@ -111,19 +109,24 @@ The [publisher](../src/undertow/publisher.py) runs on a fresh runner without pro
 
 One comment keeps the latest actionable result visible. A clean comparison can clear it. The final head read and comment update cannot be atomic, so the comment shows the head and links to the run. Publication failure leaves the comparison intact. Real fork exclusion remains unverified. Keep the internal-PR guards and local tests in place and validate a real fork separately after release.
 
-## Isolated verification
+## Verified export
 
-1. The [decision handler](../src/undertow/decision.py) requires a current repository writer, default-branch dispatch, matching pins and a fresh reference to the original successful review. A rerun cannot renew authority. `skip` ends without a write.
-2. The read-only [verifier](../src/undertow/adoption.py) reconstructs the plan and checks the same test bytes in isolation and at the proposed path. Both proof pairs require a pass on the chosen commit and failure at the intended assertion with the recorded typed observation on the other. Unrelated failures, skips and ambiguous test layouts stop adoption.
-3. Only `test.txt` and `proof.json` cross to the [writer](../src/undertow/writer.py). It validates the upload, selection and proofs, reconstructs the expected bytes and inspects Git trees without running project code. It rejects links, overwrites, protected or default branches and unsupported paths.
-4. Writers serialize by PR. A single conditional addition requires the expected head. Other state, including access and the PR target, can still change concurrently. Reconcile the parent, message and full tree after submission. An uncertain response permits only reads. Inspect the branch before any further action.
-
-[Project CI](pull-requests.md#select-one-finding) remains independent. A test preserving base can require a separate author fix.
+`undertow export` turns one finding of a configured scenario into a test. The adapter generates the test from the saved evidence, and the coordinator checks the same bytes in a fresh copy of each commit. The chosen commit must pass. The other must fail at the generated assertion with the recorded typed observation. Unrelated failures, skips and changed test files save nothing. Python tests run with pytest and native tests with the built-in Node runner.
 
 ## Deadlines
 
 The [budget](../src/undertow/budget.py) spans discovery, preparation and execution. The first job has ten minutes, with 480 seconds for internal work. Planning and each replay get up to 45 seconds, shared preparation 180, batches and confirmations eight each, and verification calls 30 each. All limits respect the remaining budget.
 
-The publisher or writer gets four minutes. Before checkout it reads the first job's start from GitHub. Missing, ambiguous, future or stale starts (660 seconds or more) stop the handoff. API work ends at the earlier of 840 seconds from the first start and 210 seconds from the second clock step. The final minute is reserved for reconciliation.
+The publisher gets four minutes. Before checkout it reads the first job's start from GitHub. Missing, ambiguous, future or stale starts (660 seconds or more) stop the handoff. API work ends at the earlier of 840 seconds from the first start and 210 seconds from the second clock step. The final minute is reserved for reconciliation.
 
-A local checkpoint records remaining cases. Cancellation can lose it. A controlled stop preserves valid observations and accounts for unfinished work explicitly. Timed-out and incomplete evidence cannot authorize a write. These limits cannot guarantee runner scheduling or the completion time of a submitted request.
+A local checkpoint records remaining cases. Cancellation can lose it. A controlled stop preserves valid observations and accounts for unfinished work explicitly. Timed-out and incomplete evidence cannot support a saved test. These limits cannot guarantee runner scheduling or the completion time of a submitted request.
+
+## What we removed
+
+`undertow try` is the main product, so code that it does not need has to earn its place. The tag [`evaluation-archive-2026-12-22`](https://github.com/alpercandemir/undertow/tree/evaluation-archive-2026-12-22) holds the last commit with all of these parts.
+
+- **Committing tests from a pull request.** A reviewer could paste a finding reference into a manual workflow, and an isolated job then committed one test to the PR branch. It needed write access to the repository and more code than the comparison it served. `undertow keep` saves a test locally, where its author can read it before committing. A comment left by a caller that had this workflow can still be updated.
+- **The v0.5 source review engine and the replay comment Action.** Nothing in the current product called them.
+- **Earlier evaluation evidence.** It supports past decisions, not current use. Only the evaluation of `undertow try` stays in the tree.
+
+Installed callers pin exact commits, so removing a file here changes nothing for them.

@@ -4,7 +4,6 @@ from decimal import InvalidOperation
 import hashlib
 import json
 import math
-import keyword
 
 from .discovery import load_probe
 from .evidence import report_finding
@@ -37,23 +36,6 @@ def render(source, kind, finding, expected_side, examples=None):
         argument = ascii(examples[name])
     else:
         argument = input_literal(kind, finding["input"])
-    return assertion(source, kind, finding, expected_side, argument)
-
-
-def adoption_draft(call, expectation):
-    """Publish a direct call without copying a probe, comments or other inputs."""
-    module, function = call
-    finding = expectation["finding"]
-    if (finding["scenario"]["definition"]["modules"] != [module]
-            or not all(name.isascii() and name.isidentifier() and not keyword.iskeyword(name)
-                       for name in [*module.split("."), function])):
-        raise ValueError("Expected a single public Python call.")
-    source = f"from {module} import {function} as probe".encode()
-    test = assertion(source, "json", report_finding(finding), expectation["side"], ascii(finding["case"]["input"]))
-    return {"assertion_id": ASSERTION, "source": test.decode()}
-
-
-def assertion(source, kind, finding, expected_side, argument):
     outcome = finding[expected_side]
     lines = ["", "", "", "def test_undertow_regression():"]
     lines.append("    import json")
@@ -77,17 +59,9 @@ def assertion(source, kind, finding, expected_side, argument):
     return source.rstrip() + ("\n".join(lines) + "\n").encode("ascii")
 
 
-def generate(probe, expectation, *, adopt=False):
+def generate(probe, expectation):
     finding = expectation["finding"]
     source, _, kind, examples = load_probe(probe)
-    if adopt:
-        from .automatic import forwarded_call
-        call = forwarded_call(probe, finding["scenario"]["definition"]["modules"])
-        if (not call or kind != "json" or hashlib.sha256(source).hexdigest() !=
-                finding["scenario"]["definition"]["probe_sha256"] or
-                json.dumps(examples[finding["case"]["id"]]) != json.dumps(finding["case"]["input"])):
-            raise ValueError("Test adoption requires one direct call.")
-        return {"evidence_id": finding["evidence_id"], "draft": adoption_draft(call, expectation)}
     try:
         test = render(source, kind, report_finding(finding), expectation["side"], examples)
     except (InvalidOperation, KeyError, TypeError) as error:

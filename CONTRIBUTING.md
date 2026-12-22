@@ -16,20 +16,13 @@ generates a caller pinned to its own commit for external validation.
 ```sh
 python3 -B -m unittest discover -s tests -p test_actions_distribution.py -v
 python3 -B -m unittest discover -s tests -p test_publisher.py -v
-python3 -B -m unittest discover -s tests -p test_decision.py -v
-python3 -B -m unittest discover -s tests -p test_adoption.py -v
-python3 -B -m unittest discover -s tests -p test_writer.py -v
 python3 -B -m unittest discover -s tests -p test_actions_reliability.py -v
 python3 -B -m unittest discover -s tests -p test_project_setup.py -v
 python3 -B -m unittest discover -s tests -p test_automatic.py -v
-actionlint .github/workflows/{ci,review,adopt,release,undertow}.yml docs/examples/undertow-pr.yml
+actionlint .github/workflows/{ci,review,release,undertow}.yml docs/examples/undertow-pr.yml
 ```
 
-The [selected test checks](docs/architecture.md#isolated-verification) use disposable
-histories and a local GitHub transport. Verify normal project discovery,
-the exact single-file diff and the expected-head race. Repeat the native
-placement tests on both Node majors. Hosted acceptance requires separate
-authorization and evidence.
+Hosted acceptance requires separate authorization and evidence.
 
 ## Development setup
 
@@ -104,7 +97,7 @@ python3 -B tests/test_adapter_contract.py python3 -IB "$PWD/tests/javascript_con
 python3 -B -m unittest discover -s tests -p 'test_javascript*.py' -v
 ```
 
-Run the same commands on Node 24 and 26. The built-in [node:test runner](docs/architecture.md#isolated-verification) follows the Node version. The [standalone commands](docs/javascript-replay.md#run-the-saved-test-independently) cover JavaScript source and a clean TypeScript emit. For focused generation, verification and checkout checks run
+Run the same commands on Node 24 and 26. The built-in [node:test runner](docs/architecture.md#verified-export) follows the Node version. The [standalone commands](docs/javascript-replay.md#run-the-saved-test-independently) cover JavaScript source and a clean TypeScript emit. For focused generation, verification and checkout checks run
 
 ```sh
 python3 -B -m unittest discover -s tests -p 'test_javascript_adapter.py' -k NativeProof -v

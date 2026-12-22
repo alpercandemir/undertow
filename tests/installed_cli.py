@@ -559,32 +559,6 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         self.assertFalse((self.work / "undertow-exports").exists())
         return run, evidence, report
 
-    def verify_pr_choice(self, evidence, finding, choice):
-        import hashlib
-        import zipfile
-        root = self.work / "fresh"
-        root.mkdir()
-        archive = root / "review.zip"
-        with zipfile.ZipFile(archive, "w") as output:
-            for path in evidence.rglob("*"):
-                if path.is_file() and (path.name != "summary.md" or path.parent == evidence):
-                    output.write(path, path.relative_to(evidence))
-        index = json.loads((evidence / "plan.json").read_bytes())
-        checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
-        binding = dict(reference=f"ut1.3.101.1.51.{checksum}.{finding['evidence_id']}",
-                       target=self.git("rev-parse", "HEAD"), base=self.base, head=self.head, engine="local",
-                       choice=choice, requirements="", plan=index["plan_sha256"], receipt=index["receipt_sha256"][0])
-        (root / "request.json").write_text(json.dumps(binding))
-        env = dict(self.env, RUNNER_TEMP=str(root), GITHUB_STEP_SUMMARY=str(root / "summary"),
-                   GITHUB_OUTPUT=str(root / "outputs"))
-        env.pop("UNDERTOW_SETUP")
-        run = subprocess.run([sys.executable, "-IBm", "undertow.adoption"], cwd=self.repo,
-                             env=env, capture_output=True, text=True, timeout=90)
-        self.assertEqual(run.returncode, 0, run.stderr + (root / "summary").read_text())
-        proof = json.loads((root / "proposal/proof.json").read_bytes())
-        self.assertEqual(proof["placement"][choice]["status"], "pass")
-        self.assertEqual(proof["sha256"], hashlib.sha256((root / "proposal/test.txt").read_bytes()).hexdigest())
-
     def test_pr_example_failed_install_cannot_be_a_finding(self):
         (self.repo / "requirements.txt").write_text("six==0.0.0")
         self.history()
@@ -609,7 +583,6 @@ cases: {ordered: [{items: [{a: 0, b: 1}]}]}
         run, evidence, report = self.run_pr_example()
         self.assertEqual(run.returncode, 0, (run.stdout, report.get("notes")))
         self.assertEqual(report["coverage"]["comparable"], 6)
-        self.verify_pr_choice(evidence, report["findings"][0], "base")
 
         (self.work / "undertow-setup" / self.head / "packages/six.py").write_text("PY3 = True")
         self.assertIn("environment", self.cli("export", "--against", self.base, "--head", self.head,

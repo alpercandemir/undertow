@@ -1,9 +1,16 @@
 """Render typed findings and reconcile the pull request comment."""
 
 import html
+import io
 import json
 from pathlib import Path
 import unittest
+import zipfile
+
+import test_automatic
+from fixtures import GitReviewTest
+from undertow import publisher
+from undertow.feedback import digest
 
 
 class FeedbackTests(unittest.TestCase):
@@ -62,6 +69,131 @@ class FeedbackTests(unittest.TestCase):
             self.assertNotIn("PRIVATE", body)
 
 
+class PublicationFixture(GitReviewTest):
+    """Publish an actual comparison against a GitHub API fixture."""
+    history = test_automatic.Automatic.history
+    job = test_automatic.Automatic.job
+    repo = "example/store"
+    engine = "e" * 40
+    revision = "f" * 40
+
+    def setUp(self):
+        super().setUp()
+        self.env["UNDERTOW_ENGINE"] = self.engine
+        self.project = {"id": 8, "full_name": self.repo}
+        self.comments = []
+        self.mutations = []
+        self.run = {"repository": self.project, "head_repository": self.project, "id": 101,
+                    "event": "pull_request", "run_attempt": 1, "workflow_id": 11, "run_number": 5,
+                    "path": publisher.CALLER, "status": "in_progress",
+                    "referenced_workflows": [
+                        {"path": f"alpercandemir/undertow/.github/workflows/review.yml@{self.revision}",
+                         "sha": self.revision}]}
+
+    def api(self, method, path, payload=None):
+        if method != "GET":
+            self.mutations.append(method)
+        if method == "POST" and path.endswith("/issues/3/comments"):
+            comment = dict(payload, id=900, user=publisher.BOT,
+                           issue_url=f"https://api.github.com/repos/{self.repo}/issues/3")
+            self.comments.append(comment)
+            return comment
+        self.assertEqual(method, "GET")
+        return {
+            "/issues/3/comments?per_page=50&page=1": self.comments,
+            "/pulls/3": self.pr,
+            "/actions/runs/101": self.run,
+            f"/actions/workflows/11/runs?event=pull_request&head_sha={self.head}&per_page=100":
+                {"total_count": 1, "workflow_runs": [self.run]},
+            f"/compare/{self.target}...{self.head}?per_page=1": {"merge_base_commit": {"sha": self.base}},
+            "/actions/artifacts/51": self.info,
+            "/actions/artifacts/51/zip": self.data,
+        }[path.removeprefix(f"/repos/{self.repo}")]
+
+    def upload(self, data):
+        self.data = data
+        self.info = dict(id=51, name="undertow-review-1", expired=False, size_in_bytes=len(data),
+                         digest="sha256:" + digest(data),
+                         workflow_run=dict(id=101, repository_id=8, head_repository_id=8, head_sha=self.head))
+
+    def save(self):
+        self.pr = {"number": 3, "state": "open", "base": {"repo": self.project, "sha": self.target},
+                   "head": {"repo": self.project, "sha": self.head}}
+        self.run.update(head_sha=self.head, pull_requests=[self.pr])
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            for path in self.review.rglob("*"):
+                if path.is_file() and (path.name != "summary.md" or path.parent == self.review):
+                    archive.write(path, path.relative_to(self.review))
+        self.upload(buffer.getvalue())
+
+    def reconcile(self, api=None, **changes):
+        event = dict(repository=self.project, number=3, action="opened", pull_request=self.pr)
+        inputs = dict(ENGINE=self.engine, ARTIFACT_ID="51", DIGEST="sha256:" + digest(self.data),
+                      KIND="review", RESULT="success") | changes
+        ctx = publisher.Context(self.repo, 101, 1, event, api or self.api)
+        return publisher.publish(ctx, inputs, lambda *args: None)
+
+    def publish(self):
+        self.save()
+        self.assertEqual(self.reconcile()[0], "created")
+        return self.comments[0]["body"]
+
+    def typed_change(self):
+        self.history({"price.py": "def fee(x: bool): return 0"},
+                     {"price.py": "def fee(x: bool): return False"})
+        self.job()
+
+
+class PublishedEvidence(PublicationFixture):
+    def test_only_the_original_upload_is_published(self):
+        self.typed_change()
+        self.save()
+        for obj, name, value in [
+                (self.info, "expired", True), (self.info, "id", 52), (self.info, "name", "undertow-review-2"),
+                (self.info, "digest", "sha256:" + "0"*64), (self.info["workflow_run"], "id", 102),
+                (self.info["workflow_run"], "repository_id", 10), (self.info["workflow_run"], "head_sha", self.base)]:
+            with self.subTest(field=name):
+                original = obj[name]
+                obj[name] = value
+                self.assertEqual(self.reconcile(), ("unavailable", ""))
+                obj[name] = original
+        self.data += b"x"
+        self.assertEqual(self.reconcile(DIGEST=self.info["digest"]), ("unavailable", ""))
+        self.assertEqual(self.mutations, [])
+
+    def test_rehashed_receipt_settings_order_and_observation_are_refused(self):
+        """Even a successful upload may contain inconsistent evidence."""
+        self.typed_change()
+        self.save()
+        with zipfile.ZipFile(io.BytesIO(self.data)) as archive:
+            originals = {name: archive.read(name) for name in archive.namelist()}
+        for name, edit in (
+                ("none", lambda p, r, f: None),
+                ("configuration", lambda p, r, f: r.update(configuration_sha256="9"*64)),
+                ("repeats", lambda p, r, f: p["groups"][0].update(repeats=4)),
+                ("order", lambda p, r, f: p["groups"][0]["cases"].reverse()),
+                ("observation", lambda p, r, f: f["findings"][1]["head"].update(returned=0))):
+            files = dict(originals)
+            index, receipt, report = (json.loads(files[n]) for n in ("plan.json", "review.json", "report.json"))
+            edit(index["plan"], receipt, report)
+            files["report.json"] = json.dumps(report).encode()
+            receipt["report_sha256"] = digest(files["report.json"])
+            files["review.json"] = json.dumps(receipt).encode()
+            index["receipt_sha256"][0] = digest(files["review.json"])
+            index["plan_sha256"] = digest(json.dumps(index["plan"], separators=(",", ":")).encode())
+            files["plan.json"] = json.dumps(index).encode()
+            data = io.BytesIO()
+            with zipfile.ZipFile(data, "w") as archive:
+                for path, content in files.items():
+                    archive.writestr(path, content)
+            self.upload(data.getvalue())
+            with self.subTest(edit=name):
+                self.assertEqual(self.reconcile()[0], "created" if name == "none" else "unavailable")
+                self.comments.clear()
+        self.assertEqual(self.mutations, ["POST"])
+
+
 class PublisherAPI(unittest.TestCase):
     def setUp(self):
         from undertow.publisher import Context
@@ -76,8 +208,7 @@ class PublisherAPI(unittest.TestCase):
                     "path": ".github/workflows/undertow.yml", "run_number": 12, "status": "in_progress",
                     "pull_requests": [{"number": 3}]}
         self.job["referenced_workflows"] = [
-            {"path": f"alpercandemir/undertow/.github/workflows/{name}.yml@{self.base}", "sha": self.base}
-            for name in ("review", "adopt")]
+            {"path": f"alpercandemir/undertow/.github/workflows/review.yml@{self.base}", "sha": self.base}]
         self.source = self.job
         self.comments, self.proofs, self.writes = [], [], []
         self.newer = []
@@ -122,6 +253,22 @@ class PublisherAPI(unittest.TestCase):
         reconcile(self.context, "")
         self.assertEqual(self.writes, ["POST", "PATCH", "DELETE"])
         self.assertEqual([c["id"] for c in self.comments], [902, 901])
+
+    def test_comment_from_an_earlier_caller_with_the_adopt_workflow_can_be_cleared(self):
+        from undertow.publisher import reconcile
+        _, proof = reconcile(self.context, "finding")
+        self.proofs.append({"name": proof, "conclusion": "success"})
+        review, = self.job["referenced_workflows"]
+        adopt = dict(review, path=review["path"].replace("review.yml", "adopt.yml"))
+        other = dict(review, path=review["path"].replace("review.yml", "other.yml"))
+        for refs in ([], [adopt], [review, review], [review, other], [review, dict(adopt, sha=self.head)]):
+            self.source = dict(self.job, referenced_workflows=refs)
+            with self.subTest(refs=refs), self.assertRaises(ValueError):
+                reconcile(self.context, "")
+        self.assertEqual(self.writes, ["POST"])
+        self.source = dict(self.job, referenced_workflows=[review, adopt])
+        reconcile(self.context, "")
+        self.assertEqual(self.writes, ["POST", "DELETE"])
 
     def test_stale_head_closed_fork_attempt_and_later_same_head_run(self):
         from undertow.publisher import reconcile

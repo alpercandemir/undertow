@@ -17,6 +17,11 @@
 - A separate publisher updates one advisory comment. Automatic review produces evidence only.
 - A repository writer can choose `base` or `head` for one current finding. After verification, a separate writer can add a single test to the PR branch. The default `skip` makes no change.
 
+### Removed
+
+- The manual job that committed one test to a PR branch. Callers that pin an earlier commit keep it. Use `undertow keep` or `undertow export` to save a test locally. [Why](docs/architecture.md#what-we-removed)
+- The v0.5 source review Action, the replay comment Action and earlier evaluation evidence. The tag `evaluation-archive-2026-12-22` keeps all of them.
+
 ### Upgrading
 
 Replace both workflow pins and review the [permission changes](docs/actions-migration.md) together. The manual call can now write repository contents. Existing review references cannot authorize a new write after migration.

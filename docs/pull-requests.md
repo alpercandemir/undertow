@@ -219,7 +219,7 @@ recorded observation. A setup error, skip or unrelated failure stops adoption.
 Keep inputs and observations public and synthetic. Hidden string literals,
 custom Python setup or transformations, ambiguous layouts, links in the
 test directory, reserved adapter names and existing destinations can prevent
-adoption. Command and HTTP remain report-only. See the [placement rules](architecture.md#isolated-verification).
+adoption. Command and HTTP remain report-only. See the [placement rules](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/docs/architecture.md#isolated-verification).
 Review evidence survives every refusal.
 
 ### Select one finding
@@ -271,4 +271,4 @@ dispatch on the default branch with current write access. After a push,
 target update, review rerun or expired artifact, wait for a fresh review
 of the current pair and copy its new reference. Rerunning an old decision
 cannot refresh it. A new head invalidates a choice even when the same
-finding and observations recur. See the [validation rules](architecture.md#isolated-verification).
+finding and observations recur. See the [validation rules](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/docs/architecture.md#isolated-verification).
