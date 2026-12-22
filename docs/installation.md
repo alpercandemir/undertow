@@ -9,18 +9,18 @@ You need Linux or macOS, Git and Python 3.11 or later. `undertow try` needs Pyth
 With [uv](https://docs.astral.sh/uv/), run this from any directory.
 
 ```sh
-uv tool install git+https://github.com/alpercandemir/undertow@v0.10.0
+uv tool install git+https://github.com/alpercandemir/undertow@v0.11.0
 undertow --version
 ```
 
-Expect `undertow 0.10.0`. To upgrade, run the same command with a newer [release](https://github.com/alpercandemir/undertow/releases). [Installation help](#troubleshooting)
+Expect `undertow 0.11.0`. To upgrade, run the same command with a newer [release](https://github.com/alpercandemir/undertow/releases). [Installation help](#troubleshooting)
 
 Without uv, or to [export tests from scenarios](#first-review), use a virtual environment.
 
 ```sh
 python3 -m venv "$HOME/.venvs/undertow"
 . "$HOME/.venvs/undertow/bin/activate"
-python -m pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow@v0.10.0"
+python -m pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow@v0.11.0"
 ```
 
 Undertow is not on PyPI.
@@ -53,7 +53,7 @@ undertow try
 
 Exit 0 means the comparison ran, with or without differences. Exit 1 means nothing could be compared. The saved `report.json` holds every difference and both commit SHAs. `head.uncommitted` tells whether the head is a temporary commit of your working tree.
 
-"No difference" covers only the calls your tests make and the new inputs that the output counts. `nearby.skipped` in the report explains why a changed function got no new inputs. Most methods and functions that use imports are skipped. To check other inputs, write a scenario as shown below.
+"No difference" covers only the calls your tests make and the new inputs that the output counts. A call is compared only if it has the same arguments on both versions. If your change adds a field to a model, calls that receive that model are skipped, and the output does not say so. `nearby.skipped` in the report explains why a changed function got no new inputs. Most methods and functions that use imports are skipped. To check other inputs, write a scenario as shown below.
 
 ### Keep a result as a test
 
