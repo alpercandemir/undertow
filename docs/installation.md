@@ -11,7 +11,7 @@ Run this from any directory. The example installs the Python package from the sa
 ```sh
 python3 -m venv "$HOME/.venvs/undertow"
 . "$HOME/.venvs/undertow/bin/activate"
-revision=d298be5e9549b038e4cb4d0c8fb1b543705b411d
+revision=6380194c489171a02a2a1dbb2a35035bc1c44554
 python -m pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git@$revision"
 undertow --version
 ```
@@ -25,8 +25,6 @@ For a Python project with pytest, one command is enough. There is no configurati
 ```sh
 undertow try
 ```
-
-This command is newer than the revision pinned above. Until the next release, install it from the default branch with `python -m pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git"`.
 
 - **What it compares.** Your working tree, if it has changes, including new files that Git does not ignore. The output then says that uncommitted work is included. Otherwise `HEAD`.
 - **What it compares with.** On a branch, the commit where the branch left the main branch. On the main branch, uncommitted work is compared with `HEAD`. Without any, `HEAD` is compared with the last commit you pushed, or its parent if everything is pushed.

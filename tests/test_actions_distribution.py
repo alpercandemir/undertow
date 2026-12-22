@@ -15,13 +15,16 @@ def workflow(path):
 
 class Distribution(unittest.TestCase):
     def test_the_caller_pins_a_reusable_review(self):
-        job = workflow(CALLER)["jobs"]["review"]
+        caller = workflow(CALLER)
+        self.assertEqual(set(caller["jobs"]), {"review"})
+        job = caller["jobs"]["review"]
         self.assertRegex(job["uses"], r"^alpercandemir/undertow/\.github/workflows/review\.yml@[0-9a-f]{40}$")
         self.assertNotIn("secrets", job)
         self.assertEqual(set(workflow(WORKFLOWS / "review.yml")["on"]), {"workflow_call"})
 
     def test_only_supported_internal_pr_events_can_start_execution(self):
         caller = workflow(CALLER)
+        self.assertEqual(set(caller["on"]), {"pull_request"})
         actions = ["opened", "reopened", "synchronize"]
         self.assertCountEqual(caller["on"]["pull_request"]["types"], actions)
         review = workflow(WORKFLOWS / "review.yml")

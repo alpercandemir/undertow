@@ -97,7 +97,7 @@ The evidence ID is the lowercase SHA-256 hex digest of the finding without `evid
 
 ## GitHub Actions
 
-Use the [PR check](pull-requests.md) for automatic reviews. A writer can [select a finding](pull-requests.md#select-one-finding) to verify and commit one test.
+Use the [PR check](pull-requests.md) for automatic reviews. It reports evidence and never changes the branch.
 
 For reproducibility, the [legacy manual workflow](examples/behavior-replay.yml) pins a v1 report producer and takes explicit commits, a probe and modules. The [checkout Action](../actions/behavior-replay/action.yml) exposes `steps.replay.outputs.status` independently of step success. Only a complete report and summary pair can be uploaded. See the [historical reference](../CONTRIBUTING.md#historical-reference) for that setup.
 

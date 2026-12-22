@@ -105,9 +105,7 @@ The empty dictionary now clears the query. HTTPX [added its own test](https://gi
 
 1. Copy the [pinned workflow](docs/examples/undertow-pr.yml) to `.github/workflows/undertow.yml` on the default branch. You can [add your own cases](docs/pull-requests.md#add-business-cases).
 2. Open a PR and [check how many cases ran](docs/pull-requests.md#read-the-check). A confirmed difference can pass the check. An unavailable comparison fails it. Zero attempts mean unknown coverage.
-3. A repository writer can [choose one finding](docs/pull-requests.md#select-one-finding) and keep the original (`base`) or changed (`head`) behavior in a test. Automatic review and `skip` leave the branch unchanged.
-
-Undertow adds a test to the PR branch only after [verifying it on both commits](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/docs/architecture.md#isolated-verification). The test must pass on the chosen commit and fail at the generated assertion with the recorded result on the other.
+3. To keep a result as a test, use [`undertow keep`](docs/installation.md#keep-a-result-as-a-test) locally. The review never changes your branch.
 
 ## Supported projects
 
@@ -120,6 +118,6 @@ Undertow adds a test to the PR branch only after [verifying it on both commits](
 
 [Automatic inputs](docs/pull-requests.md#automatic-cases) cover selected single-argument Python functions and named JavaScript or TypeScript exports. Commands and HTTP require explicit scenarios.
 
-[Setup](docs/pull-requests.md#set-up-once) · [Dependencies](docs/pull-requests.md#project-dependencies) · [Test layouts](docs/pull-requests.md#choose-a-test) · [Workflow migration](docs/actions-migration.md)
+[Setup](docs/pull-requests.md#set-up-once) · [Dependencies](docs/pull-requests.md#project-dependencies) · [Workflow migration](docs/actions-migration.md)
 
 [Local guide](docs/installation.md) · [Architecture](docs/architecture.md) · [Five runnable examples](evaluation/replay-examples/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Glossary](GLOSSARY.md)

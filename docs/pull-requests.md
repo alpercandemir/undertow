@@ -4,7 +4,7 @@ Use [one workflow file](#set-up-once) to see how a trusted PR
 changes the results callers receive. Everything runs in Actions. You need
 no local install, package changes, service account or API key.
 
-[Automatic cases](#automatic-cases) · [Project dependencies](#project-dependencies) · [Read the check](#read-the-check) · [Choose a test](#choose-a-test) · [Troubleshooting](#interrupted-reviews-and-recovery)
+[Automatic cases](#automatic-cases) · [Project dependencies](#project-dependencies) · [Read the check](#read-the-check) · [Keep a result as a test](#keep-a-result-as-a-test) · [Troubleshooting](#interrupted-reviews-and-recovery)
 
 ## Set up once
 
@@ -13,8 +13,8 @@ the workflow itself. Both commits, probes and preparation code run on a fresh
 runner. Use synthetic inputs. Results can appear in logs, summaries and
 artifacts. See [security guidance](../SECURITY.md).
 
-1. Copy the complete [preview caller](examples/undertow-pr.yml) into `.github/workflows/undertow.yml` in your repository. Both calls pin `d298be5e9549b038e4cb4d0c8fb1b543705b411d`. For a different build, use the standalone `undertow.yml` beside its `SHA256SUMS` and check both pins. Undertow's own `.github/workflows/undertow.yml` is a legacy callee.
-2. Review the [permissions](../SECURITY.md#github-actions-permissions). The review call grants contents and Actions read plus pull requests write. Only the publisher can post feedback. The manual call grants Actions and pull requests read plus contents write. Only the isolated writer can commit a test.
+1. Copy the complete [preview caller](examples/undertow-pr.yml) into `.github/workflows/undertow.yml` in your repository. It pins `6380194c489171a02a2a1dbb2a35035bc1c44554`. For a different build, use the standalone `undertow.yml` beside its `SHA256SUMS` and check the pin. Undertow's own `.github/workflows/undertow.yml` is a legacy callee.
+2. Review the [permissions](../SECURITY.md#github-actions-permissions). The call grants contents and Actions read plus pull requests write. Only the publisher can post feedback. No job can change your code.
 3. Merge the caller into the default branch. Open a trusted internal PR with the same workflow and read **Undertow → Summary**. Opening, reopening or pushing to the PR starts review. A new push cancels outdated work. Local tests cover fork guards. Real fork exclusion remains unverified.
 
 Already using Undertow? Follow the [upgrade and rollback guide](actions-migration.md) before replacing the caller.
@@ -95,8 +95,7 @@ the combined change. It cannot identify which edit caused it.
 | JavaScript and TypeScript | Matching `package.json` and npm v3 `package-lock.json` in the same directory. The runner uses Node 24.24.0. TypeScript uses the adapter's locked 5.9.3 compiler and a fresh ES module build. |
 | Command or HTTP | Keep the existing reviewed scenario and its explicit preparation steps. The runner provides Ubuntu 24.04 and Python. External services are outside automatic setup. |
 
-Automatic Python-only comparisons skip Node and the compiler. A selected
-test verification installs both even for Python. Use public PyPI wheels only. One
+Python-only comparisons skip Node and the compiler. Use public PyPI wheels only. One
 pin per line, blank lines and comments are supported. Static project
 dependencies may use simple version ranges. Prefer pins for reproducibility.
 The resolver allows up to 128 packages and five rounds, with no backtracking
@@ -136,7 +135,7 @@ Open the workflow run's **Summary**. Automatic review produces evidence only. A 
 | Difference observed | Pass | Read the input and both outcomes. Decide whether callers should see the change. |
 | No difference observed | Pass | Compare the planned and comparable counts. Skipped inputs remain open. |
 | Comparison unavailable | Fail | Inspect the case reasons and dependencies. A complete report is still uploaded. |
-| Project setup unavailable | Fail | Inspect the setup summary and `undertow-setup-<attempt>` diagnostics. No comparison or test is produced. |
+| Project setup unavailable | Fail | Inspect the setup summary and `undertow-setup-<attempt>` diagnostics. No comparison is produced. |
 | Partial coverage | Varies | Check skipped targets, file limits, failed cases and unconfirmed differences. A valid finding can coexist with gaps. |
 | No eligible targets | Pass | Nothing qualified. Coverage is unknown. Check exclusions and consider a reviewed scenario. |
 | Invalid configuration or incomplete report | Fail | Check the target file, probe and failing step. Incomplete reports are excluded from upload. |
@@ -181,94 +180,28 @@ has `report.json` and `review.json` at the root. Further scenarios have
 their own reports, receipts and environments under `additional/<index>/`.
 An empty plan has no scenario reports. The environment record
 includes exact revisions, package identities, hashes and timings. Setup
-diagnostics contain only the summary and environment record. A successful manual verification
-uploads only `test.txt` and `proof.json` in `undertow-proof-1`. Both archives
-request 14 days of retention. Proofs stay out of the project tree.
+diagnostics contain only the summary and environment record. Archives request 14 days of retention.
 
 ### Interrupted reviews and recovery
 
 The [workflow deadlines](architecture.md#deadlines) limit the first
 job to ten minutes and the second to four. A long wait between jobs can
-prevent publication or delivery. Check the first job's summary and exact
+prevent publication. Check the first job's summary and exact
 commit pair even if the second job cannot start.
 
 | What happened | What to do in GitHub |
 | --- | --- |
 | A replacement push canceled the run | Open the latest check on the new head. A canceled run may have no artifact. Disregard older comments until the displayed head matches. |
-| A completed review has unavailable or unfinished cases | Keep valid observations. Check the counts, limits and setup diagnostics. Reduce the change or fix the slow case, then request a fresh review. A timeout cannot select a test. |
+| A completed review has unavailable or unfinished cases | Keep valid observations. Check the counts, limits and setup diagnostics. Reduce the change or fix the slow case, then request a fresh review. |
 | Dependency installation failed | Check both committed manifests and public registry availability. Correct the branch or reviewed target policy as appropriate. |
 | Feedback was denied or rate limited | Inspect the comparison separately. Check the caller grants and the service status. Wait for recovery before requesting another review. |
-| An archive expired or its upload failed | Reopen the trusted PR or push a reviewed update to obtain a fresh run. Do not reuse an old reference. |
-| A commit response was lost | Inspect the exact parent, changed paths, test bytes and proof before any further action. Leave an uncertain write alone. A rerun cannot approve it. |
+| An archive expired or its upload failed | Reopen the trusted PR or push a reviewed update to obtain a fresh run. |
 
-## Choose a test
+## Keep a result as a test
 
-A repository writer can [select one finding](#select-one-finding) from
-a successful review. The verifier rebuilds the ordered plan and prepares
-the original dependencies again. It checks the same bytes in isolation
-and at their proposed path on both commits. Each check requires a pass
-on the chosen side and failure at the generated assertion with the other
-recorded observation. A setup error, skip or unrelated failure stops adoption.
+Undertow never writes to your branch. To save one result as a test, check out
+the PR branch and use one of the local commands. Both check that the test
+passes on the commit you chose and fails on the other.
 
-| Supported layout | Requirements |
-| --- | --- |
-| pytest | One top-level `test/` or `tests/` directory with existing test functions. Use a direct one-argument forwarding probe with literal cases, including the automatic probes. Run pytest from the repository root. |
-| node:test | One top-level `test/` or `tests/` directory with existing Node tests. Use repository-root `node --test` discovery. Other runners and custom test scripts are unsupported. |
-| TypeScript | Use the Node layout with a clean `tsc` build. Use a root JSON `tsconfig.json` with ES2022 target and module, `rootDir` set to `.` and `outDir` set to `dist`. The committed test loads the fresh emitted module. |
-
-Keep inputs and observations public and synthetic. Hidden string literals,
-custom Python setup or transformations, ambiguous layouts, links in the
-test directory, reserved adapter names and existing destinations can prevent
-adoption. Command and HTTP remain report-only. See the [placement rules](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/docs/architecture.md#isolated-verification).
-Review evidence survives every refusal.
-
-### Select one finding
-
-1. Wait for the latest review to finish successfully. In the PR comment,
-   check the short head, input and both outcomes. Copy the full `ut1.` value
-   in **Finding reference** on the desired row. For two findings, use the
-   second row to select the second input. A case name or ID alone will fail.
-2. Follow **Run workflow** in that comment. On the Undertow workflow page,
-   click **Run workflow**. Under **Use workflow from**, keep the repository's
-   **default branch**. Undertow gets the PR branch from the evidence.
-3. Paste the reference into **Copy one finding reference from the latest
-   PR comment** (`finding`). GitHub marks this field as required even for
-   `skip`. The choice menu warns that `base` and `head` can commit one test
-   to the PR branch. Select one option from the table below.
-4. Click **Run workflow** once. Open **adopt / verify** for the reviewer,
-   time, branch, selected behavior, revisions and evidence. For `skip` the
-   process ends here. A successful choice starts **adopt / write**.
-
-| Choice | Meaning for the fee at 100 |
-| --- | --- |
-| `skip` (default) | Leave the question open. No selection is recorded. |
-| `base` | Keep the original waiver. A test for zero could fail on the PR until the author fixes the change. |
-| `head` | Accept the new fee of 5. A test for 5 should fail on the original commit. |
-
-Inspect the linked commit and proof. Expect exactly one new regular test file
-on the original PR branch. For example, `tests/test_payment_fee_<id>.py`
-includes the first 12 characters of the finding ID. No application code or
-existing test changes. The writer refuses default and protected branches.
-If the commit is unconfirmed, inspect the branch and attempt before taking
-further action. Never resubmit an uncertain write.
-
-**Project CI is separate.** The summary reports Actions runs visible at the
-new commit when the writer checked. Open the PR checks for later results.
-A [GitHub token push](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)
-can leave push workflows untriggered. GitHub may also hold several workflows for approval. Review the commit and the listed workflows before choosing
-**Approve workflows to run**. That button can start multiple jobs.
-If your project suite supports manual runs, you can instead run just that
-suite on the PR branch and check the exact SHA. Neither action selects
-another test. Leave the original decision run alone.
-
-If keeping base breaks the suite, request a separate author fix. A later
-finding needs a new comparison and a fresh choice on the current head.
-
-A failed **adopt / refuse** job means the dispatch used the wrong branch.
-**Check current PR head** can mean the source is the default branch or the
-saved reference could not be matched to the live PR head. Check the named stage and use a fresh
-dispatch on the default branch with current write access. After a push,
-target update, review rerun or expired artifact, wait for a fresh review
-of the current pair and copy its new reference. Rerunning an old decision
-cannot refresh it. A new head invalidates a choice even when the same
-finding and observations recur. See the [validation rules](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/docs/architecture.md#isolated-verification).
+- [`undertow keep`](installation.md#keep-a-result-as-a-test) works on a finding of `undertow try`.
+- [`undertow export`](installation.md) works on a configured Python, JavaScript or TypeScript scenario.

@@ -2,18 +2,6 @@ name: Undertow
 on:
   pull_request:
     types: [opened, reopened, synchronize]
-  workflow_dispatch:
-    inputs:
-      finding:
-        description: Copy one finding reference from the latest PR comment
-        type: string
-        required: true
-      choice:
-        description: Choosing base (original) or head (changed) can commit one test to the PR branch. Skip leaves it unchanged.
-        type: choice
-        options: [skip, base, head]
-        default: skip
-        required: true
 
 permissions: {}
 
@@ -27,15 +15,4 @@ jobs:
     concurrency:
       group: undertow-review-${{ github.event.pull_request.number }}
       cancel-in-progress: true
-    uses: alpercandemir/undertow/.github/workflows/review.yml@d298be5e9549b038e4cb4d0c8fb1b543705b411d
-
-  adopt:
-    if: github.event_name == 'workflow_dispatch'
-    permissions:
-      contents: write
-      actions: read
-      pull-requests: read
-    uses: alpercandemir/undertow/.github/workflows/adopt.yml@d298be5e9549b038e4cb4d0c8fb1b543705b411d
-    with:
-      finding: ${{ inputs.finding }}
-      choice: ${{ inputs.choice }}
+    uses: alpercandemir/undertow/.github/workflows/review.yml@6380194c489171a02a2a1dbb2a35035bc1c44554
