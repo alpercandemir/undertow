@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 · 2026-12-22
+
+The first release since 0.5.0. Versions 0.6 to 0.9 were never published. Undertow now starts with one command, `undertow try`, that needs no input.
+
+### Pull requests
+
+- [One short workflow](docs/pull-requests.md) runs `undertow try` on every pull request and writes the result to the job summary. It only reads the repository, uses no secrets and works for forks. A difference passes the check. A comparison that could not run fails it and says why.
+- It replaces automatic discovery as our recommendation for Python, which showed none of 18 known changes. [Why](docs/architecture.md#pull-requests)
+
+### Evaluation
+
+- An [independent evaluation](evaluation/heldout.md) on 24 pull requests from four other projects. `undertow try` showed 8 of 20 changes that were written down before the first run, and reported nothing on 8 pull requests without a behavior change. The earlier 14 of 18 comes from projects we used to improve the command.
 
 ### Zero-input comparison
 
@@ -10,11 +21,15 @@
 - Saved reports mark uncommitted work with `head.uncommitted`. A project without pytest gets one sentence that explains the fix.
 - `undertow try` also names changed functions that no test reached and existing tests that stopped passing. It requires Python 3.12 or later and pytest in the project's environment.
 
-### GitHub Actions preview
+### Scenario review in GitHub Actions
 
-- [One caller](docs/pull-requests.md) handles automatic reviews on trusted internal branches. It discovers supported Python, JavaScript and TypeScript changes and combines them with reviewed cases.
+- [One caller](docs/scenario-review.md) handles automatic reviews on trusted internal branches. It discovers supported Python, JavaScript and TypeScript changes and combines them with reviewed cases.
 - Each commit uses its own supported dependencies. The summary reports setup failures, skipped targets and incomplete comparisons.
 - A separate publisher updates one advisory comment. Automatic review produces evidence only.
+
+### Known issue
+
+- In a project that keeps a pytest configuration inside its test folder, `undertow try` drops the differences that the tests reveal and counts them as results that varied. Moving the configuration to the project root avoids it. [Details](evaluation/heldout.md#the-bug)
 
 ### Removed
 
@@ -23,6 +38,6 @@
 
 ### Upgrading
 
-Replace the whole caller. The new one has a single pin and no manual job, so it no longer needs `contents: write`. [Steps](docs/actions-migration.md)
+For a Python project with tests, delete the old caller and copy the [new workflow](docs/pull-requests.md). To keep the scenario review, replace the whole caller. The new one has a single pin and no manual job, so it no longer needs `contents: write`. [Steps](docs/actions-migration.md)
 
-See [published releases](https://github.com/alpercandemir/undertow/releases) for tagged versions.
+Earlier versions are described under [published releases](https://github.com/alpercandemir/undertow/releases).
