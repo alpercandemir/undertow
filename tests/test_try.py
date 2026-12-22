@@ -454,6 +454,41 @@ class Try(TrialProject):
         self.assertIn("shop.items()\n     before  [Item(price=1)]\n     after   [Item(price=True)]\n", output)
         self.assertNotIn("varied", output)
 
+    def test_a_large_value_does_not_break_a_test_that_limits_memory(self):
+        shop = "def repeat(item):\n    return item * 2**22\n\n\ndef fee():\n    return 5\n"
+        test = ("import tracemalloc\nimport pytest\nfrom shop import fee, repeat\n\n\n"
+                "@pytest.mark.parametrize('item', [b'\\0', '\\0', bytearray(1)], ids=['bytes', 'str', 'bytearray'])\n"
+                "def test_memory(item):\n    tracemalloc.start()\n    result = repeat(item)\n"
+                "    peak = tracemalloc.get_traced_memory()[1]\n    tracemalloc.stop()\n"
+                "    assert peak < 1.5 * len(result)\n    assert fee()\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("return 5", "return 6")})
+
+        output = self.undertow()
+
+        self.assertNotIn("Tests that fail on both versions", output)
+        self.assertIn("shop.fee()\n     before  5\n     after   6\n", output)
+        self.assertIn("6 calls compared · 3 same · 3 changed", output)
+
+    def test_compares_a_large_value_as_far_as_the_report_can_show_it(self):
+        # The report shortens each folder to one character, so it shows more than the first part of the raw text.
+        shop = ("import os\n\n\nclass Page(str):\n    def __repr__(self):\n        return f'Page of {len(self)}'\n\n\n"
+                "def folders():\n    return os.getcwd() * 9_000 + 'version 1'\n\n\n"
+                "def quoted():\n    return 'x' * 90_000\n\n\ndef typed():\n    return b'x' * 90_000\n\n\n"
+                "def page():\n    return Page('x' * 90_000)\n\n\ndef later():\n    return 'x' * 90_000 + '1'\n")
+        self.commit({"shop.py": shop, "test_shop.py": "import shop\n\n\ndef test_shop():\n    assert shop.folders() "
+                                                      "and shop.quoted() and shop.typed() and shop.page() and shop.later()\n"})
+        self.commit({"shop.py": shop.replace("version 1", "version 2").replace("return 'x' * 90_000\n", "return 'x' * 90_000 + \"'\"\n")
+                     .replace("return b'x'", "return 'x'").replace("Page('x' * 90_000)", "Page('x' * 90_001)")
+                     .replace("+ '1'", "+ '2'")})
+
+        self.undertow()
+
+        report = self.report()
+        self.assertEqual({item["function"] for item in report["differences"]},
+                         {f"shop.py::{name}" for name in ("folders", "quoted", "typed", "page")})
+        self.assertLess(max(len(item[side]) for item in report["differences"] for side in ("before", "after")), 20_100)
+
     def test_tries_inputs_close_to_the_calls_that_tests_make(self):
         shop = "def fee(amount):\n    return 0 if amount >= 100 else 5\n"
         self.commit({"shop.py": shop, "test_shop.py": "from shop import fee\n\n\ndef test_fee():\n"
