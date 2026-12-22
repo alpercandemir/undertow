@@ -35,6 +35,7 @@ We ran this step on Click, HTTPX, marshmallow, packaging, Requests and two versi
 
 - Both versions run with the dependencies of the merged version. A result that changes only because of a new library version is not shown.
 - A private package index needs credentials, which this workflow does not have.
+- A version file that hatch-vcs or setuptools-scm writes during the install step is [used for both versions](architecture.md#generated-version-files).
 - Code that must be compiled is missing from the compared versions, so tests that need it fail on both and are listed.
 - Each run of the tests may take ten minutes. Undertow runs them at least twice, and the affected ones up to eight times.
 
