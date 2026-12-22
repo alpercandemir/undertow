@@ -139,12 +139,14 @@ class Recorder:
             return sys.monitoring.DISABLE
         path = origin[0]
         self.executed.add((path, code.co_qualname))
-        if code.co_flags & GENERATOR and code.co_qualname in self.recorded:
+        if code.co_qualname in self.recorded:
             key = hash(sys._getframe(1))
-            if key in self.open:
+            if self.followed(key):
                 # The caller starts to read a generator that another function returned.
                 self.active().append(key)
                 return
+            # Python 3.12.3 does not say when a program drops a generator halfway. A new frame can get its key.
+            self.open.pop(key, None)
         if self.test is None or code.co_name.startswith("<") or code.co_name in COMPARISONS:
             return
         frame = sys._getframe(1)
@@ -223,6 +225,10 @@ class Recorder:
             found = getattr(found, "__wrapped__", None)
         return None
 
+    def followed(self, key):
+        """Tell whether an open record belongs to a returned generator. Only those also hold a reference to it."""
+        return len(self.open.get(key, ())) > 3
+
     def leave(self, code):
         if code.co_qualname not in self.recorded:
             return None, None  # Most calls stay inside the project. Looking at each frame would be slow.
@@ -250,15 +256,16 @@ class Recorder:
         if generator.gi_frame is None:
             record[1] = "yields nothing"
             return
-        if hash(generator.gi_frame) in self.open:
-            return  # An earlier call returned the same generator.
+        key = hash(generator.gi_frame)
+        if self.followed(key) or key in self.open and generator.gi_suspended:
+            return  # The generator already belongs to an earlier call.
 
         def dropped(_):
             # Nothing runs when an unread generator goes away, and a later frame can get the same key.
             if self.open.get(key) is record:
                 del self.open[key]
 
-        key = self.keep(generator.gi_code, generator.gi_frame, record)
+        self.keep(generator.gi_code, generator.gi_frame, record)
         record.append(weakref.ref(generator, dropped))
 
     def raised(self, code, offset, error):

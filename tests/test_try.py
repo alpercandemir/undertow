@@ -238,6 +238,24 @@ class Try(TrialProject):
         self.assertIn("3 calls compared · 2 same · 1 changed", output)
         self.assertNotIn("no longer pass", output)
 
+    def test_a_generator_dropped_halfway_does_not_hide_the_next_call(self):
+        tags = "def tags(count):\n    yield from range(count)\n\n\ndef again(count):\n    return tags(count)\n"
+        # Python 3.12.3 says nothing when a program drops a generator that it has not finished. Newer versions do.
+        test = ("import sys\nfrom tags import again, tags\n\nmonitoring = sys.monitoring\n\n\n"
+                "def read_one(reader):\n    assert next(reader) == 0\n"
+                "    events = monitoring.events.PY_THROW, monitoring.events.PY_UNWIND\n"
+                "    watching = [monitoring.register_callback(4, event, None) for event in events]\n    reader.close()\n"
+                "    for event, callback in zip(events, watching):\n        monitoring.register_callback(4, event, callback)\n\n\n"
+                "def test_tags():\n    for count in range(3, 9):\n        read_one(tags(count))\n"
+                "    assert list(again(2))\n    assert sum(tags(4))\n")
+        self.commit({"tags.py": tags, "test_tags.py": test})
+        self.commit({"tags.py": tags.replace("range(count)", "range(count - count // 4)")})
+
+        output = self.undertow()
+
+        self.assertIn("8 calls compared", output)
+        self.assertIn("tags.tags(4)\n     before  yields 0, 1, 2, 3\n     after   yields 0, 1, 2\n", output)
+
     def test_shows_values_from_every_kind_of_returned_generator(self):
         shop = "".join(f"def {name}(path):\n    return [path]\n\n\n" for name in ("names", "folders", "broken", "used", "loaded"))
         changed = ("import os\n\n\ndef names(path):\n    return (name for name in 'ab')\n\n\n"
