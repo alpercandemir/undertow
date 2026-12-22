@@ -25,6 +25,7 @@ include = [
   "/README.md", "/CHANGELOG.md", "/SECURITY.md", "/CONTRIBUTING.md", "/AGENTS.md", "/GLOSSARY.md", "/docs",
   "/actions", "/scripts", "/tests", "/.github/workflows",
   # Include the evaluation linked by the guides. Keep new runs out.
+  "/evaluation/heldout.md", "/evaluation/heldout.json", "/evaluation/results/try-heldout.json",
   "/evaluation/try.md", "/evaluation/try_benchmark.py", "/evaluation/historical.json",
   "/evaluation/product-value-requirements.txt", "/evaluation/results/try-historical.json",
   "/evaluation/replay-examples", "/evaluation/probes", "/evaluation/results/httpx-query-params",
