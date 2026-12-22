@@ -66,7 +66,7 @@ When both units are reserved, the [original feed](../evaluation/replay-examples/
 - **What is compared.** Returned and yielded values, and exception class names. Values are compared as text that keeps `0` and `False` apart. Objects use their own `repr`, or their public attributes without one. Changes that show in neither are missed.
 - **When a difference counts.** The affected tests run again in fresh processes on both commits. A result that varies is counted and left out.
 
-The report puts changes that no test noticed first. It also names changed functions that no test reached, existing tests that stopped passing, and tests that fail on both commits. Without the last list, a missing dependency could stop most tests and still look like agreement. No difference means only that these calls agree.
+The report puts changes that no test noticed first. It also names changed functions that no test reached, existing tests that stopped passing, and tests that fail on both commits. Without the last list, a missing dependency could stop most tests and still look like agreement. A `conftest.py` that cannot be imported, or another problem that stops pytest before it collects a test, is listed in the same way. No difference means only that these calls agree.
 
 This path does not use the adapter protocol. A finding can become an ordinary test, as described under [kept tests](#kept-tests).
 

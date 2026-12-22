@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `undertow try` gives the reason when pytest stops before it collects a test, for example because `conftest.py` cannot be imported. Before, it only said that no test ran.
+
 ## 0.10.0 · 2026-12-22
 
 The first release since 0.5.0. Versions 0.6 to 0.9 were never published. Undertow now starts with one command, `undertow try`, that needs no input.

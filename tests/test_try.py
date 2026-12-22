@@ -133,6 +133,20 @@ class Try(TrialProject):
         self.assertIn("No difference in the 1 call", output)
         self.assertEqual([item["test"] for item in self.report()["failing"]], ["test_fee.py", "test_new.py"])
 
+    def test_gives_the_reason_when_pytest_cannot_start(self):
+        shop = "def fee(amount):\n    return 5\n"
+        self.commit({"shop.py": shop, "tests/conftest.py": "import missing_package\n",
+                     "tests/test_shop.py": "from shop import fee\n\n\ndef test_fee():\n    assert fee(1)\n"})
+        self.commit({"shop.py": shop.replace("5", "6")})
+
+        output = self.undertow(code=1)
+
+        self.assertIn("tests/conftest.py  ModuleNotFoundError: No module named 'missing_package'", output)
+
+        self.commit({"tests/conftest.py": "", "pytest.ini": "[pytest]\naddopts = --unknown-option\n"})
+        self.commit({"shop.py": shop})
+        self.assertIn("unrecognized arguments: --unknown-option", self.undertow(code=1))
+
     def test_confirms_a_difference_when_the_test_folder_has_its_own_pytest_configuration(self):
         shop = "def fee(amount):\n    return 0 if amount >= 100 else 5\n"
         self.commit({"shop.py": shop, "tests/pytest.ini": "[pytest]\n",

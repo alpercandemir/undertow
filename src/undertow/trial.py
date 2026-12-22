@@ -5,6 +5,7 @@ import contextlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import subprocess
@@ -19,6 +20,7 @@ from .python.recorder import is_test, NO_PYTEST
 
 RECORDER = Path(__file__).parent / "python" / "recorder.py"
 RUN_SECONDS = 600
+NOT_STARTED = 4  # pytest.ExitCode.USAGE_ERROR, also used for a conftest.py that cannot be imported
 NEARBY_SECONDS = 10  # per function and commit
 RECORDED, NEW_INPUTS = 20, 200  # per function
 SHOWN = 10  # functions per group
@@ -110,11 +112,23 @@ def record(python, tree, label, selection=()):
                     raise
             if process.returncode == NO_PYTEST and not output.is_file():
                 raise Unavailable(without_pytest(python))
-            if not output.is_file():
-                log.seek(0)
-                tail = log.read().decode(errors="replace").strip().splitlines()[-5:]
-                raise Unavailable("\n".join([f"The tests could not run on {label} with {python}", *tail]))
-        return json.loads(output.read_text())
+            log.seek(0)
+            printed = log.read().decode(errors="replace").strip()
+        if not output.is_file():
+            raise Unavailable("\n".join([f"The tests could not run on {label} with {python}",
+                                         *printed.splitlines()[-5:]]))
+        observed = json.loads(output.read_text())
+        if observed["code"] == NOT_STARTED:
+            observed["problems"].update([not_started(printed, project)])
+        return observed
+
+
+def not_started(printed, project):
+    """Name what stopped pytest before it collected a test. It only prints this."""
+    conftest = re.search(r"while loading conftest '(.+)'", printed)
+    lines = printed.splitlines() or ["It gave no reason."]
+    reason = next((line for line in reversed(lines) if "error" in line.lower()), lines[-1])
+    return os.path.relpath(conftest[1], project) if conftest else "pytest", reason.removeprefix("E ").strip()[:300]
 
 
 def pairs(base, head):
