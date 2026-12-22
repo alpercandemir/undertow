@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `undertow try` lists every call that it could not fully compare, with the reason. Before, it skipped such calls and could still say "No difference". Adding a field to a model was enough to hide a changed result. The report lists them under `not_compared`. [How it works](docs/architecture.md#observed-calls)
+- `undertow try` compares a function that moved to another file, and reads long lists, long generators and deeply nested data much further. Lists used to end after 400 items and generators after 100 values, and any change after that counted as equal.
+- `undertow try` no longer stops with a misleading message when a change affects thousands of tests.
 - `undertow try` compares calls that contain the port of a local test server. The system picks a new port on every run, so these calls never matched. Reports show such a port as `<port>`. A port that your project chooses itself is still compared. [How it works](docs/architecture.md#observed-calls)
 - `undertow try` shows the values that a caller reads from a returned generator. Before, it showed `<generator object>`, so moving a `yield` into a helper looked like a change and could hide a real one. [How it works](docs/architecture.md#observed-calls)
 - `undertow try` no longer reports a result that holds the same items in another order when that order changes by itself. Python orders a set of objects by memory address, so such a difference could appear twice by chance. A stable change of order, such as a reversed sort, is still reported. [How it works](docs/architecture.md#observed-calls)
