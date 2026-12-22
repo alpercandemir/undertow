@@ -6,17 +6,24 @@ You need Linux or macOS, Git and Python 3.11 or later. `undertow try` needs Pyth
 
 ## Install for your project
 
-Run this from any directory. The example installs the Python package from the same commit as the [preview workflow](pull-requests.md#set-up-once).
+With [uv](https://docs.astral.sh/uv/), run this from any directory.
+
+```sh
+uv tool install git+https://github.com/alpercandemir/undertow@v0.10.0
+undertow --version
+```
+
+Expect `undertow 0.10.0`. To upgrade, run the same command with a newer [release](https://github.com/alpercandemir/undertow/releases). [Installation help](#troubleshooting)
+
+Without uv, or to [export tests from scenarios](#first-review), use a virtual environment.
 
 ```sh
 python3 -m venv "$HOME/.venvs/undertow"
 . "$HOME/.venvs/undertow/bin/activate"
-revision=6380194c489171a02a2a1dbb2a35035bc1c44554
-python -m pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow.git@$revision"
-undertow --version
+python -m pip install "undertow[pytest] @ git+https://github.com/alpercandemir/undertow@v0.10.0"
 ```
 
-Expect `undertow 0.10.0`. [Installation help](#troubleshooting)
+Undertow is not on PyPI.
 
 ## Compare through your own tests
 

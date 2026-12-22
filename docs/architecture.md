@@ -18,13 +18,14 @@ The Python [coordinator](../src/undertow/coordinator.py) owns replay order, time
 
 | Entry point | Responsibility |
 | --- | --- |
-| [Automatic review](../.github/workflows/review.yml) | Build a [plan](../src/undertow/planning.py), prepare the revisions, execute the cases and hand evidence to a separate publisher. |
+| [Pull request workflow](examples/undertow-try.yml) | Install the project and run the local trial on [the base and the merge result](#pull-requests). |
+| [Scenario review](../.github/workflows/review.yml) | Build a [plan](../src/undertow/planning.py), prepare the revisions, execute the cases and hand evidence to a separate publisher. |
 | [Local trial](../src/undertow/trial.py) | Run the project's own Python tests on both commits and [compare what they received](#observed-calls). |
 | [Kept test](../src/undertow/keep.py) | Write one observed difference as an ordinary test and [check it on both commits](#kept-tests). |
 | [Local CLI](../src/undertow/cli.py) | Suggest editable scenarios, check the environment, compare commits and export a verified test locally. |
 | [Checkout scripts](../actions/behavior-replay/) | Exercise adapters and reproduce earlier reports from a source checkout. |
 
-The [consumer workflow](examples/undertow-pr.yml) pins the reusable workflow to an exact commit. Automatic review ends with evidence. The [legacy callee](../.github/workflows/undertow.yml) retains its earlier contract for installed callers.
+The [scenario caller](examples/undertow-pr.yml) pins the reusable workflow to an exact commit. Scenario review ends with evidence. The [legacy callee](../.github/workflows/undertow.yml) retains its earlier contract for installed callers.
 
 ## Adapter protocol
 
@@ -79,6 +80,24 @@ Tests often miss the exact value where a condition changes. If `amount >= 100` b
 The copy must first repeat every recorded result it is given, on both commits. This catches code that a test patched. New inputs change one number or string at a time: plus or minus 1, or a constant from either version of the code. Constants above ten million are left out because they could exhaust memory. A difference must repeat in a new process. Undertow uses up to 20 recorded calls and 200 new inputs per function, and skips functions whose observed calls already differ.
 
 We chose the strict check over wider reach. [On the historical pull requests](../evaluation/try.md#inputs-close-to-the-tests) it accepts 1 of 32 changed functions, so it helps with standalone calculations and rarely with classes. The report names every changed function it skipped and why.
+
+### Pull requests
+
+The [pull request workflow](examples/undertow-try.yml) runs `undertow try` and prints its output in the job summary. It replaces the automatic discovery of the [scenario review](scenario-review.md) as our recommendation for Python.
+
+| | `undertow try` workflow | Automatic discovery |
+| --- | --- | --- |
+| Known changes shown, [tuned set](../evaluation/try.md) | 14 of 18 | 0 of 18 |
+| Known changes shown, [independent set](../evaluation/heldout.md) | 8 of 20 | 0 of 20 |
+| Permissions | Contents read | Contents and Actions read, pull requests write |
+| Pull requests from forks | Yes | No |
+| What a project copies | One file that does the work | A caller for a pinned 200-line workflow and a publisher |
+
+- **Why not both.** Two checks that answer the same question make a reader wonder which one to believe. Discovery varies inputs for typed top-level functions, and most of the changes we studied are in methods. `undertow try` already [varies inputs](#inputs-close-to-observed-calls) where that is safe.
+- **What stays.** The scenario review is still the only way to compare JavaScript, TypeScript, commands, HTTP services and hand-written inputs on a pull request. It stays as it is for those. Removing its Python discovery is a separate step, because `undertow init` shares code with it.
+- **Base and merge result.** GitHub's default checkout is the pull request merged into its base, and the first parent of that commit is the base. Two commits of history are enough, and the workflow needs no value from the event.
+- **A failed check means no comparison.** `undertow try` exits 0 with or without differences and 1 when it could not compare. The workflow passes that on. The last step always runs, so a failed installation is as visible as a failed comparison.
+- **Installation is a guess.** The workflow tries the common ways to declare test dependencies. When the guess is wrong the check fails or names tests that could not run. A project can then edit that one step, which is easier to read than a setting would be.
 
 ### Kept tests
 

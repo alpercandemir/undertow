@@ -1,0 +1,58 @@
+# Shows what a pull request really changed. Copy to .github/workflows/undertow.yml.
+name: Undertow
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: undertow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    env:
+      UV_PYTHON: '3.12'
+    steps:
+      # GitHub checks out the merge result. Its first parent is the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Install the project and its test dependencies
+        run: |
+          pipx install uv==0.12.3
+          uv venv
+          if grep -qs '^\[project\]' pyproject.toml; then
+            uv sync --all-extras --all-groups
+          elif [ -f setup.py ] || grep -qs '^\[build-system\]' pyproject.toml; then
+            uv pip install --editable '.[dev,test,tests]'
+          fi
+          for file in requirements*.txt; do
+            [ ! -f "$file" ] || uv pip install --requirement "$file"
+          done
+          uv pip install pytest
+
+      - name: Run the tests on both versions
+        timeout-minutes: 45
+        shell: bash # Also stops when the command before the pipe fails.
+        run: |
+          uvx --quiet --from git+https://github.com/alpercandemir/undertow@v0.10.0 \
+            undertow try --against HEAD^1 --head HEAD 2>&1 | tee "$RUNNER_TEMP/undertow.txt"
+
+      - name: Write the summary
+        if: always()
+        run: |
+          {
+            if [ "${{ job.status }}" = success ]; then
+              echo '## What this pull request changed'
+            else
+              echo '## ⚠️ Undertow could not compare this pull request'
+              echo 'This says nothing about the change. The failed step above has the reason.'
+            fi
+            echo '~~~~~~text'
+            cat "$RUNNER_TEMP/undertow.txt" || echo 'The comparison did not start.'
+            echo '~~~~~~'
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -29,9 +29,18 @@ The [HTTP client](docs/http-replay.md) connects only to a loopback socket that U
 
 Reports leave out commands, environment settings and HTTP payloads. They contain case names, inputs, selected results and generated tests. Hashes of guessable values can be guessed. Checksums detect a mismatch, but not a report that someone replaced completely. Keep `.undertow/` out of commits.
 
-## Pull request review
+## Pull request workflow
 
-Enable the [review workflow](.github/workflows/review.yml) only where every internal branch is trusted. A branch author can change the workflow, and the check for the same repository excludes forks without establishing trust.
+The [`undertow try` workflow](docs/examples/undertow-try.yml) installs the project and runs its tests, all from the pull request. Its token can only read the repository's contents and is not saved in the checkout. It uses no secrets. This is why it can run for forks, where GitHub enforces the same limits even if the pull request edits the workflow.
+
+- Use GitHub-hosted runners. On your own runner, a pull request could leave something behind.
+- Do not add secrets, write permissions or `pull_request_target`. Code from the pull request could then use them.
+- The summary shows arguments and results from your tests to everyone who can see the run.
+- Undertow and uv are installed by version. For a reference that nobody can move, replace the Undertow tag with a commit SHA.
+
+## Scenario review
+
+Enable the older [review workflow](.github/workflows/review.yml) only where every internal branch is trusted. A branch author can change the workflow, and the check for the same repository excludes forks without establishing trust.
 
 - **Comparison job.** Runs both revisions, probes and dependencies on a fresh runner with contents read, no inherited secrets and no saved checkout credentials.
 - **[Publisher](src/undertow/publisher.py) job.** Runs on another fresh runner with pinned Undertow code only. It never checks out or runs the project. It [checks where the evidence came from](docs/architecture.md#pr-feedback), reads a bounded archive and updates one comment. A marker or checksum alone proves nothing.
@@ -45,7 +54,7 @@ Callers pinned to an earlier commit may also have a manual job that can commit o
 
 ### Dependency trust
 
-Review manifest and lock changes on every trusted branch. The [automatic setup](docs/pull-requests.md#project-dependencies) sends package names and versions to public registries, so do not use it with private names, feeds or credentials. A private name that is unavailable may exist on a public registry. Setup scripts are disabled, but an imported package can still run code. Only the comparison job installs dependencies.
+Review manifest and lock changes on every trusted branch. The [automatic setup](docs/scenario-review.md#project-dependencies) sends package names and versions to public registries, so do not use it with private names, feeds or credentials. A private name that is unavailable may exist on a public registry. Setup scripts are disabled, but an imported package can still run code. Only the comparison job installs dependencies.
 
 ## GitHub Actions permissions
 
@@ -53,7 +62,8 @@ Grant permissions per job and deny the rest. A reusable workflow can only [keep 
 
 | Job | Grant | Boundary |
 | --- | --- | --- |
-| PR comparison | Contents read | Runs project code. No write token. |
+| `undertow try` on a pull request | Contents read | Runs project code. No secrets, no write token. |
+| Scenario comparison | Contents read | Runs project code. No write token. |
 | Comment publication | Contents read, Actions read, pull requests write | Trusted publisher code alone. No job can write repository contents. |
 | Release rehearsal | No publication permissions | The [rehearsal](.github/workflows/release.yml) checks the commit and artifact digest. Publication is disabled. |
 
