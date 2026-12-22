@@ -52,7 +52,8 @@ real services will contact them again, up to eight times. Undertow also calls
 some changed functions with inputs that no test used. It does this only after
 a [static check](docs/architecture.md#inputs-close-to-observed-calls) finds no
 side effects, and it runs a copy of the function without the rest of the
-project. The saved report
+project. `undertow keep` runs the new test, and loads the test files next to it,
+up to three more times in the same way. The saved report
 contains values your tests used. It stays in `.undertow/`, which ignores itself
 in Git when Undertow creates it.
 

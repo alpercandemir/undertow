@@ -20,6 +20,7 @@ def parser():
     commands = root.add_subparsers(dest="command", required=True)
     for name, purpose in (
         ("try", "Check your change, committed or not, through your existing Python tests. Needs no setup"),
+        ("keep", "Save the old or the new result of a finding from undertow try as a test"),
         ("init", "Suggest an editable scenario without running project code"),
         ("doctor", "Check a reviewed scenario and its prerequisites"),
         ("review", "Compare two commits and save evidence"),
@@ -27,6 +28,11 @@ def parser():
     ):
         command = commands.add_parser(name, help=purpose, description=purpose, allow_abbrev=False)
         command.register("action", None, Once)
+        command.add_argument("--repo", type=Path, help="Project root (default current directory)")
+        if name == "keep":
+            command.add_argument("side", choices=("old", "new"), help="Result to keep")
+            command.add_argument("number", nargs="?", type=int, help="Finding in the last run (default the only one)")
+            continue
         if name == "init":
             command.add_argument("--adapter", choices=("python", "javascript"), help="Limit discovery (javascript includes TS)")
             command.add_argument("--target", help="Select one suggested PATH::NAME")
@@ -47,14 +53,13 @@ def parser():
                              if name != "try" else "Reference ref (default where your branch left the main branch)")
         command.add_argument("--head", help="Candidate ref (default HEAD" + (
             ", with uncommitted work unless --against is given)" if name == "try" else ")"))
-        command.add_argument("--repo", type=Path, help="Project root (default current directory)")
     return root
 
 
 def main():
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     args = parser().parse_args()
-    if args.command != "try":  # try chooses its own defaults, which depend on the working tree.
+    if args.command not in ("try", "keep"):  # These choose their own commits.
         args.head = args.head if args.head is not None else "HEAD"
         args.against = args.against if args.against is not None else args.head + "^"
     try:
@@ -68,6 +73,9 @@ def main():
             return initialize(args)
         if args.command == "try":
             from .trial import run
+            return run(args)
+        if args.command == "keep":
+            from .keep import run
             return run(args)
         if args.config is None and not (args.repo / "undertow.yml").is_file():
             from .onboarding import commits

@@ -1,6 +1,7 @@
 """Compare a change with its starting point through the calls a project's own tests already make."""
 
 import ast
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,7 @@ import tempfile
 from .git import environment, snapshots, uncommitted
 from .onboarding import commits
 from .python import nearby
+from .python.draft import Unwritable, draft
 from .python.recorder import is_test, NO_PYTEST
 
 RECORDER = Path(__file__).parent / "python" / "recorder.py"
@@ -294,13 +296,30 @@ def shorten(text, start=0, end=0):
     return "…" * bool(first) + middle[:WIDTH] + "…" * (clipped or last < len(text))
 
 
-def show(findings):
+def grouped_changes(findings):
+    """Collect calls by function, then by the part of the result that differs."""
     grouped = {}
     for finding in findings:
         before, after = finding["before"], finding["after"]
         start, end = core(before, after)
         change = before[start:len(before) - end], after[start:len(after) - end]
         grouped.setdefault(finding["function"], {}).setdefault(change, []).append((finding, start, end))
+    return grouped
+
+
+def number(differences):
+    """Number the findings in the order the output shows them. The report keeps the numbers for undertow keep."""
+    count = 0
+    for group in (*reversed(GROUPS), "nearby"):
+        grouped = grouped_changes(item for item in differences if item["group"] == group)
+        for changes in list(grouped.values())[:SHOWN]:
+            for members in list(changes.values())[:EXAMPLES]:
+                count += 1
+                members[0][0]["number"] = count
+
+
+def show(findings):
+    grouped = grouped_changes(findings)
     for function, changes in list(grouped.items())[:SHOWN]:
         for members in list(changes.values())[:EXAMPLES]:
             finding, start, end = members[0]
@@ -308,14 +327,15 @@ def show(findings):
             arguments = finding["arguments"] if nearby_input else shorten(finding["arguments"] or "")
             arguments = "" if finding["arguments"] is None else f"({arguments})"
             origin = "close to a call in" if nearby_input else "seen in"
-            print(f"\n  {label(function)}{arguments}\n    before  {shorten(finding['before'], start, end)}\n"
-                  f"    after   {shorten(finding['after'], start, end)}\n    {origin} {shorten(finding['test'])}")
+            print(f"\n{finding['number']:>3}  {label(function)}{arguments}\n"
+                  f"     before  {shorten(finding['before'], start, end)}\n"
+                  f"     after   {shorten(finding['after'], start, end)}\n     {origin} {shorten(finding['test'])}")
             if len(members) > 1:
-                print(f"    and {len(members) - 1} more call{'s' * (len(members) > 2)} with the same change")
+                print(f"     and {len(members) - 1} more call{'s' * (len(members) > 2)} with the same change")
         if (others := len(changes) - EXAMPLES) > 0:
-            print(f"\n  {label(function)} also changed in {others} other way{'s' * (others != 1)}")
+            print(f"\n     {label(function)} also changed in {others} other way{'s' * (others != 1)}")
     if len(grouped) > SHOWN:
-        print(f"\n  {len(grouped) - SHOWN} more functions changed")
+        print(f"\n     {len(grouped) - SHOWN} more functions changed")
 
 
 def listed(title, lines):
@@ -358,6 +378,25 @@ def display(report):
         print("A change is not always a bug. You decide which ones you meant.")
     if varied:
         print(f"{varied} result{'s' * (varied != 1)} varied between runs and {'were' if varied != 1 else 'was'} left out.")
+
+
+def parsed(trees, path):
+    """Read one file from every commit that has it."""
+    found = []
+    for tree in trees:
+        with contextlib.suppress(OSError, SyntaxError, ValueError, RecursionError):
+            found.append(ast.parse((tree / path).read_bytes()))
+    return found
+
+
+def keepable(differences, trees):
+    """Return the first number that undertow keep can write as a test for either side."""
+    for item in sorted((item for item in differences if "number" in item), key=lambda item: item["number"]):
+        with contextlib.suppress(Unwritable):
+            for side in ("before", "after"):
+                draft(item, side, [], parsed(trees, item["function"].split("::")[0]))
+            return item["number"]
+    return None
 
 
 def save(repo, report):
@@ -403,6 +442,8 @@ def run(args):
                   "nearby": extra,
                   "differences": distinct(changed) + beyond, "stopped": stopped(before, after),
                   "not_run": list(not_run(old, new, executed))}
+        number(report["differences"])
+        example = keepable(report["differences"], (old, new))
     if changed or beyond or report["stopped"]:
         report["status"] = "observed_difference"
     elif same:
@@ -410,4 +451,6 @@ def run(args):
     path = save(args.repo, report)
     display(report)
     print(f"Report: {path}")
+    if example:
+        print(f"\nKeep one as a test: undertow keep old {example} or undertow keep new {example}")
     return int(report["status"] == "unavailable")

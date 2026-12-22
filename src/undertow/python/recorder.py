@@ -102,7 +102,7 @@ class Recorder:
         self.open = {}
         self.local = threading.local()
         self.test = None
-        self.calls, self.tests, self.problems = {}, {}, {}
+        self.calls, self.tests, self.problems, self.failures = {}, {}, {}, {}
         self.executed = set()
 
     def origin(self, filename):
@@ -251,6 +251,8 @@ class Recorder:
         self.test = None
 
     def pytest_runtest_logreport(self, report):
+        if report.failed:
+            self.failures.setdefault(report.nodeid, []).append(report.when)
         if report.outcome != "passed" and self.tests.get(report.nodeid) != "failed":
             self.tests[report.nodeid] = report.outcome
             if report.failed:
@@ -286,7 +288,8 @@ def main():
     calls = {test: {name: [record[:2] for record in records] for name, records in functions.items()}
              for test, functions in recorder.calls.items()}
     Path(output).write_text(json.dumps({"code": int(code), "tests": recorder.tests,
-                                        "problems": recorder.problems, "calls": calls, "executed": sorted(recorder.executed)}))
+                                        "problems": recorder.problems, "failures": recorder.failures,
+                                        "calls": calls, "executed": sorted(recorder.executed)}))
 
 
 if __name__ == "__main__":

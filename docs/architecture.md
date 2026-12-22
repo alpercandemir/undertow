@@ -22,6 +22,7 @@ The Python [coordinator](../src/undertow/coordinator.py) owns replay order, time
 | [Automatic review](../.github/workflows/review.yml) | Build a [plan](../src/undertow/planning.py), prepare the revisions, execute the cases and hand evidence to a separate publisher. |
 | [Manual decision](../.github/workflows/adopt.yml) | Validate one selection, verify the test and pass a proof to a separate writer. |
 | [Local trial](../src/undertow/trial.py) | Run the project's own Python tests on both commits and [compare what they received](#observed-calls). |
+| [Kept test](../src/undertow/keep.py) | Write one observed difference as an ordinary test and [check it on both commits](#kept-tests). |
 | [Local CLI](../src/undertow/cli.py) | Suggest editable scenarios, check the environment, compare commits and export a verified test locally. |
 | [Checkout scripts](../actions/behavior-replay/) | Exercise adapters and reproduce earlier reports from a source checkout. |
 
@@ -72,7 +73,7 @@ When both units are reserved, the [original feed](../evaluation/replay-examples/
 
 The report puts changes that no test noticed first. It also names changed functions that no test reached, and existing tests that stopped passing. No difference means only that these calls agree.
 
-This path does not use the adapter protocol. It saves evidence but does not export a test.
+This path does not use the adapter protocol. A finding can become an ordinary test, as described under [kept tests](#kept-tests).
 
 ### Inputs close to observed calls
 
@@ -84,6 +85,19 @@ Tests often miss the exact value where a condition changes. If `amount >= 100` b
 The copy must first repeat every recorded result it is given, on both commits. This catches code that a test patched. New inputs change one number or string at a time: plus or minus 1, or a constant from either version of the code. Constants above ten million are left out because they could exhaust memory. A difference must repeat in a new process. Undertow uses up to 20 recorded calls and 200 new inputs per function, and skips functions whose observed calls already differ.
 
 We chose the strict check over wider reach. [On the historical pull requests](../evaluation/try.md#inputs-close-to-the-tests) it accepts 1 of 32 changed functions, so it helps with standalone calculations and rarely with classes. The report names every changed function it skipped and why.
+
+### Kept tests
+
+`undertow keep` turns a finding into a check that the next change inherits. The reviewer decides only which side to keep. Everything else is derived from the report and the project.
+
+- **Drafting is separate from checking.** The [draft](../src/undertow/python/draft.py) reads recorded text and source code and runs nothing. It refuses whatever has no short form as code. We prefer a refusal to a test full of setup that nobody would write by hand. The report does not record how an object was built, so methods are refused.
+- **What counts as proof.** The [command](../src/undertow/keep.py) runs the draft under the same recorder as `undertow try`, on the exact commits of the saved report. The chosen commit must pass and repeat the recorded result. The other must fail during the test itself, after its single call gave the other recorded result. A failed import, fixture or teardown is not proof.
+- **Ordinary collection.** pytest receives the folder, not the file. A name that the project's settings would ignore is therefore refused instead of saved as a test that never runs.
+- **Type distinctions.** `==` cannot tell `0` from `False`. A type check is added only when the two recorded results are equal in Python, or when the other one is an object that might be. Otherwise the test stays as short as a person would write it, and it would accept a later change from `0` to `False`.
+- **Imports.** The name is imported as the test that made the call imports it, because Undertow's own search path could hide an import that fails in the project.
+- **Several findings.** `undertow try` stores the printed numbers in its report. `keep` always reads the latest report, so a number refers to the output the user saw last.
+
+The test carries no Undertow comment or dependency, because the project owns it from then on.
 
 ## Evidence and identity
 

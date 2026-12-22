@@ -22,6 +22,8 @@ Undertow compares the behavior callers observe across revisions. Reviewers decid
 
 **Nearby input** — An input that no test used, made by changing one value of an **observed call**. Undertow tries it only in a function that a static check shows has no side effects.
 
+**Kept test** — An ordinary test in the project that holds one side of a difference between **observed calls** or **nearby inputs**. It is saved only after **verification**.
+
 **Replay** — Exercising the same **cases** on both **revisions** to collect **observations**.
 
 **Comparison** — The assessment of one **case** across both **revisions**, including whether the observations were comparable.

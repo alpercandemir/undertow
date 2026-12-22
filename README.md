@@ -19,10 +19,10 @@ That is the whole command. There is no configuration to write and no function to
 ```text
 Changed, and your tests still pass
 
-  httpx._models.Response.iter_text()
-    before  yields 'Hello, world!', ''
-    after   yields 'Hello, world!'
-    seen in tests/models/test_responses.py::test_iter_text
+  1  httpx._models.Response.iter_text()
+     before  yields 'Hello, world!', ''
+     after   yields 'Hello, world!'
+     seen in tests/models/test_responses.py::test_iter_text
 ```
 
 This comes from [HTTPX #2998](https://github.com/encode/httpx/pull/2998). An existing test received the different result and still passed. Here the change was a deliberate fix. Undertow shows what changed, and you decide whether you meant it.
@@ -51,6 +51,24 @@ undertow try
 ```
 
 Run it before you commit. Uncommitted work is included, new files too. On a branch, it compares with the point where you left the main branch. It runs the tests of both versions with your permissions, so [use it on code you trust](SECURITY.md#local-trial). [Options and output](docs/installation.md#compare-through-your-own-tests)
+
+## Keep a result as a test
+
+Findings are numbered. Choose `old` or `new`, and the next change inherits the check.
+
+```sh
+undertow keep old 1
+```
+
+```python
+from shop import fee
+
+
+def test_fee_kept():
+    assert fee(100) == 0
+```
+
+Undertow saves the test only after it passes on the commit you chose and fails on the other one with the recorded result. It never overwrites a file. This works for top-level functions called with plain values. Methods and calls that need an object are refused, so the HTTPX finding above cannot be kept this way. [Details](docs/installation.md#keep-a-result-as-a-test)
 
 <a id="what-changed-in-httpx"></a>
 

@@ -37,10 +37,11 @@ Use Linux or macOS, Bash, Git with repository history, Python 3.11+ and IANA tim
 
 ## Zero-input comparison
 
-Tests for [`undertow try`](docs/architecture.md#observed-calls) run the command in disposable repositories and need Python 3.12 or later. After changing the recorder, also repeat the [historical run](evaluation/try.md#repeat-it) and check that the four control pull requests stay silent.
+Tests for [`undertow try`](docs/architecture.md#observed-calls) and [`undertow keep`](docs/architecture.md#kept-tests) run the commands in disposable repositories and need Python 3.12 or later. After changing the recorder, also repeat the [historical run](evaluation/try.md#repeat-it) and check that the four control pull requests stay silent.
 
 ```sh
 python3 -B -m unittest discover -s tests -p test_try.py -v
+python3 -B -m unittest discover -s tests -p test_keep.py -v
 ```
 
 ## Installed command

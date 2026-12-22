@@ -46,7 +46,25 @@ This command is newer than the revision pinned above. Until the next release, in
 
 Exit 0 means the comparison ran, with or without differences. Exit 1 means nothing could be compared. The saved `report.json` holds every difference and both commit SHAs. `head.uncommitted` tells whether the head is a temporary commit of your working tree.
 
-"No difference" covers only the calls your tests make and the new inputs that the output counts. `nearby.skipped` in the report explains why a changed function got no new inputs. Most methods and functions that use imports are skipped. To check other inputs, or to export a verified test, write a scenario as shown below.
+"No difference" covers only the calls your tests make and the new inputs that the output counts. `nearby.skipped` in the report explains why a changed function got no new inputs. Most methods and functions that use imports are skipped. To check other inputs, write a scenario as shown below.
+
+### Keep a result as a test
+
+`undertow try` numbers its findings. Keep the result you want with one command.
+
+```sh
+undertow keep old 1
+```
+
+`old` is the result shown as `before` and `new` is the one shown as `after`. You can leave out the number when there is only one finding. The command uses the last run, even if you have edited files since. It runs the test on both commits of that run and saves it only if it passes on your side and fails on the other one with the recorded result.
+
+- **Where it goes.** Next to the test that made the call, as `test_NAME_kept.py`. If that name is taken, a number is added. No file is overwritten.
+- **What it looks like.** One call and its result, such as `assert fee(100) == 0`. `True`, `False` and `None` are compared with `is`. If Python considers the two results equal, as with `0` and `False`, the test also checks the type. An exception becomes `with pytest.raises(ValueError):`.
+- **What it does not check.** If the results were `0` and `5`, the test says `== 0` and would accept `False` later.
+- **What it refuses.** Methods, async functions, generators, and arguments or results that are not short, plain values. It also refuses when a simple test cannot tell the two results apart. It then says why and saves nothing.
+- **When the test fails right away.** If you keep `old` while your code still gives the new result, the output says that the test fails until you change the code.
+
+Exit 0 means the test was saved or already exists. Exit 1 means nothing was saved. Exit 2 means the finding number is missing or wrong. For calls it refuses, write a scenario and [export a verified test](#first-review).
 
 ## First review
 

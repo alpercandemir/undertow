@@ -3,15 +3,12 @@
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
-from tempfile import TemporaryDirectory
 import unittest
 import venv
 
-from fixtures import local_environment
+from trial_project import ROOT, TrialProject
 
-ROOT = Path(__file__).resolve().parents[1]
 FEED = """import json
 
 
@@ -34,56 +31,7 @@ def test_never_negative():
 """
 
 
-@unittest.skipIf(sys.version_info < (3, 12), "undertow try observes calls with sys.monitoring")
-class Try(unittest.TestCase):
-    def setUp(self):
-        self.work = Path(self.enterContext(TemporaryDirectory())).resolve()
-        self.repo = self.work / "project"
-        self.repo.mkdir()
-        # The parser reads installed metadata, which a source checkout does not have.
-        metadata = self.work / "metadata" / "undertow-0.dist-info"
-        metadata.mkdir(parents=True)
-        (metadata / "METADATA").write_text("Metadata-Version: 2.1\nName: undertow\nVersion: 0\n")
-        self.env = dict(local_environment(), PYTHONPATH=os.pathsep.join((str(ROOT / "src"), str(metadata.parent))),
-                        GIT_AUTHOR_NAME="Demo", GIT_AUTHOR_EMAIL="demo@example.invalid",
-                        GIT_COMMITTER_NAME="Demo", GIT_COMMITTER_EMAIL="demo@example.invalid")
-        self.git("init", "--quiet", "--template=", "--initial-branch=main")
-
-    def git(self, *args):
-        return subprocess.check_output(["git", "-C", self.repo, *args], env=self.env, text=True).strip()
-
-    def write(self, files):
-        for name, content in files.items():
-            path = self.repo / name
-            if content is None:
-                path.unlink()
-            else:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(content)
-
-    def commit(self, files):
-        self.write(files)
-        self.git("add", "--all")
-        self.git("commit", "--quiet", "-m", "Change")
-        return self.git("rev-parse", "HEAD")
-
-    def undertow(self, *args, code=0, python=sys.executable):
-        run = subprocess.run([python, "-c", "from undertow.cli import main; raise SystemExit(main())",
-                              "try", *args], cwd=self.repo, env=self.env, text=True, capture_output=True, timeout=120)
-        self.assertNotIn("Traceback", run.stderr)
-        self.assertEqual(run.returncode, code, run.stdout + run.stderr)
-        return run.stdout + run.stderr
-
-    def state(self):
-        """Read every project and Git file. Only new objects may appear after a run."""
-        return {path.relative_to(self.repo).as_posix(): path.read_bytes() for path in self.repo.rglob("*")
-                if path.is_file() and not path.is_relative_to(self.repo / ".git" / "objects")
-                and not path.is_relative_to(self.repo / ".undertow")}
-
-    def report(self):
-        path, = (self.repo / ".undertow").glob("try-*/report.json")
-        return json.loads(path.read_text())
-
+class Try(TrialProject):
     def test_finds_a_change_the_projects_own_tests_miss(self):
         base = self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST})
         head = self.commit({"feed.py": BOOLEAN_FEED})
@@ -108,7 +56,7 @@ class Try(unittest.TestCase):
         output = self.undertow()
 
         self.assertIn("covered by tests in this change", output)
-        self.assertIn("shop.fee(100)\n    before  0\n    after   5\n", output)
+        self.assertIn("shop.fee(100)\n     before  0\n     after   5\n", output)
         self.assertNotIn("your tests still pass", output)
 
     def test_separates_a_change_that_an_existing_test_catches(self):
@@ -121,7 +69,7 @@ class Try(unittest.TestCase):
         output = self.undertow()
 
         self.assertIn("an existing test now fails", output)
-        self.assertIn("shop.fee(100)\n    before  0\n    after   5\n", output)
+        self.assertIn("shop.fee(100)\n     before  0\n     after   5\n", output)
         self.assertEqual(output.count("shop.fee(100)"), 1)
 
     def test_a_new_optional_parameter_does_not_hide_a_changed_result(self):
@@ -139,8 +87,8 @@ class Try(unittest.TestCase):
 
         output = self.undertow()
 
-        self.assertIn("shop.Cart.total(10)\n    before  20\n    after   21\n", output)
-        self.assertIn("shop.Cart.label\n    before  'two'\n    after   Same()\n", output)
+        self.assertIn("shop.Cart.total(10)\n     before  20\n     after   21\n", output)
+        self.assertIn("shop.Cart.label\n     before  'two'\n     after   Same()\n", output)
         self.assertNotIn("__eq__", output)
 
     def test_names_changed_code_that_no_test_ran(self):
@@ -181,7 +129,7 @@ class Try(unittest.TestCase):
 
         self.assertEqual(output.count("site_page.page("), 1)
         self.assertIn("and 4 more calls with the same change", output)
-        self.assertRegex(output, r"before  …x+version 1ay+…\n    after   …x+version 2ay+…\n")
+        self.assertRegex(output, r"before  …x+version 1ay+…\n     after   …x+version 2ay+…\n")
         self.assertLess(max(map(len, output.splitlines())), 140)
         self.assertEqual(len(self.report()["differences"]), 5)
 
@@ -208,9 +156,9 @@ class Try(unittest.TestCase):
 
         output = self.undertow()
 
-        self.assertIn("jobs.chunks()\n    before  yields 'a', ''\n    after   yields 'a'\n", output)
-        self.assertIn("jobs.load(4)\n    before  4\n    after   '4'\n", output)
-        self.assertIn("jobs.check(4)\n    before  raises ValueError\n    after   raises KeyError\n", output)
+        self.assertIn("jobs.chunks()\n     before  yields 'a', ''\n     after   yields 'a'\n", output)
+        self.assertIn("jobs.load(4)\n     before  4\n     after   '4'\n", output)
+        self.assertIn("jobs.check(4)\n     before  raises ValueError\n     after   raises KeyError\n", output)
 
     def test_compares_a_branch_with_the_main_branch(self):
         self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST})
@@ -255,8 +203,8 @@ class Try(unittest.TestCase):
 
         output = self.undertow()
 
-        self.assertIn("shop.fee()\n    before  1\n    after   2\n", output)
-        self.assertIn("shop.tax()\n    before  1\n    after   3\n", output)
+        self.assertIn("shop.fee()\n     before  1\n     after   2\n", output)
+        self.assertIn("shop.tax()\n     before  1\n     after   3\n", output)
         self.assertEqual(self.report()["base"]["sha"], base)
 
     def test_leaves_files_index_stash_and_refs_unchanged(self):
@@ -372,7 +320,7 @@ class Try(unittest.TestCase):
                                                       "    assert fee(3, currency='USD')\n"})
         self.commit({"shop.py": shop.replace("* 2", "* 3")})
 
-        self.assertIn("shop.fee(3, currency='USD')\n    before  6\n    after   9\n", self.undertow())
+        self.assertIn("shop.fee(3, currency='USD')\n     before  6\n     after   9\n", self.undertow())
 
     def test_describes_objects_by_their_public_state(self):
         shop = ("import tempfile\n\n\nclass Item:\n    __slots__ = ('price', '_seen')\n\n"
@@ -385,7 +333,7 @@ class Try(unittest.TestCase):
 
         output = self.undertow()
 
-        self.assertIn("shop.items()\n    before  [Item(price=1)]\n    after   [Item(price=True)]\n", output)
+        self.assertIn("shop.items()\n     before  [Item(price=1)]\n     after   [Item(price=True)]\n", output)
         self.assertNotIn("varied", output)
 
     def test_tries_inputs_close_to_the_calls_that_tests_make(self):
@@ -396,8 +344,8 @@ class Try(unittest.TestCase):
 
         output = self.undertow()
 
-        self.assertIn("Changed for inputs your tests do not use\n\n  shop.fee(100)\n"
-                      "    before  0\n    after   5\n", output)
+        self.assertIn("Changed for inputs your tests do not use\n\n  1  shop.fee(100)\n"
+                      "     before  0\n     after   5\n", output)
         self.assertNotIn("your tests still pass", output)
         report = self.report()
         self.assertEqual(report["status"], "observed_difference")
@@ -412,9 +360,9 @@ class Try(unittest.TestCase):
 
         output = self.undertow()
 
-        self.assertIn("Changed for inputs your tests do not use\n\n  credit_split.allocate_credit(901, [2500, 5000])\n"
-                      "    before  [300, 600]\n    after   [300, 601]\n"
-                      "    close to a call in test_credit_split.py::test_credit_is_proportional_to_group_subtotals\n", output)
+        self.assertIn("Changed for inputs your tests do not use\n\n  1  credit_split.allocate_credit(901, [2500, 5000])\n"
+                      "     before  [300, 600]\n     after   [300, 601]\n"
+                      "     close to a call in test_credit_split.py::test_credit_is_proportional_to_group_subtotals\n", output)
 
     def test_never_calls_a_function_with_side_effects_with_new_inputs(self):
         log = self.work / "sent"

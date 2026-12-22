@@ -59,7 +59,7 @@ class Installed(unittest.TestCase):
         self.assertTrue(package.resolve().is_relative_to(Path(sys.prefix).resolve()))
         self.assertIn(version("undertow"), self.cli("--version"))
         self.env["PATH"] = str(self.work)
-        for name in ("try", "init", "doctor", "review", "export"):
+        for name in ("try", "keep", "init", "doctor", "review", "export"):
             self.assertIn(name, self.cli("--help"))
             self.assertIn(name, self.cli(name, "--help"))
         self.cli("discover", code=2)
@@ -96,7 +96,9 @@ class Installed(unittest.TestCase):
         self.git("commit", "-qam", "boolean", "--quiet")
         output = self.cli("try", "--against", "HEAD^")
         self.assertIn("your tests still pass", output)
-        self.assertIn("stock.stock(0)\n    before  0\n    after   False\n", output)
+        self.assertIn("stock.stock(0)\n     before  0\n     after   False\n", output)
+        self.assertIn("Saved test_stock_kept.py", self.cli("keep", "old"))
+        self.assertIn("assert type(result) is int\n", (self.repo / "test_stock_kept.py").read_text())
 
     def test_init(self):
         from jsonschema import validate
