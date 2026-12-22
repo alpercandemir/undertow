@@ -91,7 +91,7 @@ On Click and HTTPX, the projects we used to improve the command, it showed [14 o
 
 - **Calls that no test makes.** Undertow sees what your tests see. It names changed functions that no test reached, and for some simple functions it also tries [inputs close to the tested ones](docs/architecture.md#inputs-close-to-observed-calls).
 - **Effects that are not results.** It compares returned and yielded values and exception types. Text written to a stream or file, timing, log output and exception messages are not compared.
-- **Results that vary.** Random values, dates and changing ports differ on every run, so they are counted and left out. Tests that call a local server on a random port are a common case.
+- **Results that vary.** Random values and dates differ on every run, so they are counted and left out. In 0.10.0 this includes calls to a local server on a random port.
 - **Whatever a broken test would have shown.** Undertow lists the tests that fail on both versions. A long list usually means that a dependency is missing.
 
 If no test makes the call you care about, you can [write the inputs yourself](docs/installation.md#first-review). That also works for [JavaScript and TypeScript](docs/javascript-replay.md), [commands](docs/command-replay.md) and [local HTTP services](docs/http-replay.md).

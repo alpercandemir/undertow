@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `undertow try` compares calls that contain the port of a local test server. The system picks a new port on every run, so these calls never matched. Reports show such a port as `<port>`. A port that your project chooses itself is still compared. [How it works](docs/architecture.md#observed-calls)
+- `undertow try` spends less time watching code outside your project.
+
 ## 0.10.0 · 2026-12-22
 
 The first release since 0.5.0. Versions 0.6 to 0.9 were never published. Undertow now starts with one command, `undertow try`, that needs no input.

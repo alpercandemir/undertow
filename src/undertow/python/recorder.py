@@ -8,9 +8,11 @@ import inspect
 import json
 from pathlib import Path
 import re
+import socket
 import sys
 import threading
 import types
+import weakref
 
 TOOL = 4
 NO_PYTEST = 78  # exit status, distinct from Python's own 1 and 2
@@ -24,6 +26,8 @@ NAMED = (type, types.ModuleType, types.FunctionType, types.MethodType, types.Bui
 COMPARISONS = {"__eq__", "__ne__", "__hash__"}
 ADDRESS = re.compile(r" at 0x[0-9a-fA-F]+")
 RANDOM_NAME = re.compile(r"(<tmp>/tmp)[a-z0-9_]{8}\b")
+NEW_SOCKET = socket.socket.__init__.__code__
+PORT = re.compile(r"(?<![\w.])\d{4,5}(?!\w|\.\d)")
 
 
 def is_test(relative):
@@ -46,10 +50,11 @@ def public_state(value):
 
 
 class Describe:
-    """Write a value as text. Keep type distinctions and leave out private state and addresses."""
+    """Write a value as text. Keep type distinctions and leave out private state, addresses and picked ports."""
 
-    def __init__(self, places):
+    def __init__(self, places, ports=()):
         self.places = places
+        self.ports = ports
 
     def __call__(self, value):
         self.nodes = 0
@@ -61,6 +66,8 @@ class Describe:
         for path, label in self.places:
             text = text.replace(path, label)
         text = RANDOM_NAME.sub(r"\1", text)
+        if self.ports:
+            text = PORT.sub(lambda found: "<port>" if int(found[0]) in self.ports else found[0], text)
         return text if len(text) <= MAX_TEXT else text[:MAX_TEXT] + "…"
 
     def text(self, value, depth):
@@ -97,7 +104,8 @@ class Recorder:
 
     def __init__(self, root, places):
         self.root = str(root) + "/"
-        self.describe = Describe(places)
+        self.ports, self.binding, self.audited = set(), [], False
+        self.describe = Describe(places, self.ports)
         self.files = {}
         self.open = {}
         self.local = threading.local()
@@ -119,6 +127,10 @@ class Recorder:
         return self.local.frames
 
     def start(self, code, offset):
+        if code is NEW_SOCKET and not self.audited:
+            # Python calls the hook for every event it knows, so tests without sockets should not pay for it.
+            self.audited = True
+            sys.addaudithook(self.audit)
         origin = self.origin(code.co_filename)
         if origin is None or origin[1]:
             return sys.monitoring.DISABLE
@@ -207,6 +219,8 @@ class Recorder:
         return key, record
 
     def returned(self, code, offset, value):
+        if self.origin(code.co_filename) is None:
+            return sys.monitoring.DISABLE  # Only project code has a record.
         key, record = self.leave()
         if record is not None:
             if not code.co_flags & (GENERATOR | ASYNC_GENERATOR):
@@ -231,6 +245,22 @@ class Recorder:
         if key in self.open:
             self.active().append(key)
 
+    def audit(self, event, arguments):
+        """Notice when a program asks for any free port. A port that it chose itself never gets here."""
+        if event == "socket.bind" and isinstance(arguments[1], tuple) and arguments[1][1:2] == (0,):
+            # An error here would reach the project. Without the port, its calls only stay unmatched.
+            with contextlib.suppress(Exception):
+                self.binding.append(weakref.ref(arguments[0]))
+                sys.monitoring.set_local_events(TOOL, sys._getframe(1).f_code, sys.monitoring.events.INSTRUCTION)
+
+    def bound(self, code, offset):
+        """Read the port right after bind returns, because the caller may close the socket at once."""
+        sys.monitoring.set_local_events(TOOL, code, 0)
+        while self.binding:
+            opened = self.binding.pop()()
+            with contextlib.suppress(OSError, TypeError):
+                self.ports.add(socket.SocketType.getsockname(opened)[1])
+
     def watch(self):
         monitoring = sys.monitoring
         events = monitoring.events
@@ -240,6 +270,7 @@ class Recorder:
         for event, handler in handlers.items():
             monitoring.register_callback(TOOL, event, handler)
         monitoring.set_events(TOOL, sum(handlers))
+        monitoring.register_callback(TOOL, events.INSTRUCTION, self.bound)
 
     # The methods below are pytest hooks.
 

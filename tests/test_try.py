@@ -171,6 +171,28 @@ class Try(TrialProject):
         self.assertNotIn("Changed", output)
         self.assertIn("1 result varied between runs", output)
 
+    def test_compares_calls_that_contain_a_port_the_system_picked(self):
+        shop = ("def page(server):\n    return f'{server}/stock'\n\n\n"
+                "def default():\n    return 'http://127.0.0.1:8080'\n")
+        test = ("import socket\nfrom shop import default, page\n\n\n"
+                "def free_port():\n    with socket.socket() as probe:\n        probe.bind(('127.0.0.1', 0))\n"
+                "        return probe.getsockname()[1]\n\n\n"
+                "def test_running_server():\n    with socket.create_server(('127.0.0.1', 0)) as server:\n"
+                "        assert page(f'http://127.0.0.1:{server.getsockname()[1]}')\n\n\n"
+                "def test_free_port():\n    assert page(f'http://localhost:{free_port()}')\n\n\n"
+                "def test_default():\n    assert default()\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("stock", "items").replace("8080", "9090")})
+
+        output = self.undertow()
+
+        self.assertNotIn("varied between runs", output)
+        self.assertEqual([(item["before"], item["after"]) for item in self.report()["differences"]], [
+            ("'http://127.0.0.1:<port>/stock'", "'http://127.0.0.1:<port>/items'"),
+            ("'http://localhost:<port>/stock'", "'http://localhost:<port>/items'"),
+            # The project chose this port itself.
+            ("'http://127.0.0.1:8080'", "'http://127.0.0.1:9090'")])
+
     def test_observes_generators_and_coroutines(self):
         jobs = ("def chunks():\n    yield 'a'\n    yield ''\n\n\nasync def load(size):\n    return size\n\n\n"
                 "def check(size):\n    if size > 3:\n        raise ValueError(size)\n")
