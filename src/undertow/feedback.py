@@ -77,15 +77,7 @@ def row(index, report, finding, group):
     return "| " + " | ".join(map(cell, (label, value, *results))) + " |"
 
 
-def selectable(reports):
-    """Never turn an interrupted comparison into an adoption request."""
-    return all(r.get("cases") and all(
-        c["disposition"] not in ("unavailable", "unconfirmed")
-        and (c["disposition"] != "not_evaluated" or c["reason"].startswith("per-target finding limit reached"))
-        for c in r["cases"]) for r in reports)
-
-
-def render(reports, plan=None, *, summary=False, references=None):
+def render(reports, plan=None, *, summary=False):
     plan = plan or {}
     totals = coverage([c for r in reports for c in r.get("cases", [])])
     counts = totals["counts"]
@@ -124,24 +116,12 @@ def render(reports, plan=None, *, summary=False, references=None):
             lines.append("Check repeatability and whether a case depends on earlier calls.")
     if findings:
         lines.append("A difference may be intentional. Reviewers choose the contract.")
-        if plan and not selectable(reports):
-            lines.append("Report only. Resolve unfinished comparisons and request a fresh review.")
-        if references:
-            lines.append("Copy one reference into [Run workflow](" + references[0] + ") on the default branch. "
-                         "Leave skip selected for no change. A fresh base (original, which may fail on this PR) "
-                         "or head (changed) choice can commit one test to this PR branch.")
-        columns = ["Scenario · case", "Input", "Base", "PR head"]
-        if references:
-            columns.append("Finding reference")
-        lines.append("| " + " | ".join(columns) + " |\n|" + " --- |" * len(columns))
+        lines.append("| Scenario · case | Input | Base | PR head |\n| --- | --- | --- | --- |")
         rows = []
         for i, report in enumerate(reports):
             group = plan["groups"][i] if plan else {}
             for finding in report["findings"]:
                 entry = row(i + 1, report, finding, group)
-                if references:
-                    key = references[1].get(finding["evidence_id"])
-                    entry += (f" `{key}` |" if key else " Report only |")
                 if sum(map(len, rows)) + len(entry) > 40000:
                     break
                 rows.append(entry)

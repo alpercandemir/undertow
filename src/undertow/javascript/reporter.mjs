@@ -29,14 +29,9 @@ function evidence(results, summary) {
 // Emit only runner evidence. Send application output through the bounded pipe.
 export default async function* report(events) {
   const results = [];
-  const selected = process.env.UNDERTOW_TEST_FILE;
   let fileSummary, summary;
   let clean = true;
   for await (const {type, data} of events) {
-    if (selected && data.file && data.file !== selected) {
-      if (type === "test:fail" || (type === "test:summary" && !data.success)) clean = false;
-      continue;
-    }
     if (type === "test:stdout" || type === "test:stderr") {
       process.stderr.write(data.message);
       if (fileSummary) clean = false;
@@ -51,6 +46,5 @@ export default async function* report(events) {
   }
   const consistent = clean && fileSummary && summary && fileSummary.file === results[0]?.data.file &&
     fileSummary.success === summary.success && fileSummary.counts.tests === 1;
-  if (selected) summary = fileSummary;
   yield JSON.stringify(consistent ? evidence(results, summary) : {});
 }

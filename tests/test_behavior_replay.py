@@ -2,10 +2,10 @@ import json
 import subprocess
 import sys
 
-from fixtures import ACTION, GitReviewTest
+from fixtures import REPLAY, GitReviewTest
 
 
-SCRIPT = ACTION.parent / "behavior-replay" / "discover.py"
+SCRIPT = REPLAY / "discover.py"
 EXPORT = SCRIPT.with_name("write_test.py")
 REVIEW = SCRIPT.with_name("review.py")
 EVALUATION = SCRIPT.parents[2] / "evaluation"

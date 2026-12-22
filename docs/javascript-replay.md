@@ -1,14 +1,12 @@
 # Replay JavaScript and TypeScript exports
 
-Does an empty options object clear a query? Call the same function with no arguments, with `{}` and with `null`. The last call rejects. In these examples only the second call changes. A reviewer chooses whether to preserve that change.
+Does an empty options object clear a query? Call the same function with no arguments, with `{}` and with `null`, on two commits. In these examples only the second call changes.
 
-Use Linux or macOS, Python 3.11+, Git with both commits available, and **Node.js 24 or 26** on PATH. Use a trusted toolchain outside the target project. Replay runs code with your permissions. Review both commits, the inputs and the adapter. Use a disposable environment without credentials and exclude private inputs and results. See [SECURITY.md](../SECURITY.md).
-
-For the installed CLI, follow the [local review guide](installation.md#review-your-branch) after creating the example commits below. For discovery, [install the locked compiler](installation.md#optional-native-tools).
+You need **Node.js 24 or 26** on PATH, outside the project under review. Undertow runs both commits with your permissions, so read the [security guidance](../SECURITY.md). In your own project, use the [installed command](installation.md#review-your-branch) with the [locked compiler](installation.md#optional-native-tools).
 
 ## Try both projects
 
-From the Undertow root in a fresh Python environment, install the dependencies below. npm installs the adapter's locked TypeScript 5.9.3 locally. Explicit JavaScript replay needs only the Python dependencies and Node. Discovery for either language and TypeScript execution need the compiler. Python probes need neither npm nor Node.
+Run this from the Undertow root in a fresh Python environment. TypeScript and discovery need the compiler that npm installs here.
 
 ```sh
 python3 -m pip install 'jsonschema==4.25.1' 'PyYAML==6.0.3'
@@ -16,7 +14,7 @@ node --version
 npm ci --prefix src/undertow/javascript --ignore-scripts --no-audit
 ```
 
-Use `example=javascript` for the [ES module](../examples/javascript-replay/javascript/) or `example=typescript` for the [two-file TypeScript project](../examples/javascript-replay/typescript/). Run these commands once per project.
+Set `example` to [`javascript`](../examples/javascript-replay/javascript/) or [`typescript`](../examples/javascript-replay/typescript/).
 
 ```sh
 example=javascript
@@ -43,7 +41,7 @@ python3 -IB actions/behavior-replay/javascript.py \
 cat "$demo/review/report.json"
 ```
 
-Expect three comparable cases and one confirmed difference. The base returns `"?page=2"` for empty options and head returns `""`. Both preserve the query when options are omitted and both reject with `TypeError` for null.
+Expect three comparable cases and one difference. For empty options, base returns `"?page=2"` and head returns `""`.
 
 ## Supply a scenario
 
@@ -59,19 +57,18 @@ cases:
   rejected: [null]
 ```
 
-The checkout reads one reviewed `undertow.yml` from the working tree or an explicit `--config` file before resolving the merge base and committed head. A case contains a positional **argument list**. To pass one array, wrap it in another array. Use JSON scalars, arrays and objects. Inputs must fit the JavaScript safe integer range (±9007199254740991). JavaScript uses one Number type for both `0` and `0.0`. Boolean false remains distinct.
-
-The [schema](../schema/undertow-v1.schema.json), [YAML rules and overrides](command-replay.md#configure-one-scenario) cover version, names, 1–40 cases, timeout, repeats and finding limit. Choose one of `javascript`, [`python`](behavior-replay.md), `command` or [`http`](http-replay.md#configure-undertowyml) and use its matching checkout. Native replay rejects command preparation, environment and stream comparison fields. Explicit `--timeout-ms` (1–8000, default 2000 per invocation), `--repeats` (2–5, default 2) and `--max-findings` (1–40, default 40) override valid settings.
+Each case is a list of positional **arguments**. `[]` omits the argument and `[{}]` passes an empty object. Inputs must be JSON values within the safe integer range. JavaScript has one Number type, so `0` and `0.0` are equal, but `false` is distinct. The [common YAML rules and settings](command-replay.md#configure-one-scenario) apply, without `prepare`, `env` and `compare`.
 
 ## Supported projects
 
-- Use a regular source file under the snapshot root with an explicit `./` path. Select a named ESM function or a function property on CommonJS `module.exports`, for example `exports.query = function (options) { ... }`. The worker calls it without a receiver. Use `.mjs` for ESM, `.cjs` for CommonJS or `.js` with the project's package type. Use built-ins and local source imports. Classes, methods requiring a receiver and a standalone CommonJS function export are outside this interface.
-- For TypeScript select a `.ts` file. Use ESM and relative imports ending in `.js` as in [query.ts](../examples/javascript-replay/typescript/query.ts). On every batch and isolated confirmation, the adapter transpiles the revision's non-declaration TypeScript sources to ES2022 modules in an empty directory. It runs only the emitted tree. This path performs syntactic checks without type checking, project scripts or tsconfig processing. A syntax error elsewhere in the source tree can prevent the build. JSX, project references, path aliases, mixed JS/TS builds, and data assets are unsupported. This contributor command does not install dependencies. The [Actions review](pull-requests.md#project-dependencies) supports locked npm packages.
-- Use small self-contained projects. Symlinks, `node_modules`, `build`, `out` and `dist` directories are excluded. Discovery and compilation also skip hidden directories. JavaScript execution excludes `.js` beside same-stem `.ts`. In Actions, a fresh copy of the prepared dependencies accompanies the filtered tree. The worker checks resolved file paths for ordinary Node imports and requires them inside the case tree. Missing or outside modules invalidate the call, including caught resolution failures. Unknown generated files elsewhere may look like ordinary JavaScript. Review source paths and use [command replay](command-replay.md) for a project-specific build.
+- **Source file.** A regular file with an explicit `./` path. Use `.mjs` for ES modules, `.cjs` for CommonJS, or `.js` with the project's package type. Imports may be built-ins and local files.
+- **Export.** A named ES module function, or a function property of `module.exports`. Classes, methods that need a receiver and a function exported as `module.exports` itself are unsupported.
+- **TypeScript.** ES modules with relative imports ending in `.js`, as in [query.ts](../examples/javascript-replay/typescript/query.ts). Each run transpiles the committed sources to ES2022 in an empty directory. There is no type check, and `tsconfig.json` and project scripts are ignored. A syntax error anywhere can fail the build. JSX, project references, path aliases, mixed JS and TS builds and data files are unsupported.
+- **Left out of the copy.** Symlinks, `node_modules`, `build`, `out`, `dist`, and `.js` files beside a `.ts` file of the same name. Imports must resolve inside the copy. The [Actions review](pull-requests.md#project-dependencies) adds locked npm packages. For a project with its own build, use [command replay](command-replay.md).
 
 ## Discover and edit
 
-From either example above, ask for suggestions without importing project code.
+Discovery suggests scenarios without running project code.
 
 ```sh
 python3 -IB actions/behavior-replay/javascript.py \
@@ -80,23 +77,13 @@ cat "$demo/suggestions/discovery.json"
 cat "$demo/suggestions/"*.yml
 ```
 
-Inspect `discovery.json` for the exact commits, paths to suggestions and skip reasons. For the JavaScript project, edit `01-query.yml` to replace the sample arguments with the three cases above. Run the edited file against the same commits.
+Replace the sample arguments in a suggested file, then pass it with `--config` to the same command without `--discover`.
 
-```sh
-python3 -IB actions/behavior-replay/javascript.py \
-  --repo "$repo" --against 'HEAD^' --config "$demo/suggestions/01-query.yml" \
-  --output "$demo/edited"
-```
-
-Discovery compares declaration text in syntax trees for up to twelve modified source files in sorted path order. It suggests up to six named top-level ESM function declarations in source order, including async functions, with the same zero or one simple parameter on both sides. A zero-parameter function gets `[]`. A one-parameter function gets `[0]` and `[false]`. These samples have no inferred type or semantic meaning. Supply meaningful inputs yourself. CommonJS, re-exports, arrow assignments, default exports, destructuring, generators, additions, removals and changes only in dependencies need manual review. In the TypeScript example discovery sees the changed helper. The explicit scenario exercises its caller.
-
-Discovery exits 0 when suggestions exist and 1 when none are available. It never issues a comparison. Use a fresh output directory for each command. Invalid options and scenario errors exit 2.
+Discovery reads up to twelve changed files and suggests up to six named top-level ES module functions with the same zero or one simple parameter on both sides. The samples `[0]` and `[false]` have no meaning for your function. Arrow functions, default exports, re-exports, CommonJS, destructuring and generators need a scenario written by hand. `discovery.json` lists the reasons for skipping. Exit 1 means there were no suggestions.
 
 ## Read the evidence
 
-Argument object key order matters at every nesting level. The [input identity rule](architecture.md#evidence-and-identity) includes that order in the canonical hash. Reordering keys requires a new review, even if the outputs happen to match. For a review made before this rule, rerun it if any argument contains an object with two or more keys. Return value comparison still ignores object key order.
-
-Native report v1 has `kind: javascript`. Read `summary.md` and `report.json` together. Check the commit pair, reviewed scenario, ordered cases, dispositions and [coverage](behavior-replay.md#coverage). Each confirmed finding includes the case, both revision-tagged observations and the [canonical evidence ID](behavior-replay.md#behavior-report-schema). The same status rules apply as for command replay. A finding or a comparable run without a target diagnostic exits 0. Unavailable replay exits 1. See [Keep one behavior](#keep-one-behavior) for optional export.
+`report.json` has `kind: javascript` and its own version. [Statuses and coverage](behavior-replay.md#read-the-result) work as they do for Python.
 
 | Result | Interpretation |
 | --- | --- |
@@ -105,11 +92,11 @@ Native report v1 has `kind: javascript`. Read `summary.md` and `report.json` tog
 | `unsupported` | Includes non-Error throws or rejections, undefined, BigInt, unsafe integers, negative zero, non-finite numbers, functions, symbols, cycles and custom objects. Check partial coverage. |
 | `unavailable` | Includes missing or invalid targets, build failures, crashes, output overflow, invalid frames and timeouts. No application observation was established. |
 
-Each input runs in a fresh process and copy with a temporary home and temporary file directory. The worker bounds combined stdout and stderr to 64 KiB and reads outcomes separately. The [v1 message limits](adapters.md#implement-the-process-boundary) apply. Startup, copies, building and execution share eight seconds per call within the 45-second comparison budget. A worker reserves 250 ms for cleanup and response. The program group is killed after completion, failure or timeout. Abrupt worker termination, detached children, custom loaders, direct filesystem access and external effects remain outside these protections. Temporary trees provide no sandbox.
+Each input runs in a fresh process and copy, with 64 KiB for both output streams and the usual [time limits](behavior-replay.md#time-limits-and-isolation). The order of object keys in arguments is part of the [input's identity](architecture.md#evidence-and-identity) at every level, so reordering them requires a new review. It does not matter in results.
 
 ## Keep one behavior
 
-The adapter supports `execute`, `discover`, `generate` and `verify`. Export uses the built-in [node:test runner](architecture.md#isolated-verification) on Node 24 or 26. There is no extra test package. Use the same example repository and commits as above. Review the finding before choosing which behavior to keep.
+Choose `--expect base` or `--expect head` to save a test for the built-in `node:test` runner.
 
 ```sh
 id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["findings"][0]["evidence_id"])' "$demo/review/report.json")
@@ -119,17 +106,13 @@ python3 -IB actions/behavior-replay/javascript.py \
 cat "$demo/preserve/verification.json"
 ```
 
-Each command replays the reviewed configuration against committed sources. With multiple findings, supply one full `--finding` ID. A single finding can be selected by `--expect` alone. An ID binds the scenario definition, case name and arguments, both commits and both typed observations. Editing that case or changing the selected module invalidates the old selection. Keep the same configuration and overrides when repeating a comparison.
+Undertow writes `regression.test.mjs` only if the test passes on the chosen commit and fails at its assertion with the recorded value on the other. Expect base `pass`, head `fail` and `{"returned":""}` as the actual value on head. `verification.json` records both commits, the evidence ID and the hash of the test. If verification fails, read its `diagnostics`.
 
-Choose `--expect base` to preserve the original query or `--expect head` to keep the new empty string. Use a fresh output directory each time. Without `--expect`, replay saves just the report and summary. Add `--draft-only` to a choice to generate `draft.test.mjs` without running the test or writing a verification record. Drafts are unverified. Only `--runner node:test` is supported and it is the default.
-
-Verification copies the exact generated source into two new snapshots. Each TypeScript side gets its own clean build. The coordinator saves `regression.test.mjs` only for a pass on the chosen revision and a failure at the generated assertion with the recorded opposite value. For this choice, expect base `pass`, head `fail` and head proof `actual` equal to `{"returned":""}`. Check `verified`, the commit pair, evidence ID, assertion ID and SHA-256 of the draft in the proofs. Keep the test with its record. Editing a saved file breaks that binding.
-
-A failed selection or verification exits 1. Invalid options, configuration or an existing output directory exit 2. Inspect stderr and, when verification ran, `diagnostics` in `verification.json`. A missing dependency, skipped test, extra test, unrelated assertion, setup or teardown error, timeout, edited draft or unexpected observation cannot authorize a save. The runner gets the configured per-case timeout, including startup. Each verification side has a 30-second outer budget. Project imports of `node:test` during the call, custom runners and custom loaders are unsupported. Use a free `regression.test.mjs` filename in the execution root.
+With several findings, pass one full `--finding` ID. It covers the scenario, arguments, both commits and both results, so changing any of them invalidates it. `--draft-only` saves an unverified `draft.test.mjs`.
 
 ### Run the saved test independently
 
-Run from the source root for JavaScript or the root of a clean ES2022 module build for TypeScript. The test uses only Node built-ins and the target. For the two sample projects the following commands exercise the base choice on both revisions. The TypeScript command uses the locked compiler for convenience. An independent installation of TypeScript 5.9.3 works too.
+The test uses only Node built-ins and your module. Run it from the source root for JavaScript, or from a clean ES2022 build for TypeScript. Old build output can hide a change. For the sample projects, these commands run it on both commits.
 
 ```sh
 tsc="$PWD/src/undertow/javascript/node_modules/typescript/bin/tsc"
@@ -150,4 +133,4 @@ for side in base head; do
 done
 ```
 
-The final head run deliberately exits 1. Inspect the assertion diff for the empty query. With the head choice the two results reverse. Use the same clean build layout when adopting a TypeScript test. Running against existing emitted files can exercise stale code. Run the project's ordinary checks separately before adopting the test.
+The final run exits 1 on purpose, because the head commit clears the query.

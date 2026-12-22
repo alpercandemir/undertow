@@ -46,7 +46,7 @@ jobs:
         timeout-minutes: 2
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REVISION: 3116da23cb3e0cde1506ce9ca4c14b148f6b5b89
+          REVISION: fc2a3b0c8f27ca47eabb3dbf78ac3e8ffed236a3
         run: |
           python3 -Im venv "$RUNNER_TEMP/undertow-env"
           source "$RUNNER_TEMP/undertow-env/bin/activate"
@@ -115,10 +115,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: undertow-review-${{ github.run_attempt }}-${{ steps.comparison.outputs.artifact-id }}-${{ steps.comparison.outputs.artifact-digest }}
-        if: steps.comparison.outcome == 'success'
-        run: echo 'Recorded the comparison upload for this attempt.'
-
       - name: Save setup diagnostics without a comparison
         id: diagnostics
         if: ${{ !cancelled() && steps.review.outputs.setup_failed == 'true' }}
@@ -172,7 +168,7 @@ jobs:
         timeout-minutes: 2
         with:
           repository: alpercandemir/undertow
-          ref: 3116da23cb3e0cde1506ce9ca4c14b148f6b5b89
+          ref: fc2a3b0c8f27ca47eabb3dbf78ac3e8ffed236a3
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -182,7 +178,7 @@ jobs:
         id: feedback
         env:
           GH_TOKEN: ${{ github.token }}
-          ENGINE: 3116da23cb3e0cde1506ce9ca4c14b148f6b5b89
+          ENGINE: fc2a3b0c8f27ca47eabb3dbf78ac3e8ffed236a3
           KIND: ${{ needs.review.outputs.kind }}
           RESULT: ${{ needs.review.result }}
           ARTIFACT_ID: ${{ needs.review.outputs.artifact }}

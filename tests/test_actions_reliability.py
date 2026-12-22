@@ -9,8 +9,7 @@ import sys
 import unittest
 
 import test_automatic
-import test_decision
-import test_replay_comment
+import test_publisher
 from fixtures import GitReviewTest
 from undertow import publisher
 
@@ -46,7 +45,7 @@ class Interruption(GitReviewTest):
         self.assertFalse((review / "plan.json").exists())
         self.assertFalse((root / "outputs").exists())
         # The old publisher finishes its reads after a replacement push.
-        old = test_replay_comment.PublisherAPI()
+        old = test_publisher.PublisherAPI()
         old.setUp()
         old.context.head = old.job["head_sha"] = self.head
         replacement = self.git("commit-tree", self.head + "^{tree}", "-p", self.head, "-m", "replacement")
@@ -80,7 +79,7 @@ class Review(GitReviewTest):
         self.assertLess(seconds["first_comparable"], seconds["review"])
         self.assertIn("3 unavailable", self.preview())
 
-    def test_shared_deadline_preserves_earlier_results_and_blocks_selection(self):
+    def test_shared_deadline_preserves_earlier_results(self):
         source = "def fee(x: int): return 0 if x >= 100 else 5"
         files = {k + ".py": source for k in "abc"}
         self.history(files, {k: v.replace(">=", ">") for k, v in files.items()})
@@ -107,44 +106,39 @@ sys.exit(actions.main())
         self.assertIn("complete=true", (root / "outputs").read_text())
         self.assertIn("6 skipped cases", self.preview())
         self.assertIn("number 5", self.preview())
-        self.assertNotIn("ut1.", self.preview())
         for i in (1, 2):
             report = json.loads((self.review / f"additional/{i}/report.json").read_bytes())
             self.assertEqual([c["id"] for c in report["cases"]], ["auto_1", "auto_2", "auto_3"])
             self.assertTrue(all("deadline" in c["reason"] for c in report["cases"]))
 
 
-class Permission(test_decision.DecisionFixture):
-    def test_timeout_keeps_finding_without_offering_or_accepting_a_choice(self):
+class PartialResult(test_publisher.PublicationFixture):
+    def test_timeout_keeps_the_finding_of_another_group(self):
         source = "def fee(x: int): return 0 if x >= 100 else 5"
         self.history({"pay.py": source, "slow.py": "import time; time.sleep(2)"},
                      {"pay.py": source.replace(">=", ">")},
                      {"undertow.yml": "version: 1\nname: slow\ncommand: [python3, ./slow.py]\n"
                                       "timeout_ms: 50\ncases: {one: 0}"})
-        index = self.job()
+        self.job()
         body = self.publish()
         self.assertIn("1 unavailable", body)
         self.assertIn("number 5", body)
-        self.assertNotIn("ut1.", body)
-        key = f'ut1.3.101.1.51.{publisher.digest(self.data)}.{index["results"][1]["findings"][0]}'
-        self.dispatch(key, "head", expected=1)
 
 
 class WorkflowLimits(unittest.TestCase):
     def test_job_chain_leaves_time_for_handoff_and_checks_age_before_checkout(self):
         from test_actions_distribution import workflow, WORKFLOWS
-        for name, first, last in (("review", "review", "publish"), ("adopt", "verify", "write")):
-            jobs = workflow(WORKFLOWS / f"{name}.yml")["jobs"]
-            self.assertLess(sum(int(jobs[j]["timeout-minutes"]) for j in (first, last)), 15)
-            self.assertIn("UNDERTOW_STARTED", jobs[first]["steps"][0]["run"])
-            guard = jobs[last]["steps"][0]
-            self.assertIn("started_at", guard["run"])
-            self.assertIn("GITHUB_RUN_ATTEMPT", guard["run"])
-            self.assertIn("UNDERTOW_STARTED", guard["run"])
-            self.assertNotIn("uses", guard)
-            for step in jobs[first]["steps"]:
-                if "actions/upload-artifact" in step.get("uses", ""):
-                    self.assertLessEqual(int(step["timeout-minutes"]), 1)
+        jobs = workflow(WORKFLOWS / "review.yml")["jobs"]
+        self.assertLess(sum(int(jobs[j]["timeout-minutes"]) for j in ("review", "publish")), 15)
+        self.assertIn("UNDERTOW_STARTED", jobs["review"]["steps"][0]["run"])
+        guard = jobs["publish"]["steps"][0]
+        self.assertIn("started_at", guard["run"])
+        self.assertIn("GITHUB_RUN_ATTEMPT", guard["run"])
+        self.assertIn("UNDERTOW_STARTED", guard["run"])
+        self.assertNotIn("uses", guard)
+        for step in jobs["review"]["steps"]:
+            if "actions/upload-artifact" in step.get("uses", ""):
+                self.assertLessEqual(int(step["timeout-minutes"]), 1)
 
     def test_transport_refuses_empty_token_and_late_mutation(self):
         from unittest.mock import patch
@@ -159,17 +153,14 @@ class WorkflowLimits(unittest.TestCase):
             send.assert_not_called()
 
 
-class Recovery(test_decision.DecisionFixture):
+class Recovery(test_publisher.PublicationFixture):
     def test_late_truncated_expired_or_throttled_download_preserves_feedback(self):
         import contextlib
         import io
         from urllib.error import HTTPError
-        reference = self.two_findings()
+        self.typed_change()
+        self.publish()
         old = self.comments[0]["body"]
-        self.run["status"] = "in_progress"
-        event = dict(repository=self.project, number=3, action="opened", pull_request=self.pr)
-        inputs = dict(ENGINE=self.engine, ARTIFACT_ID="51", DIGEST=publisher.digest(self.data),
-                      KIND="review", RESULT="success")
         for fault in ("late", "truncated", "expired", 429, 403):
             self.pr["head"]["sha"] = self.head
             calls = []
@@ -187,16 +178,13 @@ class Recovery(test_decision.DecisionFixture):
                         raise HTTPError("PRIVATE", fault, "PRIVATE", {}, None)
                 return self.api(method, path, payload)
 
-            ctx = publisher.Context(self.repo, 101, 1, event, api)
             with contextlib.redirect_stdout(io.StringIO()) as log:
-                result = publisher.publish(ctx, inputs, lambda *args: None)
+                result = self.reconcile(api)
             self.assertEqual(result, ("unavailable", ""))
             self.assertNotIn("PRIVATE", log.getvalue())
             self.assertLessEqual(len(calls), 1)
             self.assertEqual(self.mutations, ["POST"])
             self.assertEqual(self.comments[0]["body"], old)
-        self.run["status"] = "completed"
-        self.dispatch(reference, "head")
 
     def test_two_merge_bases_do_not_start_a_comparison(self):
         root = self.commit({"a": "1"}, "root")
@@ -234,19 +222,18 @@ class Handoff(GitReviewTest):
             path = tools / name
             path.write_text("#!/bin/sh\n" + command)
             path.chmod(0o755)
-        for workflow_name, job in (("review", "publish"), ("adopt", "write")):
-            step = workflow(WORKFLOWS / (workflow_name + ".yml"))["jobs"][job]["steps"][0]
-            for age, stamp, success in [(659, "2026-12-15T10:00:00Z", True), (660, "2026-12-15T10:00:00Z", False),
-                                        (-1, "2026-12-15T10:00:00Z", False), (100, "", False)]:
-                self.output.write_text("")
-                env = dict(PATH=str(tools), GH_TOKEN="fixture", STAMP=stamp, NOW=str(1000 + age),
-                           GITHUB_RUN_ATTEMPT="1", GITHUB_RUN_ID="101", GITHUB_REPOSITORY="example/store",
-                           GITHUB_ENV=str(self.output), GITHUB_STEP_SUMMARY=str(self.directory / "summary"))
-                result = subprocess.run(["/bin/bash", "-c", step["run"]], env=env, timeout=5)
-                self.assertEqual(result.returncode == 0, success, (age, stamp))
-                self.assertEqual("UNDERTOW_STARTED=1000" in self.output.read_text(), success)
+        step = workflow(WORKFLOWS / "review.yml")["jobs"]["publish"]["steps"][0]
+        for age, stamp, success in [(659, "2026-12-15T10:00:00Z", True), (660, "2026-12-15T10:00:00Z", False),
+                                    (-1, "2026-12-15T10:00:00Z", False), (100, "", False)]:
+            self.output.write_text("")
+            env = dict(PATH=str(tools), GH_TOKEN="fixture", STAMP=stamp, NOW=str(1000 + age),
+                       GITHUB_RUN_ATTEMPT="1", GITHUB_RUN_ID="101", GITHUB_REPOSITORY="example/store",
+                       GITHUB_ENV=str(self.output), GITHUB_STEP_SUMMARY=str(self.directory / "summary"))
+            result = subprocess.run(["/bin/bash", "-c", step["run"]], env=env, timeout=5)
+            self.assertEqual(result.returncode == 0, success, (age, stamp))
+            self.assertEqual("UNDERTOW_STARTED=1000" in self.output.read_text(), success)
 
-    def test_slow_checkout_leaves_too_little_time_to_commit(self):
+    def test_slow_checkout_leaves_too_little_time_to_publish(self):
         from unittest.mock import patch
         from undertow import budget
         with patch.dict(os.environ, UNDERTOW_STARTED="1000", UNDERTOW_JOB_STARTED="1300"), \
@@ -255,16 +242,9 @@ class Handoff(GitReviewTest):
                 budget.remaining(12, reserve=60)
 
 
-class Cancelled(test_decision.DecisionFixture):
+class Cancelled(test_publisher.PublicationFixture):
     def test_even_an_uploaded_archive_cannot_publish_after_cancellation(self):
-        self.two_findings()
-        self.comments.clear()
-        self.mutations.clear()
-        self.run["status"] = "in_progress"
-        event = dict(repository=self.project, number=3, action="opened", pull_request=self.pr)
-        inputs = dict(ENGINE=self.engine, ARTIFACT_ID="51", DIGEST=publisher.digest(self.data),
-                      KIND="review", RESULT="cancelled")
-        ctx = publisher.Context(self.repo, 101, 1, event, self.api)
-        status, _ = publisher.publish(ctx, inputs, lambda *args: None)
-        self.assertEqual(status, "unavailable")
+        self.typed_change()
+        self.save()
+        self.assertEqual(self.reconcile(RESULT="cancelled")[0], "unavailable")
         self.assertFalse(self.mutations)

@@ -14,22 +14,17 @@ def workflow(path):
 
 
 class Distribution(unittest.TestCase):
-    def test_one_file_calls_both_workflows_at_one_revision(self):
+    def test_the_caller_pins_a_reusable_review(self):
         caller = workflow(CALLER)
-        self.assertEqual(set(caller["jobs"]), {"review", "adopt"})
-        revisions = set()
-        for name, job in caller["jobs"].items():
-            path, revision = job["uses"].rsplit("@", 1)
-            self.assertEqual(path, f"alpercandemir/undertow/.github/workflows/{name}.yml")
-            self.assertRegex(revision, "^[0-9a-f]{40}$")
-            revisions.add(revision)
-            self.assertNotIn("secrets", job)
-            self.assertEqual(set(workflow(WORKFLOWS / f"{name}.yml")["on"]), {"workflow_call"})
-        self.assertEqual(len(revisions), 1)
+        self.assertEqual(set(caller["jobs"]), {"review"})
+        job = caller["jobs"]["review"]
+        self.assertRegex(job["uses"], r"^alpercandemir/undertow/\.github/workflows/review\.yml@[0-9a-f]{40}$")
+        self.assertNotIn("secrets", job)
+        self.assertEqual(set(workflow(WORKFLOWS / "review.yml")["on"]), {"workflow_call"})
 
     def test_only_supported_internal_pr_events_can_start_execution(self):
         caller = workflow(CALLER)
-        self.assertEqual(set(caller["on"]), {"pull_request", "workflow_dispatch"})
+        self.assertEqual(set(caller["on"]), {"pull_request"})
         actions = ["opened", "reopened", "synchronize"]
         self.assertCountEqual(caller["on"]["pull_request"]["types"], actions)
         review = workflow(WORKFLOWS / "review.yml")
@@ -59,7 +54,7 @@ class Distribution(unittest.TestCase):
         review = next(s for s in steps if s.get("id") == "review")
         self.assertEqual(review["env"]["REQUIREMENTS"], "${{ inputs.requirements }}")
 
-    def test_permissions_and_manual_contract(self):
+    def test_permissions(self):
         caller = workflow(CALLER)
         self.assertEqual(caller["permissions"], {})
         review = workflow(WORKFLOWS / "review.yml")
@@ -77,61 +72,6 @@ class Distribution(unittest.TestCase):
         self.assertEqual(checkout["persist-credentials"], "false")
         self.assertEqual(review["permissions"], {})
         self.assertEqual(review["jobs"]["review"]["permissions"], {"contents": "read"})
-        dispatch = caller["on"]["workflow_dispatch"]["inputs"]
-        self.assertEqual(dispatch["finding"]["type"], "string")
-        self.assertEqual(dispatch["choice"]["type"], "choice")
-        self.assertEqual(dispatch["choice"]["default"], "skip")
-        self.assertEqual(dispatch["choice"]["options"], ["skip", "base", "head"])
-        job = caller["jobs"]["adopt"]
-        adopt = workflow(WORKFLOWS / "adopt.yml")
-        reads = {"actions": "read", "contents": "read", "pull-requests": "read"}
-        self.assertIn("commit one test", dispatch["choice"]["description"])
-        self.assertEqual(job["permissions"], dict(reads, contents="write"))
-        self.assertEqual(adopt["permissions"], {})
-        self.assertNotIn("concurrency", job)
-        self.assertEqual(set(adopt["jobs"]), {"verify", "write", "refuse"})
-        writer = adopt["jobs"]["write"]
-        self.assertEqual(writer["permissions"], dict(reads, contents="write"))
-        self.assertEqual(writer["needs"], "verify")
-        self.assertEqual(writer["concurrency"], {
-            "group": "undertow-write-${{ github.repository }}-${{ needs.verify.outputs.pr }}",
-            "cancel-in-progress": "false"})
-        self.assertIn("needs.verify.outputs.artifact", writer["if"])
-        guard, load, commit = writer["steps"]
-        self.assertIn("started_at", guard["run"])
-        self.assertEqual(load["with"]["repository"], "alpercandemir/undertow")
-        self.assertEqual(load["with"]["ref"], checkout["ref"])
-        self.assertEqual(load["with"]["persist-credentials"], "false")
-        self.assertIn("undertow.writer", commit["run"])
-        self.assertNotIn("${{", commit["run"])
-        self.assertEqual(commit["env"]["ENGINE"], checkout["ref"])
-        preview = adopt["jobs"]["verify"]
-        self.assertEqual(job["if"], "github.event_name == 'workflow_dispatch'")
-        self.assertIn("github.ref == format('refs/heads/{0}', github.event.repository.default_branch)", preview["if"])
-        self.assertEqual(preview["permissions"], reads)
-        self.assertEqual(adopt["jobs"]["refuse"].get("permissions", {}), {})
-        clock, load, decide, *steps = preview["steps"]
-        self.assertIn("UNDERTOW_STARTED", clock["run"])
-        for step in steps:
-            self.assertIn("steps.decision.outputs.pr", step["if"])
-            self.assertNotIn("GH_TOKEN", step.get("env", {}))
-        self.assertEqual(steps[0]["with"]["persist-credentials"], "false")
-        self.assertEqual(steps[0]["with"]["fetch-depth"], "0")
-        self.assertIn("undertow.adoption", next(s["run"] for s in steps if s.get("id") == "verify"))
-        self.assertEqual(load["with"]["repository"], "alpercandemir/undertow")
-        self.assertEqual(load["with"]["persist-credentials"], "false")
-        self.assertEqual(load["with"]["ref"], checkout["ref"])
-        self.assertEqual(decide["env"]["ENGINE"], checkout["ref"])
-        self.assertNotIn("${{", decide["run"])
-        self.assertIn("undertow.decision", decide["run"])
-        self.assertIn("undertow-review-${{ github.run_attempt }}-${{ steps.comparison.outputs.artifact-id }}-"
-                      "${{ steps.comparison.outputs.artifact-digest }}",
-                      [step.get("name") for step in review["jobs"]["review"]["steps"]])
-        for key in ("finding", "choice"):
-            self.assertEqual(dispatch[key]["required"], "true")
-            self.assertEqual(job["with"][key], "${{ inputs." + key + " }}")
-            self.assertEqual(adopt["on"]["workflow_call"]["inputs"][key],
-                             {"type": "string", "required": "true"})
 
     def test_previous_callers_can_omit_or_supply_requirements(self):
         for name in ("undertow", "review"):

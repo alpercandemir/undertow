@@ -91,41 +91,21 @@ def execute(params, deadline):
     return {"revision": params["revision"], "scenario_id": scenario["id"], "cases": cases}
 
 
-def verify(deadline, revision, expectation, draft, *, adopt=False, placement=None):
+def verify(deadline, revision, expectation, draft):
     finding = expectation["finding"]
     validate_cases(finding["scenario"], [finding["case"]])
-    if draft != generate(expectation, adopt=adopt)["draft"]:
+    if draft != generate(expectation)["draft"]:
         raise ValueError("Draft differs from the selected generated test")
     check_node(deadline)
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         tree = Path.cwd()
-        typescript = finding["scenario"]["definition"]["javascript"]["module"].endswith(".ts")
+        if finding["scenario"]["definition"]["javascript"]["module"].endswith(".ts"):
+            tree = build(root, deadline)
+        project = case_tree(tree, root)
         runtime = root / "runtime"
         runtime.mkdir()
-        env = environment(runtime, {})
-        if placement:
-            # Exercise default discovery from the actual project root. Never
-            # let tracked build products satisfy a missing TypeScript import.
-            project = tree
-            if not adopt or (project / "node_modules").exists():
-                raise Unavailable("Expected a clean project")
-            shutil.copytree(Path(os.environ["UNDERTOW_RUNTIME"]) / "node_modules", project / "node_modules")
-            if typescript:
-                compiler = Path(__file__).parent / "node_modules/typescript/bin/tsc"
-                if (project / "dist").exists() or not (project / "tsconfig.json").is_file():
-                    raise Unavailable("A clean project build is required")
-                child = run(["node", compiler, "--project", "tsconfig.json"], project, env, 10000, deadline)
-                if child.returncode:
-                    raise Unavailable("Project TypeScript build failed")
-        elif typescript and adopt:
-            project = root / "project"
-            project.mkdir()
-            build(root, deadline).rename(project / "dist")
-            shutil.copytree(Path(os.environ["UNDERTOW_RUNTIME"]) / "node_modules", project / "node_modules")
-        else:
-            project = case_tree(build(root, deadline) if typescript else tree, root)
-        return run_test(project, env, deadline, revision, expectation, draft, placement)
+        return run_test(project, environment(runtime, {}), deadline, revision, expectation, draft)
 
 
 def discover(args, revision, deadline):
@@ -161,8 +141,6 @@ def discover(args, revision, deadline):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--base-tree", type=Path)
-    parser.add_argument("--adopt", action="store_true")
-    parser.add_argument("--placement", type=Path)
     parser.add_argument("--diagnostics", type=Path)
     parser.add_argument("request", type=Path)
     parser.add_argument("response", type=Path)
@@ -177,7 +155,7 @@ def main():
             choice = request["params"]["expectation"]
             finding = choice["finding"]
             validate_cases(finding["scenario"], [finding["case"]])
-            response["result"] = generate(choice, adopt=args.adopt)
+            response["result"] = generate(choice)
         elif request["operation"] in ("execute", "discover", "verify"):
             if source.parent.resolve().is_relative_to(Path.cwd()):
                 raise Unavailable("supply a separate snapshot")
@@ -186,7 +164,7 @@ def main():
             if request["operation"] == "discover":
                 response["result"] = discover(args, request["params"]["revision"], deadline)
             elif request["operation"] == "verify":
-                response["result"] = verify(deadline, **request["params"], adopt=args.adopt, placement=args.placement)
+                response["result"] = verify(deadline, **request["params"])
             else:
                 response["result"] = execute(request["params"], deadline)
         else:

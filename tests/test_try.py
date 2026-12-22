@@ -3,14 +3,12 @@
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
-from tempfile import TemporaryDirectory
 import unittest
+import venv
 
-from fixtures import local_environment
+from trial_project import ROOT, TrialProject
 
-ROOT = Path(__file__).resolve().parents[1]
 FEED = """import json
 
 
@@ -33,47 +31,7 @@ def test_never_negative():
 """
 
 
-@unittest.skipIf(sys.version_info < (3, 12), "undertow try observes calls with sys.monitoring")
-class Try(unittest.TestCase):
-    def setUp(self):
-        self.work = Path(self.enterContext(TemporaryDirectory())).resolve()
-        self.repo = self.work / "project"
-        self.repo.mkdir()
-        # The parser reads installed metadata, which a source checkout does not have.
-        metadata = self.work / "metadata" / "undertow-0.dist-info"
-        metadata.mkdir(parents=True)
-        (metadata / "METADATA").write_text("Metadata-Version: 2.1\nName: undertow\nVersion: 0\n")
-        self.env = dict(local_environment(), PYTHONPATH=os.pathsep.join((str(ROOT / "src"), str(metadata.parent))),
-                        GIT_AUTHOR_NAME="Demo", GIT_AUTHOR_EMAIL="demo@example.invalid",
-                        GIT_COMMITTER_NAME="Demo", GIT_COMMITTER_EMAIL="demo@example.invalid")
-        self.git("init", "--quiet", "--template=", "--initial-branch=main")
-
-    def git(self, *args):
-        return subprocess.check_output(["git", "-C", self.repo, *args], env=self.env, text=True).strip()
-
-    def commit(self, files):
-        for name, content in files.items():
-            path = self.repo / name
-            if content is None:
-                path.unlink()
-            else:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(content)
-        self.git("add", "--all")
-        self.git("commit", "--quiet", "-m", "Change")
-        return self.git("rev-parse", "HEAD")
-
-    def undertow(self, *args, code=0):
-        run = subprocess.run([sys.executable, "-c", "from undertow.cli import main; raise SystemExit(main())",
-                              "try", *args], cwd=self.repo, env=self.env, text=True, capture_output=True, timeout=120)
-        self.assertNotIn("Traceback", run.stderr)
-        self.assertEqual(run.returncode, code, run.stdout + run.stderr)
-        return run.stdout + run.stderr
-
-    def report(self):
-        path, = (self.repo / ".undertow").glob("try-*/report.json")
-        return json.loads(path.read_text())
-
+class Try(TrialProject):
     def test_finds_a_change_the_projects_own_tests_miss(self):
         base = self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST})
         head = self.commit({"feed.py": BOOLEAN_FEED})
@@ -98,7 +56,7 @@ class Try(unittest.TestCase):
         output = self.undertow()
 
         self.assertIn("covered by tests in this change", output)
-        self.assertIn("shop.fee(100)\n    before  0\n    after   5\n", output)
+        self.assertIn("shop.fee(100)\n     before  0\n     after   5\n", output)
         self.assertNotIn("your tests still pass", output)
 
     def test_separates_a_change_that_an_existing_test_catches(self):
@@ -111,7 +69,7 @@ class Try(unittest.TestCase):
         output = self.undertow()
 
         self.assertIn("an existing test now fails", output)
-        self.assertIn("shop.fee(100)\n    before  0\n    after   5\n", output)
+        self.assertIn("shop.fee(100)\n     before  0\n     after   5\n", output)
         self.assertEqual(output.count("shop.fee(100)"), 1)
 
     def test_a_new_optional_parameter_does_not_hide_a_changed_result(self):
@@ -129,8 +87,8 @@ class Try(unittest.TestCase):
 
         output = self.undertow()
 
-        self.assertIn("shop.Cart.total(10)\n    before  20\n    after   21\n", output)
-        self.assertIn("shop.Cart.label\n    before  'two'\n    after   Same()\n", output)
+        self.assertIn("shop.Cart.total(10)\n     before  20\n     after   21\n", output)
+        self.assertIn("shop.Cart.label\n     before  'two'\n     after   Same()\n", output)
         self.assertNotIn("__eq__", output)
 
     def test_names_changed_code_that_no_test_ran(self):
@@ -171,7 +129,7 @@ class Try(unittest.TestCase):
 
         self.assertEqual(output.count("site_page.page("), 1)
         self.assertIn("and 4 more calls with the same change", output)
-        self.assertRegex(output, r"before  …x+version 1ay+…\n    after   …x+version 2ay+…\n")
+        self.assertRegex(output, r"before  …x+version 1ay+…\n     after   …x+version 2ay+…\n")
         self.assertLess(max(map(len, output.splitlines())), 140)
         self.assertEqual(len(self.report()["differences"]), 5)
 
@@ -198,9 +156,9 @@ class Try(unittest.TestCase):
 
         output = self.undertow()
 
-        self.assertIn("jobs.chunks()\n    before  yields 'a', ''\n    after   yields 'a'\n", output)
-        self.assertIn("jobs.load(4)\n    before  4\n    after   '4'\n", output)
-        self.assertIn("jobs.check(4)\n    before  raises ValueError\n    after   raises KeyError\n", output)
+        self.assertIn("jobs.chunks()\n     before  yields 'a', ''\n     after   yields 'a'\n", output)
+        self.assertIn("jobs.load(4)\n     before  4\n     after   '4'\n", output)
+        self.assertIn("jobs.check(4)\n     before  raises ValueError\n     after   raises KeyError\n", output)
 
     def test_compares_a_branch_with_the_main_branch(self):
         self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST})
@@ -210,6 +168,99 @@ class Try(unittest.TestCase):
 
         self.assertIn("feed.inventory_response(2, 3)", self.undertow())
         self.assertEqual(self.git("status", "--short"), "")
+
+    def test_compares_uncommitted_work_with_the_last_commit_on_main(self):
+        self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST})
+        base = self.commit({"notes.txt": "An unpushed commit\n"})
+        # An older remote branch must not widen the comparison.
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD^")
+        self.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+        # The edited code needs a file that Git does not know yet.
+        self.write({"feed.py": "from stock import count\n" + BOOLEAN_FEED.replace("on_hand > reserved and on_hand - reserved",
+                                                                                  "count(on_hand, reserved)"),
+                    "stock.py": "def count(on_hand, reserved):\n    return on_hand > reserved and on_hand - reserved\n"})
+
+        output = self.undertow()
+
+        self.assertIn("Uncommitted work is included", output)
+        self.assertNotIn("Only committed sources", output)
+        self.assertIn("feed.inventory_response(2, 3)", output)
+        report = self.report()
+        self.assertEqual(report["base"]["sha"], base)
+        self.assertIs(report["head"]["uncommitted"], True)
+        # The recorded ID names exactly the bytes that were compared.
+        self.assertIn(report["head"]["sha"], output)
+        self.assertEqual(self.git("show", f"{report['head']['sha']}:stock.py"), (self.repo / "stock.py").read_text().strip())
+        self.assertEqual(self.git("rev-parse", f"{report['head']['sha']}^"), base)
+
+    def test_compares_uncommitted_work_with_the_point_where_the_branch_left_main(self):
+        shop = "def fee():\n    return 1\n\n\ndef tax():\n    return 1\n"
+        base = self.commit({"shop.py": shop, "test_shop.py": "from shop import fee, tax\n\n\n"
+                                                             "def test_shop():\n    assert fee() and tax()\n"})
+        self.git("switch", "--quiet", "--create", "refactor")
+        self.commit({"shop.py": (shop := shop.replace("1", "2", 1))})
+        self.write({"shop.py": shop.replace("1", "3")})
+
+        output = self.undertow()
+
+        self.assertIn("shop.fee()\n     before  1\n     after   2\n", output)
+        self.assertIn("shop.tax()\n     before  1\n     after   3\n", output)
+        self.assertEqual(self.report()["base"]["sha"], base)
+
+    def test_leaves_files_index_stash_and_refs_unchanged(self):
+        self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST, "old.py": "", "kept.py": ""})
+        self.write({"feed.py": FEED + "\n# stashed\n"})
+        self.git("stash", "--quiet")
+        self.write({"feed.py": FEED + "\n# staged\n", "staged.py": "", "old.py": None})
+        self.git("add", "--all")
+        self.write({"feed.py": BOOLEAN_FEED, "untracked.py": ""})
+        # Plain git status would refresh the index after this.
+        os.utime(self.repo / "kept.py", (1, 1))
+        before = self.state()
+        self.assertIn(".git/refs/stash", before)
+
+        self.assertIn("feed.inventory_response(2, 3)", self.undertow())
+
+        self.assertEqual(self.state(), before)
+
+    def test_leaves_ignored_and_generated_files_out_of_uncommitted_work(self):
+        ignore = self.work / "ignore"
+        ignore.write_text("personal.txt\n")
+        config = self.work / "gitconfig"
+        config.write_text(f"[core]\n\texcludesFile = {ignore}\n")
+        self.env["GIT_CONFIG_GLOBAL"] = str(config)
+        self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST, ".gitignore": "secret.txt\n.venv/\n"})
+        head = self.commit({"feed.py": BOOLEAN_FEED})
+        generated = {"secret.txt": "", "personal.txt": "", "__pycache__/feed.pyc": "", ".undertow/old/report.json": "{}",
+                     ".venv/pyvenv.cfg": "", "env/pyvenv.cfg": "",
+                     "env/lib/test_library.py": "def test_library():\n    assert False\n"}
+        self.write(generated)
+
+        # None of these is a change, so the last commit is still the one to compare.
+        output = self.undertow()
+
+        self.assertNotIn("ncommitted", output)
+        self.assertIn("feed.inventory_response(2, 3)", output)
+        report = self.report()
+        self.assertEqual((report["head"]["sha"], report["head"]["uncommitted"]), (head, False))
+
+        self.write({"new.py": ""})
+        self.assertIn("Uncommitted work is included", self.undertow())
+        latest = max((self.repo / ".undertow").glob("try-*/report.json"), key=lambda path: path.stat().st_mtime_ns)
+        work = json.loads(latest.read_text())["head"]["sha"]
+        self.assertEqual(self.git("diff", "--name-only", "HEAD", work), "new.py")
+
+    def test_explicit_commits_leave_uncommitted_work_out(self):
+        self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST})
+        head = self.commit({"notes.txt": ""})
+        self.write({"feed.py": BOOLEAN_FEED})
+
+        output = self.undertow("--against", "HEAD^")
+
+        self.assertIn("Only committed sources are compared", output)
+        self.assertNotIn("inventory_response", output)
+        report = self.report()
+        self.assertEqual((report["head"]["sha"], report["head"]["uncommitted"]), (head, False))
 
     def test_explains_a_project_without_tests(self):
         self.commit({"feed.py": FEED})
@@ -234,6 +285,33 @@ class Try(unittest.TestCase):
         python.write_text("#!/bin/sh\necho 'No module named pytest' >&2\nexit 1\n")
         self.assertIn("No module named pytest", self.undertow(code=1))
 
+    def test_explains_how_to_get_pytest(self):
+        self.commit({"feed.py": FEED, "test_feed.py": FEED_TEST})
+        self.commit({"feed.py": BOOLEAN_FEED})
+        # Undertow keeps its own dependencies here, but the project's tests cannot use pytest from them.
+        venv.create(self.work / "tool")
+        import yaml
+        self.env["PYTHONPATH"] += os.pathsep + str(Path(yaml.__file__).parents[1])
+
+        output = self.undertow(code=1, python=self.work / "tool" / "bin" / "python")
+
+        problem = output.splitlines()[-1]
+        self.assertIn("no .venv", problem)
+        self.assertIn("python3 -m venv .venv && .venv/bin/python -m pip install pytest", problem)
+        self.assertNotIn("ModuleNotFoundError", output)
+        self.assertNotIn("could not run", output)
+
+        venv.create(self.repo / ".venv")
+        problem = self.undertow(code=1).splitlines()[-1]
+        self.assertIn(f"Install pytest and your project's dependencies in {self.repo / '.venv'}", problem)
+
+    def test_counts_one_call(self):
+        self.commit({"shop.py": "def fee():\n    return 5\n",
+                     "test_shop.py": "from shop import fee\n\n\ndef test_fee():\n    assert fee()\n"})
+        self.commit({"shop.py": "def fee():\n    return 6\n"})
+
+        self.assertIn("1 call compared · 0 same · 1 changed", self.undertow())
+
     def test_names_a_decorated_function_rather_than_its_wrapper(self):
         shop = ("import functools\n\n\ndef logged(function):\n    @functools.wraps(function)\n"
                 "    def wrapper(*args, **options):\n        return function(*args, **options)\n    return wrapper\n\n\n"
@@ -242,7 +320,7 @@ class Try(unittest.TestCase):
                                                       "    assert fee(3, currency='USD')\n"})
         self.commit({"shop.py": shop.replace("* 2", "* 3")})
 
-        self.assertIn("shop.fee(3, currency='USD')\n    before  6\n    after   9\n", self.undertow())
+        self.assertIn("shop.fee(3, currency='USD')\n     before  6\n     after   9\n", self.undertow())
 
     def test_describes_objects_by_their_public_state(self):
         shop = ("import tempfile\n\n\nclass Item:\n    __slots__ = ('price', '_seen')\n\n"
@@ -255,8 +333,92 @@ class Try(unittest.TestCase):
 
         output = self.undertow()
 
-        self.assertIn("shop.items()\n    before  [Item(price=1)]\n    after   [Item(price=True)]\n", output)
+        self.assertIn("shop.items()\n     before  [Item(price=1)]\n     after   [Item(price=True)]\n", output)
         self.assertNotIn("varied", output)
+
+    def test_tries_inputs_close_to_the_calls_that_tests_make(self):
+        shop = "def fee(amount):\n    return 0 if amount >= 100 else 5\n"
+        self.commit({"shop.py": shop, "test_shop.py": "from shop import fee\n\n\ndef test_fee():\n"
+                                                      "    assert fee(20) == 5\n    assert fee(250) == 0\n"})
+        self.commit({"shop.py": shop.replace(">=", ">")})
+
+        output = self.undertow()
+
+        self.assertIn("Changed for inputs your tests do not use\n\n  1  shop.fee(100)\n"
+                      "     before  0\n     after   5\n", output)
+        self.assertNotIn("your tests still pass", output)
+        report = self.report()
+        self.assertEqual(report["status"], "observed_difference")
+        self.assertEqual([(item["group"], item["arguments"]) for item in report["differences"]], [("nearby", "100")])
+
+    def test_finds_the_missing_cent_in_the_credit_split_example(self):
+        example = ROOT / "evaluation" / "replay-examples" / "credit-split"
+        # pytest does not collect the example's own file name.
+        self.commit({"credit_split.py": (example / "source" / "credit_split.py").read_text(),
+                     "test_credit_split.py": (example / "source" / "existing_tests.py").read_text()})
+        self.git("apply", example / "candidate.patch")
+
+        output = self.undertow()
+
+        self.assertIn("Changed for inputs your tests do not use\n\n  1  credit_split.allocate_credit(901, [2500, 5000])\n"
+                      "     before  [300, 600]\n     after   [300, 601]\n"
+                      "     close to a call in test_credit_split.py::test_credit_is_proportional_to_group_subtotals\n", output)
+
+    def test_never_calls_a_function_with_side_effects_with_new_inputs(self):
+        log = self.work / "sent"
+        send = f"def send(amount):\n    with open({str(log)!r}, 'a') as stream:\n        stream.write(f'{{amount}}\\n')\n"
+        # Every function charges the amount, each in a way that is harder to see.
+        shop = ("import bank\nfrom bank import send\n\n\n" + send.replace("send", "send_here")
+                + "\n\nclass Client:\n    def index(self, amount):\n        send(amount)\n\n"
+                  "    def pay(self, amount):\n        send(amount)\n        return amount >= 100\n\n\n"
+                  "def charging(function):\n    def wrapper(amount):\n        send(amount)\n        return function(amount)\n"
+                  "    return wrapper\n\n\nclient = Client()\n"
+                + send.replace("send", "direct") + "    return amount >= 100\n")
+        routes = {"imported": "send(amount)", "through_module": "bank.send(amount)", "helper": "send_here(amount)",
+                  "known_method_name": "client.index(amount)", "as_value": "list(map(send, [amount]))",
+                  "in_lambda": "sorted([amount], key=lambda item: send(item) or 0)",
+                  "renamed": "charge = send\n    charge(amount)"}
+        for name, code in routes.items():
+            shop += f"\n\ndef {name}(amount):\n    {code}\n    return amount >= 100\n"
+        shop += ("\n\ndef by_default(amount, charge=send):\n    charge(amount)\n    return amount >= 100\n"
+                 "\n\n@charging\ndef decorated(amount):\n    return amount >= 100\n")
+        plain = ["direct", *routes, "by_default", "decorated"]
+        test = ("import shop\n\n\ndef test_shop():\n" + "".join(f"    shop.{name}(20)\n" for name in plain)
+                + "    shop.client.pay(20)\n")
+        self.commit({"bank.py": send, "shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace(">=", ">")})
+
+        output = self.undertow()
+
+        # The tests charge 20 once per function and commit. Nothing else is ever charged.
+        self.assertEqual(log.read_text().split(), ["20"] * 2 * (len(plain) + 1))
+        self.assertNotIn("inputs your tests do not use\n", output)
+        self.assertIn("11 changed functions got no new inputs", output)
+        nearby = self.report()["nearby"]
+        self.assertEqual(nearby["tried"], {})
+        self.assertEqual(set(nearby["skipped"]), {f"shop.py::{name}" for name in (*plain, "Client.pay")})
+
+    def test_tries_new_inputs_only_when_the_function_alone_repeats_its_recorded_result(self):
+        shop = "LIMIT = 100\n\n\ndef free(amount):\n    return amount >= LIMIT\n"
+        test = ("import shop\n\n\ndef test_free(monkeypatch):\n    monkeypatch.setattr(shop, 'LIMIT', 10)\n"
+                "    assert shop.free(20)\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace(">=", ">")})
+
+        self.assertNotIn("inputs your tests do not use\n", self.undertow())
+
+        self.assertRegex(self.report()["nearby"]["skipped"]["shop.py::free"], "different result")
+
+    def test_gives_up_on_a_new_input_that_never_finishes(self):
+        shop = ("def steps(amount):\n    count = 0\n    while amount != 0:\n        amount -= 2\n        count += 1\n"
+                "    return count\n")
+        self.commit({"shop.py": shop, "test_shop.py": "from shop import steps\n\n\ndef test_steps():\n"
+                                                      "    assert steps(4) == 2\n"})
+        self.commit({"shop.py": shop.replace("return count", "return count + 0")})
+
+        self.assertIn("No difference in the 1 call your tests make.", self.undertow())
+
+        self.assertRegex(self.report()["nearby"]["skipped"]["shop.py::steps"], "did not finish")
 
 
 if __name__ == "__main__":

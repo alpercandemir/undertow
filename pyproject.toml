@@ -24,13 +24,10 @@ include = [
   "/src/undertow", "/protocol", "/schema", "/examples",
   "/README.md", "/CHANGELOG.md", "/SECURITY.md", "/CONTRIBUTING.md", "/AGENTS.md", "/GLOSSARY.md", "/docs",
   "/actions", "/scripts", "/tests", "/.github/workflows",
-  # Include the examples and historical records linked by the guides. Keep new runs out.
-  "/evaluation/*.md", "/evaluation/evidence", "/evaluation/*.py", "/evaluation/baselines", "/evaluation/probes",
-  "/evaluation/historical.json", "/evaluation/click-options-pilot.json", "/evaluation/click-stdin-regression.json",
-  "/evaluation/replay-examples", "/evaluation/results/httpx-query-params", "/evaluation/results/click-probe",
-  "/evaluation/results/click-options-pilot.json", "/evaluation/results/click-stdin-copilot-adjudications.json",
-  "/evaluation/results/click-stdin-gemini", "/evaluation/results/historical-*.json",
-  "/evaluation/results/historical-gemini", "/evaluation/results/try-historical.json", "/evaluation/results/product-value", "/evaluation/results/v0.5.0",
+  # Include the evaluation linked by the guides. Keep new runs out.
+  "/evaluation/try.md", "/evaluation/try_benchmark.py", "/evaluation/historical.json",
+  "/evaluation/product-value-requirements.txt", "/evaluation/results/try-historical.json",
+  "/evaluation/replay-examples", "/evaluation/probes", "/evaluation/results/httpx-query-params",
 ]
 
 [tool.hatch.build.targets.wheel]

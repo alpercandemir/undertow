@@ -1,14 +1,12 @@
 # Replay a local HTTP service
 
-An order still returns 201 Created, but its discount changed from numeric zero to JSON null. Does the client treat those values differently? Replay the order against two commits, ignoring only the generated request ID. A reviewer decides which behavior to keep.
+An order still returns 201 Created, but its discount changed from `0` to `null`. Does the client treat those the same? Undertow starts the service from each commit, sends the same requests and compares the responses you select. It produces a report, not a test.
 
-Use Linux or macOS, Git with both revisions, Python 3.11+ and a trusted service that can accept a listening socket. The [order example](../examples/http-replay/) uses the Python standard library. No running server, database, credentials or external network is needed. Review the scenario and both revisions first. Use synthetic fixtures and public outputs in a disposable environment. Read [Security](../SECURITY.md) before running project code.
-
-For the installed CLI, follow the [local review guide](installation.md#review-your-branch) after creating the example commits below. This adapter supplies replay evidence only.
+You need a trusted service that can accept a listening socket. The [example](../examples/http-replay/) uses only the Python standard library. Undertow runs both commits with your permissions, so read the [security guidance](../SECURITY.md) and use synthetic data.
 
 ## Try the example
 
-Run from the Undertow checkout with the [Python environment](../AGENTS.md#checks-from-the-repository-root) active. Replay needs jsonschema 4.25.1 and PyYAML 6.0.3.
+Run this from the Undertow root with the [Python environment](../AGENTS.md#checks-from-the-repository-root) active.
 
 ```sh
 demo=$(mktemp -d)
@@ -34,9 +32,9 @@ python3 -IB actions/behavior-replay/http_replay.py \
 cat "$demo/create/report.json"
 ```
 
-Look for one `confirmed_difference`. The ordered responses under `observation.returned` contain status 201 and `{"discount":0}` on base, then status 201 and `{"discount":null}` on head. The ID disappears before repeats. Without the ignore rule a fresh ID makes this case unstable.
+Expect one `confirmed_difference`. Both sides return 201, with `{"discount":0}` on base and `{"discount":null}` on head. The configuration ignores the generated request ID, which would otherwise make the case unstable.
 
-Now retrieve the order. Append a second step to the same case in the reviewed file, leaving both commits intact.
+To check what was stored, add a second step to the same case and run again.
 
 ```sh
 cat >> "$repo/undertow.yml" <<'YAML'
@@ -54,7 +52,7 @@ done
 cmp "$demo/read/report.json" "$demo/repeat/report.json"
 ```
 
-Expect one case, one finding and two responses on each side. The read returns 200 with the discount stored by the create step. Both full runs should have the same evidence ID. The shorter create-only case has a different ID.
+Expect one finding with two responses on each side. Both runs give the same evidence ID.
 
 ## Configure undertow.yml
 
@@ -77,7 +75,7 @@ cases:
         ignore_json: [request_id]
 ```
 
-The [schema](../schema/undertow-v1.schema.json) and [common YAML rules](command-replay.md#configure-one-scenario) apply. Choose only the `http` adapter in this file. The checkout validates the target working tree's file or an explicit `--config` path once before calling Git. Use `--against` for the reference and `--head` for the candidate (default HEAD). Replay compares their single merge base with the exact candidate. The target may have uncommitted edits. Only the reviewed configuration can come from those edits.
+The [common YAML rules](command-replay.md#configure-one-scenario) apply.
 
 | Setting | Meaning |
 | --- | --- |
@@ -93,23 +91,19 @@ The [schema](../schema/undertow-v1.schema.json) and [common YAML rules](command-
 
 ### Select public response fields
 
-Every step compares status, including application errors such as 404 and 500. Without `response`, only status counts. Configure each step separately.
+Every step compares the status, including 404 and 500. Add a `response` to a step to compare more.
 
-- `headers: [Content-Type, X-Mode]` selects up to 16 names. Names compare case-insensitively. Evidence uses lowercase keys and ordered lists of values. An absent header yields an empty list. Names containing cookie, auth, token, key or secret are rejected.
-- `body: text` compares exact UTF-8, preserving spaces and newlines. `body: json` compares a complete JSON value. Object order does not matter. Array order, missing fields, null, false, 0 and 0.0 remain distinct. Duplicate JSON keys and unsupported numbers invalidate a response.
-- With JSON, `fields: [discount]` retains just the named top-level properties of an object. A missing field remains absent. Alternatively `ignore_json: [request_id]` drops those exact scalar properties, leaving nested names intact. A rule that would discard an object, array or every field makes the case unavailable. Use 1–8 unique names starting with a letter or underscore, followed by letters, digits, underscores or hyphens, up to 80 ASCII characters. No wildcards or paths.
+- **`headers: [Content-Type]`** selects up to 16 names, ignoring case. A missing header gives an empty list. Names that contain cookie, auth, token, key or secret are rejected.
+- **`body: text`** compares exact UTF-8. **`body: json`** compares a JSON value, where object order does not matter but array order, missing fields and types do.
+- **`fields: [discount]`** keeps only the named top-level properties. **`ignore_json: [request_id]`** drops exactly those scalar properties. Use one or the other, with 1–8 names. A rule that would drop an object, an array or every field makes the case unavailable.
 
 ## Service lifetime and evidence
 
-Undertow binds and listens on 127.0.0.1 with a kernel-assigned port. Adopt the already listening descriptor in `UNDERTOW_FD` as in [orders.py](../examples/http-replay/orders.py). Keep the service in the foreground. Store mutable fixtures in the empty directory `UNDERTOW_STATE`. The service also receives PATH, LC_ALL, HOME and TMPDIR. Every case gets a new process group, project copy, home, temporary directory, fixture directory and listener. Steps share service state within the case. Each repeat and each isolated confirmation prepares a fresh copy from the selected commit.
+Undertow listens on a free port of 127.0.0.1 and passes the open socket to the service in `UNDERTOW_FD`, as in [orders.py](../examples/http-replay/orders.py). Keep the service in the foreground. Store changing data in the empty directory `UNDERTOW_STATE`. Every case gets a new process, project copy, home and state directory. Steps within a case share the service.
 
-The client connects directly to the reserved socket and rejects redirects, including during readiness. It has no configurable host. All steps must complete. An infrastructure failure discards partial responses. An adapter call has at most eight seconds including copying and preparation, with 250 ms reserved by the worker for cleanup and the reply. Replay has 45 seconds overall. Normal completion, errors, timeouts and handled interruptions kill the service group, wait for the direct child and remove temporary state. These measures cannot contain detached processes, a forced kill of Undertow or external writes and requests by project code.
+All steps must complete, or the partial responses are discarded. The client connects only to that socket and rejects redirects. The usual [time limits](behavior-replay.md#time-limits-and-isolation) apply, including preparation. Detached processes and external requests made by the project are not contained.
 
-Use a fresh `--output` directory. HTTP report version 1 (`kind: http`) is independent of configuration and protocol versions. Inspect `report.json` and `summary.md` for both commit IDs, [coverage and case dispositions](behavior-replay.md#coverage), ordered response rules and confirmed observations. Service logs, arguments, paths and request payloads stay out of the evidence. **Selected responses are public**, including any echoed data. Use only shareable names, inputs and outputs. Hashes can reveal guessable inputs. Keep the reviewed configuration privately for reproduction.
-
-The scenario records its name and the canonical SHA-256 of its v1 definition. Each case has its ID and the hash of `{"steps": [...]}` with [JSON request key order](architecture.md#evidence-and-identity) included for multi-key objects. Each finding hashes its saved fields excluding `evidence_id`, including those identities, both exact commits and observations, using [canonical JSON](behavior-replay.md#behavior-report-schema). Reuse the same commits, settings and tools to repeat a review. Exit 0 means a finding or a comparable run without a target diagnostic, 1 means unavailable and 2 means invalid usage or configuration. HTTP replay has no test export.
-
-Chunked HTTP/1 responses require hexadecimal sizes, CRLF delimiters, a zero-sized final chunk and a complete trailer section ending in a blank line. This applies to readiness and status-only requests too. The client bounds chunk size lines and trailers together to 64 KiB, separately from the 64 KiB decoded body. It discards trailers and marks chunk extensions unsupported. An incomplete step makes the whole sequence unavailable.
+**Selected responses are public**, including any echoed data. Logs, arguments, paths and request payloads stay out of the report and appear only as hashes, which can reveal guessable inputs. [Statuses, coverage](behavior-replay.md#read-the-result) and [evidence IDs](behavior-replay.md#behavior-report-schema) work as they do for Python, with [request key order](architecture.md#evidence-and-identity) included in the ID.
 
 ## Troubleshooting
 

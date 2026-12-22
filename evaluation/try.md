@@ -1,6 +1,6 @@
 # What a project's own tests reveal
 
-`undertow try` takes no input. We ran it on the 20 frozen Click and HTTPX pull requests from the [historical benchmark](benchmark.md), which label 18 behavior changes. The run used Python 3.12.13 on macOS on 22 December 2026. [Recorded reports](results/try-historical.json) · [Labels](historical.json) · [Runner](try_benchmark.py)
+`undertow try` takes no input. We ran it on the 20 frozen Click and HTTPX pull requests from the [historical benchmark](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md), which label 18 behavior changes. The run used Python 3.12.13 on macOS on 22 December 2026. [Recorded reports](results/try-historical.json) · [Labels](historical.json) · [Runner](try_benchmark.py)
 
 The recorded reports replace made-up logins from the HTTPX tests with `<redacted>`.
 
@@ -11,7 +11,7 @@ The recorded reports replace made-up logins from the HTTPX tests with `<redacted
 | **`undertow try`** | **None** | **14 / 18** | **0 / 4** |
 | GitHub Copilot CLI, reading the source | A review prompt | 17 / 18 | 1 / 4 |
 
-The first, second and fourth rows come from the [earlier runs](benchmark.md). Copilot saw more of the labels. It read the code and described what should happen, and [27 of its 39 examples](benchmark.md#november-24-results) were accurate. Undertow reports only results that both commits produced and then produced again.
+The first, second and fourth rows come from the [earlier runs](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md). Copilot saw more of the labels. It read the code and described what should happen, and [27 of its 39 examples](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md#november-24-results) were accurate. Undertow reports only results that both commits produced and then produced again.
 
 ## What it saw
 
@@ -32,13 +32,31 @@ A comparison took 6 to 26 seconds and covered between 4,249 and 8,707 calls.
 - One reviewer, an AI assistant that also wrote the command, matched the reports to the labels. No maintainer has checked them.
 - Most labels were visible because the pull request included a test for its own change. A change without tests gives Undertow less to observe.
 - Both projects have thorough suites. Expect less from a project with few tests. Undertow names changed functions that no test reached.
-- Of the [five replay examples](replay-examples/README.md), it finds only `stock-feed`. The other four depend on inputs that no existing test uses.
+- Of the [five replay examples](replay-examples/README.md), it finds `stock-feed` through the tests and `credit-split` through a nearby input. The other three change methods, which it does not try with new inputs.
+
+## Inputs close to the tests
+
+The recorded reports predate [nearby inputs](../docs/architecture.md#inputs-close-to-observed-calls). We ran the four control pull requests again with them on 22 December 2026. All four still report no difference. That says little about false reports, because no function in them passed the safety check and no new input was tried.
+
+Reading the source of all 20 pull requests shows how far the feature reaches.
+
+| Functions | Number | Pass the safety check |
+| --- | ---: | ---: |
+| Changed in the 20 pull requests | 32 | 1 |
+| All of Click at `1a4d8c1` | 440 | 4 |
+| All of HTTPX at `41597ad` | 430 | 11 |
+
+Of the 32 changed functions, 26 are methods. The one that passes is `percent_encoded` in HTTPX #3373, whose labels the tests already showed. **So nearby inputs add no label here, and the result stays at 14 of 18.** They help projects that keep calculations in standalone functions, such as `credit-split`. We have not measured how common those are.
 
 ## Repeat it
 
-Prepare the [bare repositories](competitive-pilot.md#prepare-the-repositories). Then run this from the Undertow root.
+Run this from the Undertow root.
 
 ```sh
+mkdir -p .undertow/eval-repos/pallets .undertow/eval-repos/encode
+git clone --bare https://github.com/pallets/click.git .undertow/eval-repos/pallets/click.git
+git clone --bare https://github.com/encode/httpx.git .undertow/eval-repos/encode/httpx.git
+
 work=$(mktemp -d)
 uv venv --python 3.12 "$work/venv"
 uv pip install --python "$work/venv/bin/python" -r evaluation/product-value-requirements.txt .

@@ -8,10 +8,9 @@ import subprocess
 import sys
 import textwrap
 
-from fixtures import ACTION, GitReviewTest
+from fixtures import REPLAY, GitReviewTest
 
 
-REPLAY = ACTION.parent / "behavior-replay"
 BASE = """def quote(value):
     if value is None:
         return object()

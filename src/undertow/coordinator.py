@@ -169,7 +169,7 @@ def replay(adapter, trees, plans=None, *, limit=1, repeats=2, evidence_id=invoca
 
 
 def verify_and_save(adapter, trees, expectation, draft, destination, *, include_proofs=False):
-    """Publish only the source bound to two proofs. Keep the decision record first."""
+    """Save only the source bound to two proofs. Write the verification record first."""
     finding = expectation["finding"]
     proofs = {"expectation": expectation, "draft": draft}
     outcomes = {}

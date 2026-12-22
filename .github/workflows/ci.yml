@@ -41,7 +41,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-          fetch-depth: 0 # The evaluation test loads a pinned worker from Git history.
       - name: Run regression tests
         run: |
           python3 -m venv "$RUNNER_TEMP/undertow-tests"
@@ -92,7 +91,6 @@ jobs:
           python3 -B tests/test_adapter_contract.py python3 -IB "$PWD/tests/javascript_contract.py"
           python3 -B -m unittest discover -s tests -p 'test_javascript*.py' -v
           python3 -B -m unittest discover -s tests -p test_automatic.py -k native -k overlap -k malformed -v
-          python3 -B -m unittest discover -s tests -p test_adoption.py -k native -k javascript -v
       - name: Build from source and check the installed CLI
         run: |
           python3 -m venv "$RUNNER_TEMP/undertow-build"
