@@ -47,7 +47,7 @@ We put 400 small bugs into Click, sqlparse, boltons and structlog, one at a time
 
 **It depends on the project.** Undertow does well when tests call functions that return values, as in marshmallow and tomlkit. It showed nothing in Requests, where three of four changes sit behind a local test server. It also showed nothing in Rich, where some results go to a stream and a bug in Undertow, now fixed, hid others.
 
-We wrote down what each pull request changes before the first run and have not edited those lists since. Later fixes do not count here, because a fix cannot be judged by the case that inspired it. Every hit and miss is in the [first](evaluation/heldout.md) and [second](evaluation/heldout-2.md) evaluation.
+We wrote down what each pull request changes before the first run and have not edited those lists since. Later fixes do not count here, because a fix cannot be judged by the case that inspired it. One of them removes the cause of two of the three false alarms. Every hit and miss is in the [first](evaluation/heldout.md) and [second](evaluation/heldout-2.md) evaluation.
 
 > **Read these numbers with care.** An AI assistant that also works on Undertow chose the projects, wrote the lists and scored the results. No maintainer of these projects has checked them.
 
@@ -56,12 +56,12 @@ We wrote down what each pull request changes before the first run and have not e
 You need Git, and a project that runs its tests with pytest on Python 3.12 or later, on Linux or macOS. Undertow runs your code with your permissions, so [use it on code you trust](SECURITY.md#local-trial).
 
 ```sh
-uv tool install git+https://github.com/alpercandemir/undertow@v0.10.0
+uv tool install git+https://github.com/alpercandemir/undertow@v0.11.0
 cd your-project
 undertow try
 ```
 
-Run it before you commit. It includes uncommitted work and uses your project's `.venv`. Your tests run at least twice, so a comparison with 0.10.0 took between 10 seconds and 4 minutes in our evaluations. [Install without uv, options and output](docs/installation.md)
+Run it before you commit. It includes uncommitted work and uses your project's `.venv`. Your tests run at least twice, so a comparison took between 10 seconds and 4 minutes in our evaluations. [Install without uv, options and output](docs/installation.md)
 
 **Keep a result as a test.** Findings are numbered. `undertow keep old 1` saves the old result of finding 1 as a normal pytest test, but only after the test passes on the old code and fails on the new. It works for functions called with plain values, not for methods. [Details](docs/installation.md#keep-a-result-as-a-test)
 
@@ -71,8 +71,8 @@ Run it before you commit. It includes uncommitted work and uses your project's `
 
 - **Calls that no test makes.** It names changed functions that no test reached. For some simple functions it also tries [inputs close to the tested ones](docs/architecture.md#inputs-close-to-observed-calls).
 - **Effects that are not results.** Text written to a stream or file, timing, log output and exception messages are not compared.
-- **Results that vary.** Random values and dates differ on every run, so they are left out. In 0.10.0 this includes calls to a local server on a random port. Values that come back in a different order each time can still look like a change in 0.10.0.
-- **Calls whose input changed.** If a model gets a new field, the old and the new call no longer match. Undertow lists them and shows both results, but you have to judge them. 0.10.0 skips them without a word.
+- **Results that vary.** Random values and dates differ on every run, so they are left out. If a test calls the same function from several threads, their order can vary and [look like a change](evaluation/injected-bugs.md#false-report) in 0.11.0.
+- **Calls whose input changed.** If a model gets a new field, the old and the new call no longer match. Undertow lists them and shows both results, but you have to judge them.
 - **Changes behind a broken test.** Tests that fail on both versions are listed. A long list usually means that a dependency is missing.
 
 For calls that no test makes, you can [write the inputs yourself](docs/installation.md#first-review). That also works for [JavaScript and TypeScript](docs/javascript-replay.md), [commands](docs/command-replay.md) and [local HTTP services](docs/http-replay.md).
