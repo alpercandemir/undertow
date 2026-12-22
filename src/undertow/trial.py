@@ -16,13 +16,14 @@ from .git import environment, snapshots, uncommitted
 from .onboarding import commits
 from .python import nearby
 from .python.draft import Unwritable, draft
-from .python.recorder import is_test, NO_PYTEST
+from .python.recorder import is_test, MAX_CALLS, NO_PYTEST
 from .python.version_file import share
 
 RECORDER = Path(__file__).parent / "python" / "recorder.py"
 RUN_SECONDS = 600
 NOT_STARTED = 4  # pytest.ExitCode.USAGE_ERROR, also used for a conftest.py that cannot be imported
 ORDER_REPEATS = 5  # more runs for results that differ only in order
+REPEATED = 300  # tests to select by name
 NEARBY_SECONDS = 10  # per function and commit
 RECORDED, NEW_INPUTS = 20, 200  # per function
 SHOWN = 10  # functions per group
@@ -133,28 +134,76 @@ def not_started(printed, project):
     return os.path.relpath(conftest[1], project) if conftest else "pytest", reason.removeprefix("E ").strip()[:300]
 
 
+def counterpart(name, before, after):
+    """Find the function that one test calls instead of an old one. It may have moved to another file."""
+    if name in after:
+        return name
+    moved = [other for other in after if other not in before and other.split("::")[1] == name.split("::")[1]]
+    return moved[0] if len(moved) == 1 else None
+
+
 def pairs(base, head):
     """Match the calls each test made with equal inputs on both commits."""
     for test, functions in base["calls"].items():
+        others = head["calls"].get(test, {})
         for name, calls in functions.items():
-            others = head["calls"].get(test, {}).get(name, [])
-            for index, ((arguments, before), (other, after)) in enumerate(zip(calls, others)):
-                if arguments == other and before is not None and after is not None:
+            other = counterpart(name, functions, others)
+            moved = {"moved_to": other.split("::")[0]} if other not in (name, None) else {}
+            for index, ((arguments, before, cut), (now, after, short)) in enumerate(zip(calls, others.get(other, []))):
+                if arguments == now:
                     yield {"function": name, "arguments": arguments, "before": before, "after": after,
-                           "test": test, "index": index}
+                           "test": test, "index": index, **moved}, cut or short
+
+
+def beyond_limit(base, head):
+    """Find functions that one test calls more often than the recorder writes down."""
+    for test, functions in base["omitted"].items():
+        for name, count in functions.items():
+            yield {"function": name, "test": test, "calls": count, "reason": "too_many_calls"}
+
+
+def stops(test, problems):
+    """Tell whether a test has a problem, or the file or folder that holds it."""
+    return any(test[:end.start()] in problems for end in re.finditer("::|/|$", test))
+
+
+def unmatched(base, head):
+    """Find old calls that have no equal call on the new commit, in tests that both commits complete."""
+    for test, functions in base["calls"].items():
+        if not head["tests"] or stops(test, base["problems"]) or stops(test, head["problems"]):
+            continue  # The output lists these tests.
+        others = head["calls"].get(test, {})
+        for name, calls in functions.items():
+            answers = others.get(counterpart(name, functions, others), [])
+            for index, (arguments, before, _) in enumerate(calls):
+                found = {"function": name, "test": test, "index": index, "calls": 1}
+                if index >= len(answers):
+                    yield {**found, "reason": "not_called"}
+                elif arguments != answers[index][0]:
+                    yield {**found, "reason": "input_changed", "before": (arguments, before),
+                           "after": tuple(answers[index][:2])}
+
+
+def inputs(observed, item):
+    """List what one test passed to one function."""
+    return [arguments for arguments, *_ in observed["calls"].get(item["test"], {}).get(item["function"], [])]
 
 
 def differences(base, head, source):
-    """Equal inputs with different results are candidates."""
-    same, changed = 0, []
-    for call in pairs(base, head):
+    """Equal inputs with different results are candidates. A result that was cut short cannot count as the same."""
+    same, changed, cut = 0, [], []
+    for call, short in pairs(base, head):
         if call["before"] == call["after"]:
-            same += 1
+            if short:
+                cut.append({"function": call["function"], "test": call["test"], "index": call["index"], "calls": 1,
+                            "reason": "result_too_large"})
+            else:
+                same += 1
             continue
         group = ("new_test" if source == "new" else
                  "caught" if head["tests"].get(call["test"]) == "failed" else "missed")
         changed.append({"group": group, **call})
-    return same, changed
+    return same, changed, cut
 
 
 def reordered(item):
@@ -162,26 +211,42 @@ def reordered(item):
     return sorted(item["before"]) == sorted(item["after"])
 
 
+def selected(tests, after):
+    """Choose what to run again. Select a whole file when it has a test that only one commit knows.
+
+    pytest runs nothing if it cannot find one of the tests, and a command line cannot hold thousands of names.
+    """
+    whole = {test.split("::")[0]: None for test in tests if test not in after["tests"] or len(tests) > REPEATED}
+    return [*whole, *(test for test in tests if test.split("::")[0] not in whole)]
+
+
 def compare(python, old, new, source, selection=()):
     """Observe both trees, then repeat only the tests that showed a difference."""
     def observe(tests):
         return record(python, old, "the old commit", tests), record(python, new, "the new commit", tests)
 
-    def confirmed(items):
-        if not items:
-            return []
-        again = differences(*observe(list(dict.fromkeys(item["test"] for item in items))), source)[1]
-        return [item for item in items if item in again]
+    def repeat(items):
+        return observe(selected({item["test"]: None for item in items}, after)) if items else ({"calls": {}},) * 2
+
+    def confirmed(items, again):
+        seen = {tuple(item.items()) for item in differences(*again, source)[1]} if items else ()
+        return [item for item in items if tuple(item.items()) in seen]
 
     before, after = observe(selection)
-    same, candidates = differences(before, after, source)
-    changed = confirmed(candidates)
+    same, candidates, cut = differences(before, after, source)
+    alone = list(unmatched(before, after))
+    again = repeat(candidates + alone)
+    changed = confirmed(candidates, again)
+    # A call belongs in the report only if its inputs do not vary by themselves.
+    skipped = [item for item in alone if all(inputs(first, item) == inputs(second, item)
+                                             for first, second in zip((before, after), again))]
     # Two items have only two orders, so the same difference can appear twice by chance.
     doubtful = [item for item in changed if reordered(item)]
     for _ in range(ORDER_REPEATS):
-        doubtful = confirmed(doubtful)
+        doubtful = confirmed(doubtful, repeat(doubtful))
     changed = [item for item in changed if item in doubtful or not reordered(item)]
-    return before, after, {"same": same, "changed": changed, "varied": len(candidates) - len(changed)}
+    return before, after, {"same": same, "changed": changed, "skipped": [*skipped, *cut, *beyond_limit(before, after)],
+                           "varied": len(candidates) + len(alone) - len(changed) - len(skipped)}
 
 
 def stopped(before, after):
@@ -247,10 +312,13 @@ def compute(python, source, name, inputs):
 
 
 def try_nearby(python, old, new, function, calls, used):
-    """Compare one function on inputs close to its recorded calls. Return how many were tried and what changed."""
-    path, name = function.split("::")
+    """Compare one function on inputs close to its recorded calls. Return how many were tried and what changed.
+
+    old and new are the files that hold the function on each commit.
+    """
+    name = function.split("::")[1]
     try:
-        sources = [nearby.extract(ast.parse((tree / path).read_bytes()), name) for tree in (old, new)]
+        sources = [nearby.extract(ast.parse(path.read_bytes()), name) for path in (old, new)]
     except (OSError, SyntaxError, RecursionError):
         raise nearby.Unsure("could not be read") from None
     if sources[0] == sources[1]:
@@ -285,16 +353,17 @@ def beyond_tests(python, old, new, observed, reported):
         for run in runs:
             for functions_called in run["calls"].values():
                 for function, records in functions_called.items():
-                    used.setdefault(function, set()).update(arguments for arguments, _ in records)
-        for call in pairs(*runs):
+                    used.setdefault(function, set()).update(arguments for arguments, *_ in records)
+        for call, _ in pairs(*runs):
             calls.setdefault(call["function"], {}).setdefault(call["arguments"], call)
     tried, changed, skipped = {}, [], {}
     for function in sorted(calls.keys() - reported):
         path, name = function.split("::")
+        moved = next(iter(calls[function].values())).get("moved_to", path)
         try:
-            count, found = try_nearby(python, old, new, function, calls[function], used[function])
+            count, found = try_nearby(python, old / path, new / moved, function, calls[function], used[function])
         except nearby.Unsure as reason:
-            if functions(old / path).get(name) != functions(new / path).get(name):
+            if functions(old / path).get(name) != functions(new / moved).get(name):
                 skipped[function] = str(reason)
             continue
         if count:
@@ -310,6 +379,24 @@ def distinct(changed):
         key = item["function"], item["arguments"], item["before"], item["after"]
         findings.setdefault(key, item)
     return list(findings.values())
+
+
+def not_compared(skipped):
+    """Collect calls without a full comparison by function and reason. Put those whose result also differs first."""
+    def differs(item):
+        return "after" in item and item["before"][1] != item["after"][1]
+
+    grouped = {}
+    for item in sorted({tuple(item.items()): item for item in skipped}.values(), key=differs, reverse=True):
+        grouped.setdefault((item["function"], item["reason"]), []).append(item)
+    found = []
+    for (function, reason), items in grouped.items():
+        found.append({"function": function, "reason": reason, "calls": sum(item["calls"] for item in items),
+                      "test": items[0]["test"]})
+        if reason == "input_changed":
+            for side in ("before", "after"):
+                found[-1][side] = dict(zip(("arguments", "result"), items[0][side]))
+    return found
 
 
 def label(function):
@@ -366,7 +453,8 @@ def show(findings):
             arguments = finding["arguments"] if nearby_input else shorten(finding["arguments"] or "")
             arguments = "" if finding["arguments"] is None else f"({arguments})"
             origin = "close to a call in" if nearby_input else "seen in"
-            print(f"\n{finding['number']:>3}  {label(function)}{arguments}\n"
+            moved = f", now in {finding['moved_to']}" if "moved_to" in finding else ""
+            print(f"\n{finding['number']:>3}  {label(function)}{arguments}{moved}\n"
                   f"     before  {shorten(finding['before'], start, end)}\n"
                   f"     after   {shorten(finding['after'], start, end)}\n     {origin} {shorten(finding['test'])}")
             if len(members) > 1:
@@ -375,6 +463,27 @@ def show(findings):
             print(f"\n     {label(function)} also changed in {others} other way{'s' * (others != 1)}")
     if len(grouped) > SHOWN:
         print(f"\n     {len(grouped) - SHOWN} more functions changed")
+
+
+def called(side, other):
+    """Write a call and its result on one line, around the part of the input that differs."""
+    result, (mine, others) = side["result"], (item["arguments"] or "" for item in (side, other))
+    return (f"({shorten(mine, *core(mine, others))}) " + "gives " * (not result.startswith(("raises ", "yields ")))
+            + shorten(result))
+
+
+def explain(item):
+    """Say in a few words why calls could not be fully compared."""
+    count = item["calls"]
+    calls = f"{label(item['function'])}  {count} call{'s' * (count != 1)}"
+    if item["reason"] == "not_called":
+        return f"{calls} {'is' if count == 1 else 'are'} no longer made, for example in {shorten(item['test'])}"
+    if item["reason"] == "too_many_calls":
+        return f"{calls} came after the first {MAX_CALLS} in the same test"
+    if item["reason"] == "result_too_large":
+        return f"{calls} gave a result too large to read to its end. The part that was read is the same."
+    before, after = item["before"], item["after"]
+    return f"{calls} got a different input\n     before  {called(before, after)}\n     after   {called(after, before)}"
 
 
 def listed(title, lines):
@@ -399,30 +508,35 @@ def display(report):
     listed("Tests that fail on both versions, so they can hide a change",
            [f"{item['test']}  {shorten(item['reason'])}" for item in report["failing"]])
     listed("Changed, but no test reached it", [label(name) for name in report["not_run"]])
+    listed("Not fully compared, so a change can hide here", [explain(item) for item in report["not_compared"]])
     for path in report["version_files"]["missing"]:
         if any(Path(path).stem in item["reason"] for item in (*report["stopped"], *report["failing"])):
             print(f"\n{path} does not exist. Your build tool writes it and no commit contains it. Install the project "
                   "from this folder, for example with uv sync or pip install --editable ., then run undertow try again.")
-    same, changed, varied = (report["calls"][name] for name in ("same", "changed", "varied"))
+    same, changed, varied, skipped = (report["calls"][name] for name in ("same", "changed", "varied", "not_compared"))
     tried, new = report["nearby"]["tried"], report["nearby"]["changed"]
     print()
     if changed:
-        print(f"{same + changed} call{'s' * (same + changed != 1)} compared · {same} same · {changed} changed")
+        print(f"{same + changed} call{'s' * (same + changed != 1)} compared · {same} same · {changed} changed"
+              + f" · {skipped} not fully compared" * bool(skipped))
     elif same:
-        print(f"No difference in the {same} call{'s' * (same != 1)} your tests make."
+        print(f"No difference in the {same} call{'s' * (same != 1)} "
+              + (f"that Undertow could compare. {skipped} more {'was' if skipped == 1 else 'were'} not fully compared."
+                 if skipped else "your tests make.")
               + " Other inputs may still differ." * (not new))
     elif report["status"] == "unavailable":
         print("No test ran on both commits, so there is nothing to compare." if not report["tests"] else
+              "Undertow could fully compare none of the calls your tests make. The list above says why." if skipped else
               "Your tests ran, but none called the project's code in a way Undertow could compare.")
     if tried:
         print(f"{sum(tried.values())} new inputs tried in {len(tried)} function{'s' * (len(tried) != 1)} without side "
               f"effects · {new} changed")
-    if skipped := len(report["nearby"]["skipped"]):
-        print(f"{skipped} changed function{'s' * (skipped != 1)} got no new inputs. The report says why.")
+    if untried := len(report["nearby"]["skipped"]):
+        print(f"{untried} changed function{'s' * (untried != 1)} got no new inputs. The report says why.")
     if changed or new:
         print("A change is not always a bug. You decide which ones you meant.")
     if varied:
-        print(f"{varied} result{'s' * (varied != 1)} varied between runs and {'were' if varied != 1 else 'was'} left out.")
+        print(f"{varied} call{'s' * (varied != 1)} varied between runs and {'was' if varied == 1 else 'were'} left out.")
 
 
 def parsed(trees, path):
@@ -481,17 +595,19 @@ def run(args):
             observed.append((earlier, latest))
         changed = [item for result in results for item in result["changed"]]
         same = sum(result["same"] for result in results)
+        skipped = not_compared(item for result in results for item in result["skipped"])
         extra, beyond = beyond_tests(python, old, new, observed, {item["function"] for item in changed})
         report = {"schema_version": 1, "kind": "observed_calls", "status": "unavailable",
                   "base": {"sha": base}, "head": {"sha": head, "uncommitted": bool(temporary)},
                   "version_files": {"shared": shared, "missing": missing},
                   "tests": len(before["tests"]),
                   "calls": {"same": same, "changed": len(changed),
-                            "varied": sum(result["varied"] for result in results)},
+                            "varied": sum(result["varied"] for result in results),
+                            "not_compared": sum(item["calls"] for item in skipped)},
                   "nearby": extra,
                   "differences": distinct(changed) + beyond, "stopped": stopped(before, after),
                   "failing": failing(observed),
-                  "not_run": list(not_run(old, new, executed))}
+                  "not_run": list(not_run(old, new, executed)), "not_compared": skipped}
         number(report["differences"])
         example = keepable(report["differences"], (old, new))
     if changed or beyond or report["stopped"]:

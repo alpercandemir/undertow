@@ -271,6 +271,104 @@ class Try(TrialProject):
         self.assertLess(max(map(len, output.splitlines())), 140)
         self.assertEqual(len(self.report()["differences"]), 5)
 
+    def test_says_when_a_changed_input_prevents_a_comparison(self):
+        shop = ("from dataclasses import dataclass\n\n\n@dataclass\nclass Order:\n    total: int\n\n\n"
+                "def fee(order):\n    return 0 if order.total >= 100 else 5\n\n\ndef code():\n    return 'x'\n\n\n"
+                "def check(number):\n    return True\n")
+        test = ("import random\nfrom shop import check, code, fee, Order\n\n\ndef test_fee():\n"
+                "    assert fee(Order(20)) == 5\n    assert fee(Order(100)) in (0, 5) and code()\n\n\n"
+                "def test_check():\n    assert check(random.SystemRandom().random())\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("total: int", "total: int\n    note: str = ''").replace(">=", ">")})
+
+        output = self.undertow()
+
+        self.assertIn("Not fully compared, so a change can hide here\n\n"
+                      "  shop.fee  2 calls got a different input\n"
+                      "     before  (Order(total=100)) gives 0\n"
+                      "     after   (Order(total=100, note='')) gives 5\n", output)
+        self.assertIn("No difference in the 1 call that Undertow could compare. 2 more were not fully compared.", output)
+        self.assertNotIn("shop.check", output)
+        self.assertIn("1 call varied between runs and was left out.", output)
+        report = self.report()
+        self.assertEqual(report["calls"], {"same": 1, "changed": 0, "varied": 1, "not_compared": 2})
+        self.assertEqual(report["not_compared"], [{
+            "function": "shop.py::fee", "reason": "input_changed", "calls": 2, "test": "test_shop.py::test_fee",
+            "before": {"arguments": "Order(total=100)", "result": "0"},
+            "after": {"arguments": "Order(total=100, note='')", "result": "5"}}])
+
+    def test_compares_a_function_that_moved_to_another_file(self):
+        shop = "def fee(amount):\n    return 0 if amount >= 100 else 5\n"
+        self.commit({"shop.py": shop, "test_shop.py": "import shop\n\n\ndef test_fee():\n    assert shop.fee(100) in (0, 5)\n"})
+        self.commit({"shop.py": "from billing import fee\n", "billing.py": shop.replace(">=", ">")})
+
+        output = self.undertow()
+
+        self.assertIn("your tests still pass", output)
+        self.assertIn("shop.fee(100), now in billing.py\n     before  0\n     after   5\n", output)
+        self.assertIn("def test_fee_kept():\n      assert fee(100) == 5\n", self.undertow("new", command="keep"))
+
+    def test_tries_inputs_close_to_the_tested_ones_in_a_function_that_moved(self):
+        shop = "def fee(amount):\n    return 0 if amount >= 100 else 5\n"
+        self.commit({"shop.py": shop, "test_shop.py": "import shop\n\n\ndef test_fee():\n    assert shop.fee(20) == 5\n"})
+        self.commit({"shop.py": "from billing import fee\n", "billing.py": shop.replace(">=", ">")})
+
+        output = self.undertow()
+
+        self.assertIn("Changed for inputs your tests do not use", output)
+        self.assertIn("shop.fee(100), now in billing.py\n     before  0\n     after   5\n", output)
+
+    def test_leaves_out_inputs_that_change_order_by_themselves(self):
+        # The number of the run decides the order, as a random shuffle could. The runs alternate between the commits,
+        # so the first call differs twice in the same way by chance.
+        runs = self.work / "runs"
+        runs.touch()
+        shop = ("from pathlib import Path\n\nRUNS = Path(" + repr(str(runs)) + ")\nRUNS.write_text(RUNS.read_text() + '.')\n"
+                "ORDER = ['', 'abc', 'bac', 'acb', 'bca'][len(RUNS.read_text())]\n\n\n"
+                "def step(name):\n    return 1\n\n\ndef fee():\n    return 5\n")
+        test = "import shop\n\n\ndef test_order():\n    assert all(map(shop.step, shop.ORDER)) and shop.fee()\n"
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("return 5", "return 4 + 1")})
+
+        output = self.undertow()
+
+        self.assertNotIn("Not fully compared", output)
+        self.assertIn("2 calls varied between runs", output)
+
+    def test_names_functions_that_a_test_no_longer_calls(self):
+        shop = "def tax():\n    return 1\n\n\ndef fee():\n    return 5\n\n\ndef names():\n    return ['a', 'b']\n"
+        test = ("import pytest\nimport shop\n\n\ndef test_fee():\n    for name in ('tax', 'fee'):\n"
+                "        assert getattr(shop, name, int)() in (0, 5, 1)\n\n\n"
+                "@pytest.mark.parametrize('name', shop.names())\ndef test_name(name):\n    assert shop.fee()\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("def tax():\n    return 1\n\n\n", "").replace(", 'b'", "")})
+
+        output = self.undertow()
+
+        self.assertIn("  shop.tax  1 call is no longer made, for example in test_shop.py::test_fee\n"
+                      "  shop.fee  1 call is no longer made, for example in test_shop.py::test_name[b]\n", output)
+        self.assertIn("No difference in the 2 calls that Undertow could compare.", output)
+
+    def test_repeats_more_tests_than_a_command_line_can_hold(self):
+        shop = "def fee(number):\n    return 5\n"
+        test = ("import pytest\nfrom shop import fee\n\n\n@pytest.mark.parametrize('number', range(1_100), "
+                "ids=lambda number: f'{number:02000}')\ndef test_fee(number):\n    assert fee(number)\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("5", "6")})
+
+        self.assertIn("1100 calls compared · 0 same · 1100 changed", self.undertow())
+
+    def test_lists_the_reason_when_no_call_could_be_compared(self):
+        shop = "def fee():\n    return 5\n"
+        self.commit({"shop.py": shop, "test_shop.py": "import shop\n\n\ndef test_fee():\n"
+                                                      "    assert getattr(shop, 'fee', int)() in (0, 5)\n"})
+        self.commit({"shop.py": "def charge():\n    return 6\n"})
+
+        output = self.undertow(code=1)
+
+        self.assertIn("shop.fee  1 call is no longer made", output)
+        self.assertIn("Undertow could fully compare none of the calls your tests make.", output)
+
     def test_leaves_out_results_that_vary_between_runs(self):
         shop = "import random\n\n\ndef code():\n    return random.SystemRandom().random()\n\n\ndef fee():\n    return 5\n"
         test = "from shop import code, fee\n\n\ndef test_code():\n    assert code() < fee()\n"
@@ -280,7 +378,7 @@ class Try(TrialProject):
         output = self.undertow()
 
         self.assertNotIn("Changed", output)
-        self.assertIn("1 result varied between runs", output)
+        self.assertIn("1 call varied between runs and was left out.", output)
 
     def test_leaves_out_an_order_that_changes_by_itself(self):
         # Python orders a set of objects by address. Here the number of the run decides instead. The runs alternate
@@ -300,7 +398,7 @@ class Try(TrialProject):
         output = self.undertow()
 
         self.assertNotIn("shop.items", output)
-        self.assertIn("1 result varied between runs", output)
+        self.assertIn("1 call varied between runs", output)
         self.assertIn("shop.fee()\n     before  5\n     after   6\n", output)
 
     def test_reports_a_stable_change_of_order(self):
@@ -631,7 +729,7 @@ class Try(TrialProject):
 
         self.assertNotIn("Tests that fail on both versions", output)
         self.assertIn("shop.fee()\n     before  5\n     after   6\n", output)
-        self.assertIn("6 calls compared · 3 same · 3 changed", output)
+        self.assertIn("3 calls compared · 0 same · 3 changed · 3 not fully compared", output)
 
     def test_compares_a_large_value_as_far_as_the_report_can_show_it(self):
         # The report shortens each folder to one character, so it shows more than the first part of the raw text.
@@ -651,6 +749,39 @@ class Try(TrialProject):
         self.assertEqual({item["function"] for item in report["differences"]},
                          {f"shop.py::{name}" for name in ("folders", "quoted", "typed", "page")})
         self.assertLess(max(len(item[side]) for item in report["differences"] for side in ("before", "after")), 20_100)
+
+    def test_compares_a_long_list_to_its_end(self):
+        shop = ("def rows():\n    return [{'id': number, 'paid': True} for number in range(500)]\n\n\n"
+                "def tree():\n    return {'a': [{'b': [{'c': [{'d': [{'e': 1}]}]}]}]}\n\n\n"
+                "def lines():\n    for number in range(500):\n        yield number\n")
+        self.commit({"shop.py": shop, "test_shop.py": "import shop\n\n\ndef test_shop():\n"
+                                                      "    assert len(shop.rows()) == len(list(shop.lines())) == 500 and shop.tree()\n"})
+        self.commit({"shop.py": shop.replace("'paid': True", "'paid': number < 499").replace("yield number", "yield number % 499")
+                     .replace("{'e': 1}", "{'e': 2}")})
+
+        output = self.undertow()
+
+        self.assertRegex(output, r"shop.rows\(\)\n     before  ….*'paid': True}\]\n     after   ….*'paid': False}\]\n")
+        self.assertIn("{'e': 1}]}]}]}]}\n     after   {'a': [{'b': [{'c': [{'d': [{'e': 2}]}]}]}]}\n", output)
+        self.assertRegex(output, r"shop.lines\(\)\n     before  ….*498, 499\n     after   ….*498, 0\n")
+
+    def test_says_when_it_did_not_compare_everything(self):
+        shop = ("def rows():\n    return list(range(100_000))\n\n\ndef text():\n    return 'x' * 100_000\n\n\n"
+                "def lines():\n    for number in range(100_000):\n        yield number\n\n\n"
+                "def nested():\n    value = 1\n    for _ in range(50):\n        value = [value]\n    return value\n\n\ndef step(number):\n    return number\n")
+        test = ("import shop\n\n\ndef test_shop():\n    assert shop.rows() and shop.text() and list(shop.lines()) "
+                "and shop.nested()\n\n\ndef test_steps():\n    for number in range(1_000):\n        shop.step(number)\n")
+        self.commit({"shop.py": shop, "test_shop.py": test})
+        self.commit({"shop.py": shop.replace("list(range(100_000))", "[*range(99_999), 0]")
+                     .replace("'x' * 100_000", "'x' * 100_001").replace("yield number", "yield min(number, 99_998)")
+                     .replace("value = 1", "value = 2").replace("return number", "return min(number, 998)")})
+
+        output = self.undertow()
+
+        for name in ("rows", "text", "lines", "nested"):
+            self.assertIn(f"  shop.{name}  1 call gave a result too large to read to its end.", output)
+        self.assertIn("  shop.step  600 calls came after the first 400 in the same test\n", output)
+        self.assertIn("No difference in the 400 calls that Undertow could compare. 604 more were not", output)
 
     def test_tries_inputs_close_to_the_calls_that_tests_make(self):
         shop = "def fee(amount):\n    return 0 if amount >= 100 else 5\n"

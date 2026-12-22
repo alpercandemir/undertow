@@ -17,8 +17,10 @@ import weakref
 
 TOOL = 4
 NO_PYTEST = 78  # exit status, distinct from Python's own 1 and 2
-MAX_NODES = 400
 MAX_TEXT = 20_000
+MAX_NODES, MAX_DEPTH = 10_000, 20  # items in one value, and how deep they are nested
+# Objects without a repr often refer to each other, so each one uses up more of both limits.
+OBJECT_NODES, OBJECT_DEPTH = 25, 4
 MAX_CALLS = 400  # per function and test
 GENERATOR, COROUTINE, ASYNC_GENERATOR = 0x20, 0x80, 0x200
 VARARGS, VARKEYWORDS = 0x04, 0x08
@@ -60,13 +62,16 @@ class Describe:
         self.ports = ports
 
     def __call__(self, value):
-        self.nodes = 0
+        self.nodes, self.cut = 0, False
         try:
             text = self.clean(self.text(value, 0))
         except Exception as error:
             # An observer must never raise inside the project's own call.
             return f"<unreadable: {type(error).__name__}>"
-        return text if len(text) <= MAX_TEXT else text[:MAX_TEXT] + "…"
+        if len(text) <= MAX_TEXT:
+            return text
+        self.cut = True
+        return text[:MAX_TEXT] + "…"
 
     def clean(self, text):
         """Leave out what differs between two runs of the same code."""
@@ -80,7 +85,8 @@ class Describe:
 
     def text(self, value, depth):
         self.nodes += 1
-        if self.nodes > MAX_NODES or depth > 5:
+        if self.nodes > MAX_NODES or depth > MAX_DEPTH:
+            self.cut = True
             return "…"
         kind = type(value)
         try:
@@ -92,7 +98,9 @@ class Describe:
                 return self.string(value)
             if kind.__repr__ is not object.__repr__:
                 return repr(value)
-            fields = ", ".join(f"{name}={self.text(item, depth + 1)}" for name, item in public_state(value))
+            self.nodes += OBJECT_NODES - 1
+            fields = ", ".join(f"{name}={self.text(item, depth + OBJECT_DEPTH)}"
+                               for name, item in public_state(value))
             return f"{kind.__qualname__}({fields})"
         except Exception as error:
             return f"<{kind.__qualname__}, unreadable: {type(error).__name__}>"
@@ -122,6 +130,26 @@ class Describe:
         return "[" + ", ".join(items) + "]"
 
 
+class Call:
+    """Hold what a caller passed and what it received."""
+
+    __slots__ = "arguments", "result", "cut", "items", "size", "generator"
+
+    def __init__(self, arguments):
+        self.arguments, self.result, self.generator = arguments, None, None
+        self.cut = False  # The text leaves out a part of the result.
+        self.items, self.size = [], 0  # yielded values and the length of their text
+
+    def add(self, text, cut):
+        self.cut = self.cut or cut or self.size > MAX_TEXT
+        if self.size <= MAX_TEXT:
+            self.items.append(text)
+            self.size += len(text)
+
+    def outcome(self):
+        return self.result or (f"yields {', '.join(self.items)}" if self.items else None)
+
+
 class Recorder:
     """Watch calls that cross from outside the project into its code."""
 
@@ -136,6 +164,7 @@ class Recorder:
         self.local = threading.local()
         self.test = None
         self.calls, self.tests, self.problems, self.failures = {}, {}, {}, {}
+        self.omitted = {}
         self.executed = set()
 
     def origin(self, filename):
@@ -181,10 +210,13 @@ class Recorder:
         from_test = caller is not None and caller[1]
         if not from_test and (caller or frames):
             return
-        calls = self.calls.setdefault(self.test, {}).setdefault(self.name(path, code, frame), [])
+        name = self.name(path, code, frame)
+        calls = self.calls.setdefault(self.test, {}).setdefault(name, [])
         if len(calls) >= MAX_CALLS:
+            omitted = self.omitted.setdefault(self.test, {})
+            omitted[name] = omitted.get(name, 0) + 1
             return
-        record = [self.arguments(code, frame), None, []]
+        record = Call(self.arguments(code, frame))
         calls.append(record)
         frames.append(self.keep(code, frame, record))
         self.move()
@@ -263,8 +295,8 @@ class Recorder:
         return None
 
     def followed(self, key):
-        """Tell whether an open record belongs to a returned generator. Only those also hold a reference to it."""
-        return len(self.open.get(key, ())) > 3
+        """Tell whether an open record belongs to a returned generator."""
+        return key in self.open and self.open[key].generator is not None
 
     def leave(self, code):
         if code.co_qualname not in self.recorded:
@@ -282,16 +314,16 @@ class Recorder:
         if record is not None:
             del self.open[key]
             if code.co_flags & GENERATOR:
-                record[1] = record[1] or "yields nothing"
+                record.result = record.outcome() or "yields nothing"
             elif isinstance(value, types.GeneratorType):
                 self.follow(value, record)
             elif not code.co_flags & ASYNC_GENERATOR:
-                record[1] = self.describe(value)
+                record.result, record.cut = self.describe(value), self.describe.cut
 
     def follow(self, generator, record):
         """Note what the caller reads from a returned generator. Reading it here would take the values away."""
         if generator.gi_frame is None:
-            record[1] = "yields nothing"
+            record.result = "yields nothing"
             return
         key = hash(generator.gi_frame)
         if self.followed(key) or key in self.open and generator.gi_suspended:
@@ -303,20 +335,20 @@ class Recorder:
                 del self.open[key]
 
         self.keep(generator.gi_code, generator.gi_frame, record)
-        record.append(weakref.ref(generator, dropped))
+        record.generator = weakref.ref(generator, dropped)
 
     def raised(self, code, offset, error):
         key, record = self.leave(code)
         if record is not None:
             if not isinstance(error, GeneratorExit):
-                record[1] = f"raises {type(error).__name__}"
+                record.result, record.cut = f"raises {type(error).__name__}", False
             del self.open[key]
 
     def yielded(self, code, offset, value):
         _, record = self.leave(code)
-        if record is not None and code.co_flags & GENERATOR and len(record[2]) < 100:
-            record[2].append(self.describe(value))
-            record[1] = f"yields {', '.join(record[2])}"
+        if record is not None and code.co_flags & GENERATOR:
+            # Describing each value of an endless generator would take too long.
+            record.add(self.describe(value) if record.size <= MAX_TEXT else "", self.describe.cut)
 
     def resumed(self, code, offset, error=None):
         if code.co_qualname in self.recorded and (key := hash(sys._getframe(1))) in self.open:
@@ -397,12 +429,13 @@ def main():
                         f"--basetemp={temporary}/pytest", *workers, *selection], plugins=[recorder])
     sys.monitoring.set_events(TOOL, 0)
     # Without a result there is nothing to compare. A generator function that nobody reads leaves no record either.
-    calls = {test: {name: [record[:2] for record in records if record[1] is not None]
+    calls = {test: {name: [(record.arguments, result, record.cut) for record in records if (result := record.outcome())]
                     for name, records in functions.items()}
              for test, functions in recorder.calls.items()}
     Path(output).write_text(json.dumps({"code": int(code), "tests": recorder.tests,
                                         "problems": recorder.problems, "failures": recorder.failures,
-                                        "calls": calls, "executed": sorted(recorder.executed)}))
+                                        "calls": calls, "omitted": recorder.omitted,
+                                        "executed": sorted(recorder.executed)}))
 
 
 if __name__ == "__main__":
