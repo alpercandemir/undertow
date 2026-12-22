@@ -52,6 +52,8 @@ def check(finding, definitions):
         raise Unwritable("its arguments are not short, plain values")
     if "<tmp>" in finding["arguments"]:
         raise Unwritable("its arguments name a temporary file")
+    if "<port>" in finding["arguments"]:
+        raise Unwritable("its arguments contain a port that the system picked")
 
 
 def importing(name, path, tests):

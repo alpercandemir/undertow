@@ -140,6 +140,15 @@ class Keep(TrialProject):
             with self.subTest(name):
                 self.refused("old", numbers[name], reason=reason)
 
+    def test_refuses_a_port_that_changes_on_every_run(self):
+        shop = "def page(server):\n    return f'{server}/stock'\n"
+        self.change(shop, shop.replace("stock", "items"),
+                    "import socket\nfrom shop import page\n\n\ndef test_page():\n"
+                    "    with socket.create_server(('127.0.0.1', 0)) as server:\n"
+                    "        assert page(f'http://127.0.0.1:{server.getsockname()[1]}')\n")
+
+        self.refused("old", reason="its arguments contain a port that the system picked")
+
     def test_never_overwrites_a_file(self):
         self.write({"tests/test_fee_kept.py": "# mine\n", "other/test_fee_kept_2.py": "", ".gitignore": "*_3.py\n",
                     "tests/test_fee_kept_3.py": "# ignored\n"})

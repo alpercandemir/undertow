@@ -1,0 +1,1465 @@
+{
+ "python": "3.12.13",
+ "platform": "darwin",
+ "cases": [
+  {
+   "id": "rich-4079",
+   "classification": "bug_fix",
+   "seconds": 33.5,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "19c67b9a3479841e9133bea94607c89ee931d3fc"
+   },
+   "head": {
+    "sha": "ffe2edc5968eac19d5493c2d7b27965031a692e9",
+    "uncommitted": false
+   },
+   "tests": 980,
+   "calls": {
+    "same": 8508,
+    "changed": 0,
+    "varied": 5
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [
+    {
+     "test": "tests/test_card.py::test_card_render",
+     "reason": "AssertionError: assert '\\x1b[3m     ...           \\n' == '\\x1b[3m     ...           \\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render",
+     "reason": "AssertionError: assert '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n' == '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render_simple",
+     "reason": "assert '\\x1b[38;2;10...    \\x1b[0m\\n' == '\\x1b[38;2;10...    \\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render_simple_passing_lexer_instance",
+     "reason": "assert '\\x1b[38;2;10...    \\x1b[0m\\n' == '\\x1b[38;2;10...    \\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render_indent_guides",
+     "reason": "AssertionError: assert '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n' == '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_option_no_wrap",
+     "reason": "AssertionError: assert '\\x1b[1;39;41...alue\\x1b[0m\\n' == '\\x1b[1;39;41...alue\\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_syntax_highlight_ranges",
+     "reason": "AssertionError: assert '\\x1b[1;38;2;...alue\\x1b[0m\\n' == '\\x1b[1;38;2;...alue\\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_markdown.py::test_inline_code_in_table_cells",
+     "reason": "AssertionError: assert '\\n\\x1b[36m  ...    \\x1b[0m\\n' == '\\n\\x1b[36m  ...    \\x1b[0m\\n'"
+    }
+   ],
+   "not_run": []
+  },
+  {
+   "id": "rich-4077",
+   "classification": "bug_fix",
+   "seconds": 33.0,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "58ac15120fe254886c10d6253667733c83604cb4"
+   },
+   "head": {
+    "sha": "19c67b9a3479841e9133bea94607c89ee931d3fc",
+    "uncommitted": false
+   },
+   "tests": 979,
+   "calls": {
+    "same": 8490,
+    "changed": 0,
+    "varied": 5
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [
+    {
+     "test": "tests/test_card.py::test_card_render",
+     "reason": "AssertionError: assert '\\x1b[3m     ...           \\n' == '\\x1b[3m     ...           \\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render",
+     "reason": "AssertionError: assert '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n' == '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render_simple",
+     "reason": "assert '\\x1b[38;2;10...    \\x1b[0m\\n' == '\\x1b[38;2;10...    \\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render_simple_passing_lexer_instance",
+     "reason": "assert '\\x1b[38;2;10...    \\x1b[0m\\n' == '\\x1b[38;2;10...    \\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render_indent_guides",
+     "reason": "AssertionError: assert '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n' == '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_option_no_wrap",
+     "reason": "AssertionError: assert '\\x1b[1;39;41...alue\\x1b[0m\\n' == '\\x1b[1;39;41...alue\\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_syntax_highlight_ranges",
+     "reason": "AssertionError: assert '\\x1b[1;38;2;...alue\\x1b[0m\\n' == '\\x1b[1;38;2;...alue\\x1b[0m\\n'"
+    }
+   ],
+   "not_run": []
+  },
+  {
+   "id": "rich-4076",
+   "classification": "bug_fix",
+   "seconds": 30.6,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "9cb198944f8184df92217efc8b20d3fffa4b4fa0"
+   },
+   "head": {
+    "sha": "58ac15120fe254886c10d6253667733c83604cb4",
+    "uncommitted": false
+   },
+   "tests": 978,
+   "calls": {
+    "same": 8575,
+    "changed": 11,
+    "varied": 6
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "caught",
+     "function": "rich/text.py::Text.from_ansi",
+     "arguments": "\"\\x1b[01m\\x1b[KC:\\\\Users\\\\stefa\\\\AppData\\\\Local\\\\Temp\\\\tmp3ydingba:\\x1b[m\\x1b[K In function '\\x1b[01m\\x1b[Kmain\\x1b[m\\x1b[K':\\n\\x1b[01m\\x1b[KC:\\\\Users\\\\stefa\\\\AppData\\\\Local\\\\Temp\\\\tmp3ydingba:3:5:\\x1b[m\\x1b[K \\x1b[01;35m\\x1b[Kwarning: \\x1b[m\\x1b[Kunused variable '\\x1b[01m\\x1b[Ka\\x1b[m\\x1b[K' [\\x1b[01;35m\\x1b[K-Wunused-variable\\x1b[m\\x1b[K]\\n    3 | int \\x1b[01;35m\\x1b[Ka\\x1b[m\\x1b[K=1;\\n      |     \\x1b[01;35m\\x1b[K^\\x1b[m\\x1b[K\\n\"",
+     "before": "<text \"C:\\\\Users\\\\stefa\\\\AppData\\\\Local\\\\Temp\\\\tmp3ydingba: In function 'main':\\nC:\\\\Users\\\\stefa\\\\AppData\\\\Local\\\\Temp\\\\tmp3ydingba:3:5: warning: unused variable 'a' [-Wunused-variable]\\n    3 | int a=1;\\n      |     ^\" [Span(0, 46, Style(bold=True)), Span(60, 64, Style(bold=True)), Span(67, 117, Style(bold=True)), Span(118, 127, Style(color=Color('color(5)', ColorType.STANDARD, number=5), bold=True)), Span(144, 145, Style(bold=True)), Span(148, 165, Style(color=Color('color(5)', ColorType.STANDARD, number=5), bold=True)), Span(179, 180, Style(color=Color('color(5)', ColorType.STANDARD, number=5), bold=True)), Span(196, 197, Style(color=Color('color(5)', ColorType.STANDARD, number=5), bold=True))] ''>",
+     "after": "<text \"C:\\\\Users\\\\stefa\\\\AppData\\\\Local\\\\Temp\\\\tmp3ydingba: In function 'main':\\nC:\\\\Users\\\\stefa\\\\AppData\\\\Local\\\\Temp\\\\tmp3ydingba:3:5: warning: unused variable 'a' [-Wunused-variable]\\n    3 | int a=1;\\n      |     ^\\n\" [Span(0, 46, Style(bold=True)), Span(60, 64, Style(bold=True)), Span(67, 117, Style(bold=True)), Span(118, 127, Style(color=Color('color(5)', ColorType.STANDARD, number=5), bold=True)), Span(144, 145, Style(bold=True)), Span(148, 165, Style(color=Color('color(5)', ColorType.STANDARD, number=5), bold=True)), Span(179, 180, Style(color=Color('color(5)', ColorType.STANDARD, number=5), bold=True)), Span(196, 197, Style(color=Color('color(5)', ColorType.STANDARD, number=5), bold=True))] ''>",
+     "test": "tests/test_ansi.py::test_decode_example",
+     "index": 0,
+     "number": 4
+    },
+    {
+     "group": "caught",
+     "function": "rich/console.py::Capture.get",
+     "arguments": "",
+     "before": "\"\\x1b[1mC:\\\\Users\\\\stefa\\\\AppData\\\\Local\\\\Temp\\\\tmp3ydingba:\\x1b[0m In function '\\x1b[1mmain\\x1b[0m':\\n\\x1b[1mC:\\\\Users\\\\stefa\\\\AppData\\\\Local\\\\Temp\\\\tmp3ydingba:3:5:\\x1b[0m \\x1b[1;35mwarning: \\x1b[0munused variable '\\x1b[1ma\\x1b[0m' \\n[\\x1b[1;35m-Wunused-variable\\x1b[0m]\\n    3 | int \\x1b[1;35ma\\x1b[0m=1;\\n      |     \\x1b[1;35m^\\x1b[0m\\n\"",
+     "after": "\"\\x1b[1mC:\\\\Users\\\\stefa\\\\AppData\\\\Local\\\\Temp\\\\tmp3ydingba:\\x1b[0m In function '\\x1b[1mmain\\x1b[0m':\\n\\x1b[1mC:\\\\Users\\\\stefa\\\\AppData\\\\Local\\\\Temp\\\\tmp3ydingba:3:5:\\x1b[0m \\x1b[1;35mwarning: \\x1b[0munused variable '\\x1b[1ma\\x1b[0m' \\n[\\x1b[1;35m-Wunused-variable\\x1b[0m]\\n    3 | int \\x1b[1;35ma\\x1b[0m=1;\\n      |     \\x1b[1;35m^\\x1b[0m\\n\\n\"",
+     "test": "tests/test_ansi.py::test_decode_example",
+     "index": 0,
+     "number": 5
+    },
+    {
+     "group": "caught",
+     "function": "rich/text.py::Text.from_ansi",
+     "arguments": "'\\x1b[31mFound 4 errors in 2 files (checked 18 source files)\\x1b(B\\x1b[m\\n'",
+     "before": "<text 'Found 4 errors in 2 files (checked 18 source files)' [Span(0, 51, Style(color=Color('color(1)', ColorType.STANDARD, number=1)))] ''>",
+     "after": "<text 'Found 4 errors in 2 files (checked 18 source files)\\n' [Span(0, 51, Style(color=Color('color(1)', ColorType.STANDARD, number=1)))] ''>",
+     "test": "tests/test_ansi.py::test_decode_issue_2688[\\x1b[31mFound 4 errors in 2 files (checked 18 source files)\\x1b(B\\x1b[m\\n-Found 4 errors in 2 files (checked 18 source files)]",
+     "index": 0
+    },
+    {
+     "group": "caught",
+     "function": "rich/text.py::Text.__str__",
+     "arguments": "",
+     "before": "'Found 4 errors in 2 files (checked 18 source files)'",
+     "after": "'Found 4 errors in 2 files (checked 18 source files)\\n'",
+     "test": "tests/test_ansi.py::test_decode_issue_2688[\\x1b[31mFound 4 errors in 2 files (checked 18 source files)\\x1b(B\\x1b[m\\n-Found 4 errors in 2 files (checked 18 source files)]",
+     "index": 0,
+     "number": 6
+    },
+    {
+     "group": "new_test",
+     "function": "rich/text.py::Text.__repr__",
+     "arguments": "",
+     "before": "\"<text 'Hello' [] ''>\"",
+     "after": "\"<text '' [] ''>\"",
+     "test": "tests/test_ansi.py::test_decode",
+     "index": 5,
+     "number": 1
+    },
+    {
+     "group": "new_test",
+     "function": "rich/text.py::Text.from_ansi",
+     "arguments": "'\\n'",
+     "before": "<text '' [] ''>",
+     "after": "<text '\\n' [] ''>",
+     "test": "tests/test_ansi.py::test_decode_newlines",
+     "index": 1,
+     "number": 2
+    },
+    {
+     "group": "new_test",
+     "function": "rich/text.py::Text.plain",
+     "arguments": null,
+     "before": "''",
+     "after": "'\\n'",
+     "test": "tests/test_ansi.py::test_decode_newlines",
+     "index": 1,
+     "number": 3
+    }
+   ],
+   "stopped": [
+    {
+     "test": "tests/test_ansi.py::test_decode",
+     "reason": "AssertionError: assert [<text 'Hello...ext '' [] ''>] == [<text 'Hello...ue=0))))] ''>]"
+    },
+    {
+     "test": "tests/test_ansi.py::test_decode_example",
+     "reason": "AssertionError: assert '\\x1b[1mC:\\\\U...m^\\x1b[0m\\n\\n' == '\\x1b[1mC:\\\\U...35m^\\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_ansi.py::test_decode_issue_2688[\\x1b[31mFound 4 errors in 2 files (checked 18 source files)\\x1b(B\\x1b[m\\n-Found 4 errors in 2 files (checked 18 source files)]",
+     "reason": "AssertionError: assert 'Found 4 erro...urce files)\\n' == 'Found 4 erro...source files)'"
+    }
+   ],
+   "failing": [
+    {
+     "test": "tests/test_card.py::test_card_render",
+     "reason": "AssertionError: assert '\\x1b[3m     ...           \\n' == '\\x1b[3m     ...           \\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render",
+     "reason": "AssertionError: assert '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n' == '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render_simple",
+     "reason": "assert '\\x1b[38;2;10...    \\x1b[0m\\n' == '\\x1b[38;2;10...    \\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render_simple_passing_lexer_instance",
+     "reason": "assert '\\x1b[38;2;10...    \\x1b[0m\\n' == '\\x1b[38;2;10...    \\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render_indent_guides",
+     "reason": "AssertionError: assert '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n' == '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_option_no_wrap",
+     "reason": "AssertionError: assert '\\x1b[1;39;41...alue\\x1b[0m\\n' == '\\x1b[1;39;41...alue\\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_syntax_highlight_ranges",
+     "reason": "AssertionError: assert '\\x1b[1;38;2;...alue\\x1b[0m\\n' == '\\x1b[1;38;2;...alue\\x1b[0m\\n'"
+    }
+   ],
+   "not_run": []
+  },
+  {
+   "id": "rich-4075",
+   "classification": "bug_fix",
+   "seconds": 29.6,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "1fc7cb210ae52eb099df39818ddb9569e5b14c7b"
+   },
+   "head": {
+    "sha": "9cb198944f8184df92217efc8b20d3fffa4b4fa0",
+    "uncommitted": false
+   },
+   "tests": 977,
+   "calls": {
+    "same": 8833,
+    "changed": 0,
+    "varied": 5
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "rich/console.py::Console.print": "is a method"
+    }
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [
+    {
+     "test": "tests/test_card.py::test_card_render",
+     "reason": "AssertionError: assert '\\x1b[3m     ...           \\n' == '\\x1b[3m     ...           \\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render",
+     "reason": "AssertionError: assert '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n' == '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render_simple",
+     "reason": "assert '\\x1b[38;2;10...    \\x1b[0m\\n' == '\\x1b[38;2;10...    \\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render_simple_passing_lexer_instance",
+     "reason": "assert '\\x1b[38;2;10...    \\x1b[0m\\n' == '\\x1b[38;2;10...    \\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_python_render_indent_guides",
+     "reason": "AssertionError: assert '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n' == '\u256d\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500...\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_option_no_wrap",
+     "reason": "AssertionError: assert '\\x1b[1;39;41...alue\\x1b[0m\\n' == '\\x1b[1;39;41...alue\\x1b[0m\\n'"
+    },
+    {
+     "test": "tests/test_syntax.py::test_syntax_highlight_ranges",
+     "reason": "AssertionError: assert '\\x1b[1;38;2;...alue\\x1b[0m\\n' == '\\x1b[1;38;2;...alue\\x1b[0m\\n'"
+    }
+   ],
+   "not_run": []
+  },
+  {
+   "id": "rich-4253",
+   "classification": "no_change",
+   "seconds": 38.1,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "7ceca93d4bb1435358ac7d247505692097fe4b47"
+   },
+   "head": {
+    "sha": "3a109ccdffe5b2d0e30684a304fbd388e99ce57b",
+    "uncommitted": false
+   },
+   "tests": 981,
+   "calls": {
+    "same": 10533,
+    "changed": 0,
+    "varied": 6
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "rich/__init__.py::inspect": "uses ImportFrom",
+     "rich/__init__.py::print": "uses ImportFrom",
+     "rich/__init__.py::print_json": "uses the attribute print_json",
+     "rich/_inspect.py::get_object_types_mro": "uses hasattr",
+     "rich/_loop.py::loop_first": "uses Yield",
+     "rich/_loop.py::loop_first_last": "uses Yield",
+     "rich/_loop.py::loop_last": "uses Yield",
+     "rich/_null_file.py::NullFile.__exit__": "is a method",
+     "rich/_null_file.py::NullFile.readlines": "is a method",
+     "rich/_null_file.py::NullFile.truncate": "is a method",
+     "rich/_ratio.py::ratio_distribute": "calls a function that is only known when it runs",
+     "rich/_ratio.py::ratio_reduce": "calls a function that is only known when it runs",
+     "rich/_ratio.py::ratio_resolve": "uses the attribute size",
+     "rich/align.py::Align.__init__": "is a method",
+     "rich/align.py::Align.center": "is a method",
+     "rich/align.py::Align.left": "is a method",
+     "rich/align.py::Align.right": "is a method",
+     "rich/align.py::VerticalCenter.__init__": "is a method",
+     "rich/bar.py::Bar.__init__": "is a method",
+     "rich/box.py::Box.get_bottom": "is a method",
+     "rich/box.py::Box.get_row": "is a method",
+     "rich/box.py::Box.get_top": "is a method",
+     "rich/color.py::Color.get_ansi_codes": "is a method",
+     "rich/color.py::Color.get_truecolor": "is a method",
+     "rich/color_triplet.py::ColorTriplet.normalized": "is a method",
+     "rich/columns.py::Columns.__init__": "is a method",
+     "rich/console.py::Capture.__exit__": "is a method",
+     "rich/console.py::Console.__init__": "is a method",
+     "rich/console.py::Console._caller_frame_info": "is a method",
+     "rich/console.py::Console._detect_color_system": "is a method",
+     "rich/console.py::Console.color_system": "is a method",
+     "rich/console.py::Console.export_html": "is a method",
+     "rich/console.py::Console.export_svg": "is a method",
+     "rich/console.py::Console.get_style": "is a method",
+     "rich/console.py::Console.input": "is a method",
+     "rich/console.py::Console.is_terminal": "is a method",
+     "rich/console.py::Console.log": "is a method",
+     "rich/console.py::Console.measure": "is a method",
+     "rich/console.py::Console.out": "is a method",
+     "rich/console.py::Console.pager": "is a method",
+     "rich/console.py::Console.print": "is a method",
+     "rich/console.py::Console.print_exception": "is a method",
+     "rich/console.py::Console.print_json": "is a method",
+     "rich/console.py::Console.render": "is a method",
+     "rich/console.py::Console.render_lines": "is a method",
+     "rich/console.py::Console.rule": "is a method",
+     "rich/console.py::Console.save_html": "is a method",
+     "rich/console.py::Console.save_svg": "is a method",
+     "rich/console.py::Console.save_text": "is a method",
+     "rich/console.py::Console.screen": "is a method",
+     "rich/console.py::Console.size": "is a method",
+     "rich/console.py::Console.update_screen": "is a method",
+     "rich/console.py::Console.update_screen_lines": "is a method",
+     "rich/console.py::ConsoleOptions.update": "is a method",
+     "rich/console.py::Group.__init__": "is a method",
+     "rich/console.py::PagerContext.__exit__": "is a method",
+     "rich/console.py::ScreenContext.__exit__": "is a method",
+     "rich/console.py::ScreenContext.update": "is a method",
+     "rich/console.py::ScreenUpdate.__init__": "is a method",
+     "rich/constrain.py::Constrain.__init__": "is a method",
+     "rich/containers.py::Lines.__getitem__": "is a method",
+     "rich/containers.py::Lines.__init__": "is a method",
+     "rich/containers.py::Lines.justify": "is a method",
+     "rich/containers.py::Renderables.__init__": "is a method",
+     "rich/control.py::Control.__init__": "is a method",
+     "rich/control.py::escape_control_codes": "has a default value that is not a constant",
+     "rich/control.py::strip_control_codes": "has a default value that is not a constant",
+     "rich/emoji.py::Emoji.__init__": "is a method",
+     "rich/file_proxy.py::FileProxy.__init__": "is a method",
+     "rich/file_proxy.py::FileProxy.write": "is a method",
+     "rich/highlighter.py::Highlighter.__call__": "is a method",
+     "rich/json.py::JSON.from_data": "is a method",
+     "rich/layout.py::Layout.__init__": "is a method",
+     "rich/layout.py::Layout.add_split": "is a method",
+     "rich/layout.py::Layout.children": "is a method",
+     "rich/layout.py::Layout.split": "is a method",
+     "rich/layout.py::Layout.split_column": "is a method",
+     "rich/layout.py::Layout.split_row": "is a method",
+     "rich/live.py::Live.__exit__": "is a method",
+     "rich/live.py::Live.__init__": "is a method",
+     "rich/live_render.py::LiveRender.__init__": "is a method",
+     "rich/logging.py::RichHandler.__init__": "is a method",
+     "rich/markup.py::_parse": "uses Yield",
+     "rich/markup.py::render": "uses FunctionDef",
+     "rich/measure.py::Measurement.clamp": "is a method",
+     "rich/measure.py::Measurement.get": "is a method",
+     "rich/padding.py::Padding.__init__": "is a method",
+     "rich/padding.py::Padding.__rich_console__": "is a method",
+     "rich/padding.py::Padding.unpack": "is a method",
+     "rich/palette.py::Palette.__rich__": "is a method",
+     "rich/panel.py::Panel.__init__": "is a method",
+     "rich/panel.py::Panel.fit": "is a method",
+     "rich/pretty.py::Pretty.__init__": "is a method",
+     "rich/pretty.py::_ipy_display_hook": "uses ImportFrom",
+     "rich/pretty.py::install": "uses ImportFrom",
+     "rich/pretty.py::pprint": "uses the attribute print",
+     "rich/pretty.py::pretty_repr": "uses the attribute render",
+     "rich/progress.py::BarColumn.__init__": "is a method",
+     "rich/progress.py::DownloadColumn.__init__": "is a method",
+     "rich/progress.py::MofNCompleteColumn.__init__": "is a method",
+     "rich/progress.py::Progress.__exit__": "is a method",
+     "rich/progress.py::Progress.__init__": "is a method",
+     "rich/progress.py::Progress.add_task": "is a method",
+     "rich/progress.py::Progress.get_default_columns": "is a method",
+     "rich/progress.py::Progress.reset": "is a method",
+     "rich/progress.py::Progress.task_ids": "is a method",
+     "rich/progress.py::Progress.tasks": "is a method",
+     "rich/progress.py::Progress.track": "is a method",
+     "rich/progress.py::Progress.update": "is a method",
+     "rich/progress.py::Progress.wrap_file": "is a method",
+     "rich/progress.py::ProgressColumn.__init__": "is a method",
+     "rich/progress.py::RenderableColumn.__init__": "is a method",
+     "rich/progress.py::SpinnerColumn.__init__": "is a method",
+     "rich/progress.py::SpinnerColumn.set_spinner": "is a method",
+     "rich/progress.py::Task.elapsed": "is a method",
+     "rich/progress.py::Task.speed": "is a method",
+     "rich/progress.py::Task.time_remaining": "is a method",
+     "rich/progress.py::TaskProgressColumn.render_speed": "is a method",
+     "rich/progress.py::TextColumn.__init__": "is a method",
+     "rich/progress.py::TimeRemainingColumn.__init__": "is a method",
+     "rich/progress.py::_ReadContext.__exit__": "is a method",
+     "rich/progress.py::_Reader.__exit__": "is a method",
+     "rich/progress.py::_TrackThread.__exit__": "is a method",
+     "rich/progress.py::open": "uses open",
+     "rich/progress.py::track": "uses With",
+     "rich/progress.py::wrap_file": "uses the attribute extend",
+     "rich/progress_bar.py::ProgressBar.__init__": "is a method",
+     "rich/progress_bar.py::ProgressBar._get_pulse_segments": "is a method",
+     "rich/progress_bar.py::ProgressBar.percentage_completed": "is a method",
+     "rich/progress_bar.py::ProgressBar.update": "is a method",
+     "rich/prompt.py::PromptBase.ask": "is a method",
+     "rich/repr.py::auto": "uses auto",
+     "rich/rule.py::Rule.__init__": "is a method",
+     "rich/screen.py::Screen.__init__": "is a method",
+     "rich/segment.py::Segment.adjust_line_length": "is a method",
+     "rich/segment.py::Segment.align_bottom": "is a method",
+     "rich/segment.py::Segment.align_middle": "is a method",
+     "rich/segment.py::Segment.align_top": "is a method",
+     "rich/segment.py::Segment.apply_style": "is a method",
+     "rich/segment.py::Segment.divide": "is a method",
+     "rich/segment.py::Segment.get_line_length": "is a method",
+     "rich/segment.py::Segment.get_shape": "is a method",
+     "rich/segment.py::Segment.remove_color": "is a method",
+     "rich/segment.py::Segment.set_shape": "is a method",
+     "rich/segment.py::Segment.split_and_crop_lines": "is a method",
+     "rich/segment.py::Segment.split_cells": "is a method",
+     "rich/segment.py::Segment.split_lines": "is a method",
+     "rich/segment.py::Segment.split_lines_terminator": "is a method",
+     "rich/segment.py::SegmentLines.__init__": "is a method",
+     "rich/spinner.py::Spinner.__init__": "is a method",
+     "rich/spinner.py::Spinner.update": "is a method",
+     "rich/status.py::Status.__exit__": "is a method",
+     "rich/status.py::Status.__init__": "is a method",
+     "rich/status.py::Status.update": "is a method",
+     "rich/style.py::Style.__add__": "is a method",
+     "rich/style.py::Style.__init__": "is a method",
+     "rich/style.py::Style.__str__": "is a method",
+     "rich/style.py::Style._make_ansi_codes": "is a method",
+     "rich/style.py::Style.bgcolor": "is a method",
+     "rich/style.py::Style.color": "is a method",
+     "rich/style.py::Style.from_meta": "is a method",
+     "rich/style.py::Style.get_html_style": "is a method",
+     "rich/style.py::Style.link": "is a method",
+     "rich/style.py::Style.meta": "is a method",
+     "rich/style.py::Style.on": "is a method",
+     "rich/style.py::Style.parse": "is a method",
+     "rich/style.py::Style.pick_first": "is a method",
+     "rich/style.py::Style.render": "is a method",
+     "rich/style.py::Style.test": "is a method",
+     "rich/style.py::StyleStack.__init__": "is a method",
+     "rich/style.py::_Bit.__get__": "is a method",
+     "rich/syntax.py::ANSISyntaxTheme.__init__": "is a method",
+     "rich/syntax.py::PygmentsSyntaxTheme.__init__": "is a method",
+     "rich/syntax.py::Syntax.__init__": "is a method",
+     "rich/syntax.py::Syntax._get_number_styles": "is a method",
+     "rich/syntax.py::Syntax.guess_lexer": "is a method",
+     "rich/syntax.py::Syntax.highlight": "is a method",
+     "rich/syntax.py::Syntax.lexer": "is a method",
+     "rich/table.py::Table.__init__": "is a method",
+     "rich/table.py::Table.add_column": "is a method",
+     "rich/table.py::Table.add_row": "is a method",
+     "rich/table.py::Table.grid": "is a method",
+     "rich/table.py::Table.padding": "is a method",
+     "rich/text.py::Span.split": "is a method",
+     "rich/text.py::Text.__getitem__": "is a method",
+     "rich/text.py::Text.__init__": "is a method",
+     "rich/text.py::Text.append": "is a method",
+     "rich/text.py::Text.append_tokens": "is a method",
+     "rich/text.py::Text.apply_meta": "is a method",
+     "rich/text.py::Text.assemble": "is a method",
+     "rich/text.py::Text.expand_tabs": "is a method",
+     "rich/text.py::Text.from_ansi": "is a method",
+     "rich/text.py::Text.from_markup": "is a method",
+     "rich/text.py::Text.highlight_regex": "is a method",
+     "rich/text.py::Text.highlight_words": "is a method",
+     "rich/text.py::Text.markup": "is a method",
+     "rich/text.py::Text.on": "is a method",
+     "rich/text.py::Text.spans": "is a method",
+     "rich/text.py::Text.styled": "is a method",
+     "rich/text.py::Text.stylize": "is a method",
+     "rich/text.py::Text.stylize_before": "is a method",
+     "rich/text.py::Text.truncate": "is a method",
+     "rich/text.py::Text.with_indent_guides": "is a method",
+     "rich/text.py::Text.wrap": "is a method",
+     "rich/theme.py::Theme.__init__": "is a method",
+     "rich/theme.py::Theme.from_file": "is a method",
+     "rich/theme.py::ThemeStack.__init__": "is a method",
+     "rich/theme.py::ThemeStack.push_theme": "is a method",
+     "rich/traceback.py::Traceback.__init__": "is a method",
+     "rich/traceback.py::Traceback.from_exception": "is a method",
+     "rich/traceback.py::install": "has a default value that is not a constant",
+     "rich/tree.py::Tree.__init__": "is a method",
+     "rich/tree.py::Tree.add": "is a method"
+    }
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": [
+    "examples/exception.py::divide_all",
+    "rich/_windows_renderer.py::legacy_windows_render",
+    "rich/console.py::RichCast.__rich__",
+    "rich/console.py::RenderHook.process_renderables",
+    "rich/jupyter.py::JupyterRenderable._repr_mimebundle_",
+    "rich/jupyter.py::JupyterMixin._repr_mimebundle_",
+    "rich/layout.py::Splitter.divide",
+    "rich/progress.py::_Reader.readinto",
+    "rich/progress.py::_Reader.readlines"
+   ]
+  },
+  {
+   "id": "rich-4252",
+   "classification": "no_change",
+   "seconds": 31.0,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "4a9a4637c91640fded310bc657af57f4ffd86bdc"
+   },
+   "head": {
+    "sha": "7ceca93d4bb1435358ac7d247505692097fe4b47",
+    "uncommitted": false
+   },
+   "tests": 981,
+   "calls": {
+    "same": 10194,
+    "changed": 0,
+    "varied": 6
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "marshmallow-3141",
+   "classification": "bug_fix",
+   "seconds": 15.8,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "91c2172c45cce58d29ca5a2c86a62659e11fb0ff"
+   },
+   "head": {
+    "sha": "91094c2c2ce05ac4a1a3f8d4748843e6c928d3a4",
+    "uncommitted": false
+   },
+   "tests": 1195,
+   "calls": {
+    "same": 7026,
+    "changed": 3,
+    "varied": 47
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "src/marshmallow/fields.py::Field.deserialize",
+     "arguments": "179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137216",
+     "before": "raises OverflowError",
+     "after": "raises ValidationError",
+     "test": "tests/test_deserialization.py::TestFieldDeserialization::test_invalid_timestamp_field_deserialization[179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137216-timestamp]",
+     "index": 0,
+     "number": 1
+    },
+    {
+     "group": "new_test",
+     "function": "src/marshmallow/fields.py::Field.deserialize",
+     "arguments": "'1 Jan 2020 11111111111111:00:00'",
+     "before": "raises OverflowError",
+     "after": "raises ValidationError",
+     "test": "tests/test_deserialization.py::TestFieldDeserialization::test_overflow_rfc_datetime_field_deserialization",
+     "index": 0
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "marshmallow-3140",
+   "classification": "bug_fix",
+   "seconds": 14.7,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "567dfde1763c0bf84434f0fc180e6eed4f2c6801"
+   },
+   "head": {
+    "sha": "336cb52a2313798fdf3f03a51eca56a651e4d0ae",
+    "uncommitted": false
+   },
+   "tests": 1195,
+   "calls": {
+    "same": 6334,
+    "changed": 1,
+    "varied": 47
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "src/marshmallow/validate.py::Length.__init__",
+     "arguments": "0, equal=3",
+     "before": "None",
+     "after": "raises ValueError",
+     "test": "tests/test_validate.py::test_length_equal",
+     "index": 9,
+     "number": 1
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "marshmallow-3084",
+   "classification": "bug_fix",
+   "seconds": 16.3,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "8dd74114b3fce353bf19a6a6ec24e969b5771964"
+   },
+   "head": {
+    "sha": "215681db77147e43118ccd3b9269b7150ba545c9",
+    "uncommitted": false
+   },
+   "tests": 1192,
+   "calls": {
+    "same": 7010,
+    "changed": 3,
+    "varied": 47
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "src/marshmallow/fields.py::Field.deserialize",
+     "arguments": "True",
+     "before": "datetime.timedelta(days=1)",
+     "after": "raises ValidationError",
+     "test": "tests/test_deserialization.py::TestFieldDeserialization::test_invalid_timedelta_field_deserialization[True]",
+     "index": 0,
+     "number": 1
+    },
+    {
+     "group": "new_test",
+     "function": "src/marshmallow/fields.py::Field.deserialize",
+     "arguments": "False",
+     "before": "datetime.timedelta(0)",
+     "after": "raises ValidationError",
+     "test": "tests/test_deserialization.py::TestFieldDeserialization::test_invalid_timedelta_field_deserialization[False]",
+     "index": 0,
+     "number": 2
+    },
+    {
+     "group": "new_test",
+     "function": "src/marshmallow/fields.py::Field.deserialize",
+     "arguments": "179769313486231590772930519078902473361797697894230657273430081157732675805500963132708477322407536021120113879871393357658789768814416622492847430639474124377767893424865485276302219601246094119453082952085005768838150682342462881473913110540827237163350510684586298239947245938479716304835356329624224137216",
+     "before": "raises OverflowError",
+     "after": "raises ValidationError",
+     "test": "tests/test_deserialization.py::TestFieldDeserialization::test_overflow_timedelta_field_deserialization",
+     "index": 0,
+     "number": 3
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "marshmallow-3082",
+   "classification": "bug_fix",
+   "seconds": 14.1,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "d08471b17880c62b789971ada638707a11d3f8d4"
+   },
+   "head": {
+    "sha": "5761beab3985d654d712f9326e08bfb2e2ec9c4c",
+    "uncommitted": false
+   },
+   "tests": 1190,
+   "calls": {
+    "same": 6028,
+    "changed": 2,
+    "varied": 47
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "src/marshmallow/schema.py::Schema.load",
+     "arguments": "{'child': 2}",
+     "before": "raises ValidationError",
+     "after": "{'child': {'value': 2}}",
+     "test": "tests/test_fields.py::TestPluckFiekd::test_pluck_empty_data_key[False]",
+     "index": 0,
+     "number": 1
+    },
+    {
+     "group": "new_test",
+     "function": "src/marshmallow/schema.py::Schema.load",
+     "arguments": "{'child': [2, 3]}",
+     "before": "raises ValidationError",
+     "after": "{'child': [{'value': 2}, {'value': 3}]}",
+     "test": "tests/test_fields.py::TestPluckFiekd::test_pluck_empty_data_key[True]",
+     "index": 0,
+     "number": 2
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "marshmallow-3102",
+   "classification": "no_change",
+   "seconds": 16.8,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "f9882187c78cd0ff0d39ed6b201f7f8e2fef128f"
+   },
+   "head": {
+    "sha": "88efe3ea5e4ebdac59ea7500892e671f454b5a88",
+    "uncommitted": false
+   },
+   "tests": 1192,
+   "calls": {
+    "same": 8656,
+    "changed": 0,
+    "varied": 93
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "src/marshmallow/utils.py::from_timestamp": "uses the attribute fromtimestamp"
+    }
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": [
+    "examples/flask_example.py::new_quote",
+    "performance/benchmark.py::main"
+   ]
+  },
+  {
+   "id": "marshmallow-3034",
+   "classification": "no_change",
+   "seconds": 10.6,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "0c05c83d8a0602bef2520e54f5fd62c2f8ccc955"
+   },
+   "head": {
+    "sha": "324f387b023d5f94cab847f6ce702f684e908700",
+    "uncommitted": false
+   },
+   "tests": 1190,
+   "calls": {
+    "same": 5449,
+    "changed": 0,
+    "varied": 47
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "requests-7505",
+   "classification": "bug_fix",
+   "seconds": 247.2,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "6f205ff422bccd5e4c4fc0b64c5f3e7df5181db6"
+   },
+   "head": {
+    "sha": "6f66281a1d6326b1b9c4ac09ca30de0fc4e6ef43",
+    "uncommitted": false
+   },
+   "tests": 634,
+   "calls": {
+    "same": 2449,
+    "changed": 1,
+    "varied": 48
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "src/requests/models.py::Response.json",
+     "arguments": "",
+     "before": "{'args': {}, 'data': '', 'files': {}, 'form': {'streamed body': ''}, 'headers': {'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate, br', 'Connection': 'keep-alive', 'Content-Length': '13', 'Content-Type': 'application/x-www-form-urlencoded', 'Host': '127.0.0.1:<port>', 'User-Agent': 'python-requests/2.34.2'}, 'json': None, 'origin': '127.0.0.1', 'url': 'http://127.0.0.1:<port>/post'}",
+     "after": "{'args': {}, 'data': 'streamed body', 'files': {}, 'form': {}, 'headers': {'Accept': '*/*', 'Accept-Encoding': 'gzip, deflate, br', 'Connection': 'keep-alive', 'Content-Length': '13', 'Host': '127.0.0.1:<port>', 'User-Agent': 'python-requests/2.34.2'}, 'json': None, 'origin': '127.0.0.1', 'url': 'http://127.0.0.1:<port>/post'}",
+     "test": "tests/test_requests.py::TestRequests::test_post_getattr_proxy_read_only",
+     "index": 0,
+     "number": 1
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "requests-7502",
+   "classification": "bug_fix",
+   "seconds": 247.2,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "661970d171d9c3e12e4c789c4768db647d8c4da0"
+   },
+   "head": {
+    "sha": "6f205ff422bccd5e4c4fc0b64c5f3e7df5181db6",
+    "uncommitted": false
+   },
+   "tests": 633,
+   "calls": {
+    "same": 2446,
+    "changed": 1,
+    "varied": 46
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "src/requests/api.py::post",
+     "arguments": "'http://127.0.0.1:<port>/post', files={'file': _TemporaryFileWrapper(file=<_io.TextIOWrapper name='<tmp>/tmp' mode='w+' encoding='UTF-8'>, name='<tmp>/tmp', seek=TextIOWrapper.seek, write=TextIOWrapper.write)}",
+     "before": "raises TypeError",
+     "after": "<Response [200]>",
+     "test": "tests/test_requests.py::TestRequests::test_post_named_tempfile",
+     "index": 0,
+     "number": 1
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "requests-7433",
+   "classification": "bug_fix",
+   "seconds": 247.1,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "0b401c76b6e80a4eecf3c690085b2553f6e261ca"
+   },
+   "head": {
+    "sha": "6404f345e562d962abe6700a1c357ec1e7e18232",
+    "uncommitted": false
+   },
+   "tests": 632,
+   "calls": {
+    "same": 2442,
+    "changed": 1,
+    "varied": 46
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "src/requests/api.py::post",
+     "arguments": "'http://127.0.0.1:<port>/redirect-to?url=/post&status_code=307', TestRequests.test_getattr_proxy_stream_follows_redirect.<locals>.AttrProxy()",
+     "before": "raises TypeError",
+     "after": "<Response [200]>",
+     "test": "tests/test_requests.py::TestRequests::test_getattr_proxy_stream_follows_redirect",
+     "index": 0,
+     "number": 1
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "requests-7429",
+   "classification": "intentional_change",
+   "seconds": 161.5,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "a4f9a5999bdb9bf2d6e7c8aa973b28cacb17134f"
+   },
+   "head": {
+    "sha": "86b378d3f60f828daa13ca50aa82e287ff7b66b4",
+    "uncommitted": false
+   },
+   "tests": 632,
+   "calls": {
+    "same": 1388,
+    "changed": 0,
+    "varied": 24
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "src/requests/sessions.py::Session.get": "is a method"
+    }
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "requests-7497",
+   "classification": "no_change",
+   "seconds": 162.8,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "fbd0eb37320376740a1010f52f2b9870e8210d88"
+   },
+   "head": {
+    "sha": "661970d171d9c3e12e4c789c4768db647d8c4da0",
+    "uncommitted": false
+   },
+   "tests": 633,
+   "calls": {
+    "same": 1393,
+    "changed": 0,
+    "varied": 24
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "requests-7498",
+   "classification": "no_change",
+   "seconds": 162.8,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "e50e5945294f79ee9ab4ec69de24d14f9b26a7ae"
+   },
+   "head": {
+    "sha": "1190afd14fca74292946d62c4c8169880a47ff67",
+    "uncommitted": false
+   },
+   "tests": 633,
+   "calls": {
+    "same": 1393,
+    "changed": 0,
+    "varied": 24
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "packaging-1611",
+   "classification": "intentional_change",
+   "seconds": 100.0,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "7ca67dc89c204fd4773793da8d9cfb38b738ea07"
+   },
+   "head": {
+    "sha": "08c75d0881f9190add04c162b930c27b0fd759a3",
+    "uncommitted": false
+   },
+   "tests": 64211,
+   "calls": {
+    "same": 259891,
+    "changed": 7,
+    "varied": 168
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {
+     "src/packaging/tags.py::platform_tags": "uses Match"
+    }
+   },
+   "differences": [
+    {
+     "group": "caught",
+     "function": "src/packaging/tags.py::ios_platforms",
+     "arguments": "multiarch='arm64-iphoneos'",
+     "before": "yields 'ios_13_2_arm64_iphoneos', 'ios_13_1_arm64_iphoneos', 'ios_13_0_arm64_iphoneos', 'ios_12_9_arm64_iphoneos', 'ios_12_8_arm64_iphoneos', 'ios_12_7_arm64_iphoneos', 'ios_12_6_arm64_iphoneos', 'ios_12_5_arm64_iphoneos', 'ios_12_4_arm64_iphoneos', 'ios_12_3_arm64_iphoneos', 'ios_12_2_arm64_iphoneos', 'ios_12_1_arm64_iphoneos', 'ios_12_0_arm64_iphoneos'",
+     "after": "raises TypeError",
+     "test": "tests/test_tags.py::TestIOSPlatforms::test_version_detection",
+     "index": 0,
+     "number": 4
+    },
+    {
+     "group": "new_test",
+     "function": "src/packaging/tags.py::ios_platforms",
+     "arguments": "multiarch='arm64-iphoneos'",
+     "before": "raises ValueError",
+     "after": "yields 'ios_12_0_arm64_iphoneos'",
+     "test": "tests/test_tags.py::TestIOSPlatforms::test_version_detection_without_ctypes",
+     "index": 0,
+     "number": 1
+    },
+    {
+     "group": "new_test",
+     "function": "src/packaging/tags.py::ios_platforms",
+     "arguments": "(26, 0), 'arm64-iphoneos'",
+     "before": "yields 'ios_26_0_arm64_iphoneos', 'ios_25_9_arm64_iphoneos', 'ios_25_8_arm64_iphoneos', 'ios_25_7_arm64_iphoneos', 'ios_25_6_arm64_iphoneos', 'ios_25_5_arm64_iphoneos', 'ios_25_4_arm64_iphoneos', 'ios_25_3_arm64_iphoneos', 'ios_25_2_arm64_iphoneos', 'ios_25_1_arm64_iphoneos', 'ios_25_0_arm64_iphoneos', 'ios_24_9_arm64_iphoneos', 'ios_24_8_arm64_iphoneos', 'ios_24_7_arm64_iphoneos', 'ios_24_6_arm64_iphoneos', 'ios_24_5_arm64_iphoneos', 'ios_24_4_arm64_iphoneos', 'ios_24_3_arm64_iphoneos', 'ios_24_2_arm64_iphoneos', 'ios_24_1_arm64_iphoneos', 'ios_24_0_arm64_iphoneos', 'ios_23_9_arm64_iphoneos', 'ios_23_8_arm64_iphoneos', 'ios_23_7_arm64_iphoneos', 'ios_23_6_arm64_iphoneos', 'ios_23_5_arm64_iphoneos', 'ios_23_4_arm64_iphoneos', 'ios_23_3_arm64_iphoneos', 'ios_23_2_arm64_iphoneos', 'ios_23_1_arm64_iphoneos', 'ios_23_0_arm64_iphoneos', 'ios_22_9_arm64_iphoneos', 'ios_22_8_arm64_iphoneos', 'ios_22_7_arm64_iphoneos', 'ios_22_6_arm64_iphoneos', 'ios_22_5_arm64_iphoneos', 'ios_22_4_arm64_iphoneos', 'ios_22_3_arm64_iphoneos', 'ios_22_2_arm64_iphoneos', 'ios_22_1_arm64_iphoneos', 'ios_22_0_arm64_iphoneos', 'ios_21_9_arm64_iphoneos', 'ios_21_8_arm64_iphoneos', 'ios_21_7_arm64_iphoneos', 'ios_21_6_arm64_iphoneos', 'ios_21_5_arm64_iphoneos', 'ios_21_4_arm64_iphoneos', 'ios_21_3_arm64_iphoneos', 'ios_21_2_arm64_iphoneos', 'ios_21_1_arm64_iphoneos', 'ios_21_0_arm64_iphoneos', 'ios_20_9_arm64_iphoneos', 'ios_20_8_arm64_iphoneos', 'ios_20_7_arm64_iphoneos', 'ios_20_6_arm64_iphoneos', 'ios_20_5_arm64_iphoneos', 'ios_20_4_arm64_iphoneos', 'ios_20_3_arm64_iphoneos', 'ios_20_2_arm64_iphoneos', 'ios_20_1_arm64_iphoneos', 'ios_20_0_arm64_iphoneos', 'ios_19_9_arm64_iphoneos', 'ios_19_8_arm64_iphoneos', 'ios_19_7_arm64_iphoneos', 'ios_19_6_arm64_iphoneos', 'ios_19_5_arm64_iphoneos', 'ios_19_4_arm64_iphoneos', 'ios_19_3_arm64_iphoneos', 'ios_19_2_arm64_iphoneos', 'ios_19_1_arm64_iphoneos', 'ios_19_0_arm64_iphoneos', 'ios_18_9_arm64_iphoneos', 'ios_18_8_arm64_iphoneos', 'ios_18_7_arm64_iphoneos', 'ios_18_6_arm64_iphoneos', 'ios_18_5_arm64_iphoneos', 'ios_18_4_arm64_iphoneos', 'ios_18_3_arm64_iphoneos', 'ios_18_2_arm64_iphoneos', 'ios_18_1_arm64_iphoneos', 'ios_18_0_arm64_iphoneos', 'ios_17_9_arm64_iphoneos', 'ios_17_8_arm64_iphoneos', 'ios_17_7_arm64_iphoneos', 'ios_17_6_arm64_iphoneos', 'ios_17_5_arm64_iphoneos', 'ios_17_4_arm64_iphoneos', 'ios_17_3_arm64_iphoneos', 'ios_17_2_arm64_iphoneos', 'ios_17_1_arm64_iphoneos', 'ios_17_0_arm64_iphoneos', 'ios_16_9_arm64_iphoneos', 'ios_16_8_arm64_iphoneos', 'ios_16_7_arm64_iphoneos', 'ios_16_6_arm64_iphoneos', 'ios_16_5_arm64_iphoneos', 'ios_16_4_arm64_iphoneos', 'ios_16_3_arm64_iphoneos', 'ios_16_2_arm64_iphoneos', 'ios_16_1_arm64_iphoneos'",
+     "after": "yields 'ios_26_0_arm64_iphoneos', 'ios_18_9_arm64_iphoneos', 'ios_18_8_arm64_iphoneos', 'ios_18_7_arm64_iphoneos', 'ios_18_6_arm64_iphoneos', 'ios_18_5_arm64_iphoneos', 'ios_18_4_arm64_iphoneos', 'ios_18_3_arm64_iphoneos', 'ios_18_2_arm64_iphoneos', 'ios_18_1_arm64_iphoneos', 'ios_18_0_arm64_iphoneos', 'ios_17_9_arm64_iphoneos', 'ios_17_8_arm64_iphoneos', 'ios_17_7_arm64_iphoneos', 'ios_17_6_arm64_iphoneos', 'ios_17_5_arm64_iphoneos', 'ios_17_4_arm64_iphoneos', 'ios_17_3_arm64_iphoneos', 'ios_17_2_arm64_iphoneos', 'ios_17_1_arm64_iphoneos', 'ios_17_0_arm64_iphoneos', 'ios_16_9_arm64_iphoneos', 'ios_16_8_arm64_iphoneos', 'ios_16_7_arm64_iphoneos', 'ios_16_6_arm64_iphoneos', 'ios_16_5_arm64_iphoneos', 'ios_16_4_arm64_iphoneos', 'ios_16_3_arm64_iphoneos', 'ios_16_2_arm64_iphoneos', 'ios_16_1_arm64_iphoneos', 'ios_16_0_arm64_iphoneos', 'ios_15_9_arm64_iphoneos', 'ios_15_8_arm64_iphoneos', 'ios_15_7_arm64_iphoneos', 'ios_15_6_arm64_iphoneos', 'ios_15_5_arm64_iphoneos', 'ios_15_4_arm64_iphoneos', 'ios_15_3_arm64_iphoneos', 'ios_15_2_arm64_iphoneos', 'ios_15_1_arm64_iphoneos', 'ios_15_0_arm64_iphoneos', 'ios_14_9_arm64_iphoneos', 'ios_14_8_arm64_iphoneos', 'ios_14_7_arm64_iphoneos', 'ios_14_6_arm64_iphoneos', 'ios_14_5_arm64_iphoneos', 'ios_14_4_arm64_iphoneos', 'ios_14_3_arm64_iphoneos', 'ios_14_2_arm64_iphoneos', 'ios_14_1_arm64_iphoneos', 'ios_14_0_arm64_iphoneos', 'ios_13_9_arm64_iphoneos', 'ios_13_8_arm64_iphoneos', 'ios_13_7_arm64_iphoneos', 'ios_13_6_arm64_iphoneos', 'ios_13_5_arm64_iphoneos', 'ios_13_4_arm64_iphoneos', 'ios_13_3_arm64_iphoneos', 'ios_13_2_arm64_iphoneos', 'ios_13_1_arm64_iphoneos', 'ios_13_0_arm64_iphoneos', 'ios_12_9_arm64_iphoneos', 'ios_12_8_arm64_iphoneos', 'ios_12_7_arm64_iphoneos', 'ios_12_6_arm64_iphoneos', 'ios_12_5_arm64_iphoneos', 'ios_12_4_arm64_iphoneos', 'ios_12_3_arm64_iphoneos', 'ios_12_2_arm64_iphoneos', 'ios_12_1_arm64_iphoneos', 'ios_12_0_arm64_iphoneos'",
+     "test": "tests/test_tags.py::TestIOSPlatforms::test_ios_26_skips_missing_versions",
+     "index": 0,
+     "number": 2
+    },
+    {
+     "group": "new_test",
+     "function": "src/packaging/tags.py::ios_platforms",
+     "arguments": "(19, 0), 'arm64-iphoneos'",
+     "before": "yields 'ios_19_0_arm64_iphoneos', 'ios_18_9_arm64_iphoneos', 'ios_18_8_arm64_iphoneos', 'ios_18_7_arm64_iphoneos', 'ios_18_6_arm64_iphoneos', 'ios_18_5_arm64_iphoneos', 'ios_18_4_arm64_iphoneos', 'ios_18_3_arm64_iphoneos', 'ios_18_2_arm64_iphoneos', 'ios_18_1_arm64_iphoneos', 'ios_18_0_arm64_iphoneos', 'ios_17_9_arm64_iphoneos', 'ios_17_8_arm64_iphoneos', 'ios_17_7_arm64_iphoneos', 'ios_17_6_arm64_iphoneos', 'ios_17_5_arm64_iphoneos', 'ios_17_4_arm64_iphoneos', 'ios_17_3_arm64_iphoneos', 'ios_17_2_arm64_iphoneos', 'ios_17_1_arm64_iphoneos', 'ios_17_0_arm64_iphoneos', 'ios_16_9_arm64_iphoneos', 'ios_16_8_arm64_iphoneos', 'ios_16_7_arm64_iphoneos', 'ios_16_6_arm64_iphoneos', 'ios_16_5_arm64_iphoneos', 'ios_16_4_arm64_iphoneos', 'ios_16_3_arm64_iphoneos', 'ios_16_2_arm64_iphoneos', 'ios_16_1_arm64_iphoneos', 'ios_16_0_arm64_iphoneos', 'ios_15_9_arm64_iphoneos', 'ios_15_8_arm64_iphoneos', 'ios_15_7_arm64_iphoneos', 'ios_15_6_arm64_iphoneos', 'ios_15_5_arm64_iphoneos', 'ios_15_4_arm64_iphoneos', 'ios_15_3_arm64_iphoneos', 'ios_15_2_arm64_iphoneos', 'ios_15_1_arm64_iphoneos', 'ios_15_0_arm64_iphoneos', 'ios_14_9_arm64_iphoneos', 'ios_14_8_arm64_iphoneos', 'ios_14_7_arm64_iphoneos', 'ios_14_6_arm64_iphoneos', 'ios_14_5_arm64_iphoneos', 'ios_14_4_arm64_iphoneos', 'ios_14_3_arm64_iphoneos', 'ios_14_2_arm64_iphoneos', 'ios_14_1_arm64_iphoneos', 'ios_14_0_arm64_iphoneos', 'ios_13_9_arm64_iphoneos', 'ios_13_8_arm64_iphoneos', 'ios_13_7_arm64_iphoneos', 'ios_13_6_arm64_iphoneos', 'ios_13_5_arm64_iphoneos', 'ios_13_4_arm64_iphoneos', 'ios_13_3_arm64_iphoneos', 'ios_13_2_arm64_iphoneos', 'ios_13_1_arm64_iphoneos', 'ios_13_0_arm64_iphoneos', 'ios_12_9_arm64_iphoneos', 'ios_12_8_arm64_iphoneos', 'ios_12_7_arm64_iphoneos', 'ios_12_6_arm64_iphoneos', 'ios_12_5_arm64_iphoneos', 'ios_12_4_arm64_iphoneos', 'ios_12_3_arm64_iphoneos', 'ios_12_2_arm64_iphoneos', 'ios_12_1_arm64_iphoneos', 'ios_12_0_arm64_iphoneos'",
+     "after": "yields 'ios_18_9_arm64_iphoneos', 'ios_18_8_arm64_iphoneos', 'ios_18_7_arm64_iphoneos', 'ios_18_6_arm64_iphoneos', 'ios_18_5_arm64_iphoneos', 'ios_18_4_arm64_iphoneos', 'ios_18_3_arm64_iphoneos', 'ios_18_2_arm64_iphoneos', 'ios_18_1_arm64_iphoneos', 'ios_18_0_arm64_iphoneos', 'ios_17_9_arm64_iphoneos', 'ios_17_8_arm64_iphoneos', 'ios_17_7_arm64_iphoneos', 'ios_17_6_arm64_iphoneos', 'ios_17_5_arm64_iphoneos', 'ios_17_4_arm64_iphoneos', 'ios_17_3_arm64_iphoneos', 'ios_17_2_arm64_iphoneos', 'ios_17_1_arm64_iphoneos', 'ios_17_0_arm64_iphoneos', 'ios_16_9_arm64_iphoneos', 'ios_16_8_arm64_iphoneos', 'ios_16_7_arm64_iphoneos', 'ios_16_6_arm64_iphoneos', 'ios_16_5_arm64_iphoneos', 'ios_16_4_arm64_iphoneos', 'ios_16_3_arm64_iphoneos', 'ios_16_2_arm64_iphoneos', 'ios_16_1_arm64_iphoneos', 'ios_16_0_arm64_iphoneos', 'ios_15_9_arm64_iphoneos', 'ios_15_8_arm64_iphoneos', 'ios_15_7_arm64_iphoneos', 'ios_15_6_arm64_iphoneos', 'ios_15_5_arm64_iphoneos', 'ios_15_4_arm64_iphoneos', 'ios_15_3_arm64_iphoneos', 'ios_15_2_arm64_iphoneos', 'ios_15_1_arm64_iphoneos', 'ios_15_0_arm64_iphoneos', 'ios_14_9_arm64_iphoneos', 'ios_14_8_arm64_iphoneos', 'ios_14_7_arm64_iphoneos', 'ios_14_6_arm64_iphoneos', 'ios_14_5_arm64_iphoneos', 'ios_14_4_arm64_iphoneos', 'ios_14_3_arm64_iphoneos', 'ios_14_2_arm64_iphoneos', 'ios_14_1_arm64_iphoneos', 'ios_14_0_arm64_iphoneos', 'ios_13_9_arm64_iphoneos', 'ios_13_8_arm64_iphoneos', 'ios_13_7_arm64_iphoneos', 'ios_13_6_arm64_iphoneos', 'ios_13_5_arm64_iphoneos', 'ios_13_4_arm64_iphoneos', 'ios_13_3_arm64_iphoneos', 'ios_13_2_arm64_iphoneos', 'ios_13_1_arm64_iphoneos', 'ios_13_0_arm64_iphoneos', 'ios_12_9_arm64_iphoneos', 'ios_12_8_arm64_iphoneos', 'ios_12_7_arm64_iphoneos', 'ios_12_6_arm64_iphoneos', 'ios_12_5_arm64_iphoneos', 'ios_12_4_arm64_iphoneos', 'ios_12_3_arm64_iphoneos', 'ios_12_2_arm64_iphoneos', 'ios_12_1_arm64_iphoneos', 'ios_12_0_arm64_iphoneos'",
+     "test": "tests/test_tags.py::TestIOSPlatforms::test_ios_missing_version_requested[version0]",
+     "index": 0,
+     "number": 3
+    },
+    {
+     "group": "new_test",
+     "function": "src/packaging/tags.py::ios_platforms",
+     "arguments": "(25, 0), 'arm64-iphoneos'",
+     "before": "yields 'ios_25_0_arm64_iphoneos', 'ios_24_9_arm64_iphoneos', 'ios_24_8_arm64_iphoneos', 'ios_24_7_arm64_iphoneos', 'ios_24_6_arm64_iphoneos', 'ios_24_5_arm64_iphoneos', 'ios_24_4_arm64_iphoneos', 'ios_24_3_arm64_iphoneos', 'ios_24_2_arm64_iphoneos', 'ios_24_1_arm64_iphoneos', 'ios_24_0_arm64_iphoneos', 'ios_23_9_arm64_iphoneos', 'ios_23_8_arm64_iphoneos', 'ios_23_7_arm64_iphoneos', 'ios_23_6_arm64_iphoneos', 'ios_23_5_arm64_iphoneos', 'ios_23_4_arm64_iphoneos', 'ios_23_3_arm64_iphoneos', 'ios_23_2_arm64_iphoneos', 'ios_23_1_arm64_iphoneos', 'ios_23_0_arm64_iphoneos', 'ios_22_9_arm64_iphoneos', 'ios_22_8_arm64_iphoneos', 'ios_22_7_arm64_iphoneos', 'ios_22_6_arm64_iphoneos', 'ios_22_5_arm64_iphoneos', 'ios_22_4_arm64_iphoneos', 'ios_22_3_arm64_iphoneos', 'ios_22_2_arm64_iphoneos', 'ios_22_1_arm64_iphoneos', 'ios_22_0_arm64_iphoneos', 'ios_21_9_arm64_iphoneos', 'ios_21_8_arm64_iphoneos', 'ios_21_7_arm64_iphoneos', 'ios_21_6_arm64_iphoneos', 'ios_21_5_arm64_iphoneos', 'ios_21_4_arm64_iphoneos', 'ios_21_3_arm64_iphoneos', 'ios_21_2_arm64_iphoneos', 'ios_21_1_arm64_iphoneos', 'ios_21_0_arm64_iphoneos', 'ios_20_9_arm64_iphoneos', 'ios_20_8_arm64_iphoneos', 'ios_20_7_arm64_iphoneos', 'ios_20_6_arm64_iphoneos', 'ios_20_5_arm64_iphoneos', 'ios_20_4_arm64_iphoneos', 'ios_20_3_arm64_iphoneos', 'ios_20_2_arm64_iphoneos', 'ios_20_1_arm64_iphoneos', 'ios_20_0_arm64_iphoneos', 'ios_19_9_arm64_iphoneos', 'ios_19_8_arm64_iphoneos', 'ios_19_7_arm64_iphoneos', 'ios_19_6_arm64_iphoneos', 'ios_19_5_arm64_iphoneos', 'ios_19_4_arm64_iphoneos', 'ios_19_3_arm64_iphoneos', 'ios_19_2_arm64_iphoneos', 'ios_19_1_arm64_iphoneos', 'ios_19_0_arm64_iphoneos', 'ios_18_9_arm64_iphoneos', 'ios_18_8_arm64_iphoneos', 'ios_18_7_arm64_iphoneos', 'ios_18_6_arm64_iphoneos', 'ios_18_5_arm64_iphoneos', 'ios_18_4_arm64_iphoneos', 'ios_18_3_arm64_iphoneos', 'ios_18_2_arm64_iphoneos', 'ios_18_1_arm64_iphoneos', 'ios_18_0_arm64_iphoneos', 'ios_17_9_arm64_iphoneos', 'ios_17_8_arm64_iphoneos', 'ios_17_7_arm64_iphoneos', 'ios_17_6_arm64_iphoneos', 'ios_17_5_arm64_iphoneos', 'ios_17_4_arm64_iphoneos', 'ios_17_3_arm64_iphoneos', 'ios_17_2_arm64_iphoneos', 'ios_17_1_arm64_iphoneos', 'ios_17_0_arm64_iphoneos', 'ios_16_9_arm64_iphoneos', 'ios_16_8_arm64_iphoneos', 'ios_16_7_arm64_iphoneos', 'ios_16_6_arm64_iphoneos', 'ios_16_5_arm64_iphoneos', 'ios_16_4_arm64_iphoneos', 'ios_16_3_arm64_iphoneos', 'ios_16_2_arm64_iphoneos', 'ios_16_1_arm64_iphoneos', 'ios_16_0_arm64_iphoneos', 'ios_15_9_arm64_iphoneos', 'ios_15_8_arm64_iphoneos', 'ios_15_7_arm64_iphoneos', 'ios_15_6_arm64_iphoneos', 'ios_15_5_arm64_iphoneos', 'ios_15_4_arm64_iphoneos', 'ios_15_3_arm64_iphoneos', 'ios_15_2_arm64_iphoneos', 'ios_15_1_arm64_iphoneos'",
+     "after": "yields 'ios_18_9_arm64_iphoneos', 'ios_18_8_arm64_iphoneos', 'ios_18_7_arm64_iphoneos', 'ios_18_6_arm64_iphoneos', 'ios_18_5_arm64_iphoneos', 'ios_18_4_arm64_iphoneos', 'ios_18_3_arm64_iphoneos', 'ios_18_2_arm64_iphoneos', 'ios_18_1_arm64_iphoneos', 'ios_18_0_arm64_iphoneos', 'ios_17_9_arm64_iphoneos', 'ios_17_8_arm64_iphoneos', 'ios_17_7_arm64_iphoneos', 'ios_17_6_arm64_iphoneos', 'ios_17_5_arm64_iphoneos', 'ios_17_4_arm64_iphoneos', 'ios_17_3_arm64_iphoneos', 'ios_17_2_arm64_iphoneos', 'ios_17_1_arm64_iphoneos', 'ios_17_0_arm64_iphoneos', 'ios_16_9_arm64_iphoneos', 'ios_16_8_arm64_iphoneos', 'ios_16_7_arm64_iphoneos', 'ios_16_6_arm64_iphoneos', 'ios_16_5_arm64_iphoneos', 'ios_16_4_arm64_iphoneos', 'ios_16_3_arm64_iphoneos', 'ios_16_2_arm64_iphoneos', 'ios_16_1_arm64_iphoneos', 'ios_16_0_arm64_iphoneos', 'ios_15_9_arm64_iphoneos', 'ios_15_8_arm64_iphoneos', 'ios_15_7_arm64_iphoneos', 'ios_15_6_arm64_iphoneos', 'ios_15_5_arm64_iphoneos', 'ios_15_4_arm64_iphoneos', 'ios_15_3_arm64_iphoneos', 'ios_15_2_arm64_iphoneos', 'ios_15_1_arm64_iphoneos', 'ios_15_0_arm64_iphoneos', 'ios_14_9_arm64_iphoneos', 'ios_14_8_arm64_iphoneos', 'ios_14_7_arm64_iphoneos', 'ios_14_6_arm64_iphoneos', 'ios_14_5_arm64_iphoneos', 'ios_14_4_arm64_iphoneos', 'ios_14_3_arm64_iphoneos', 'ios_14_2_arm64_iphoneos', 'ios_14_1_arm64_iphoneos', 'ios_14_0_arm64_iphoneos', 'ios_13_9_arm64_iphoneos', 'ios_13_8_arm64_iphoneos', 'ios_13_7_arm64_iphoneos', 'ios_13_6_arm64_iphoneos', 'ios_13_5_arm64_iphoneos', 'ios_13_4_arm64_iphoneos', 'ios_13_3_arm64_iphoneos', 'ios_13_2_arm64_iphoneos', 'ios_13_1_arm64_iphoneos', 'ios_13_0_arm64_iphoneos', 'ios_12_9_arm64_iphoneos', 'ios_12_8_arm64_iphoneos', 'ios_12_7_arm64_iphoneos', 'ios_12_6_arm64_iphoneos', 'ios_12_5_arm64_iphoneos', 'ios_12_4_arm64_iphoneos', 'ios_12_3_arm64_iphoneos', 'ios_12_2_arm64_iphoneos', 'ios_12_1_arm64_iphoneos', 'ios_12_0_arm64_iphoneos'",
+     "test": "tests/test_tags.py::TestIOSPlatforms::test_ios_missing_version_requested[version1]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "src/packaging/tags.py::ios_platforms",
+     "arguments": "(25, 3), 'arm64-iphoneos'",
+     "before": "yields 'ios_25_3_arm64_iphoneos', 'ios_25_2_arm64_iphoneos', 'ios_25_1_arm64_iphoneos', 'ios_25_0_arm64_iphoneos', 'ios_24_9_arm64_iphoneos', 'ios_24_8_arm64_iphoneos', 'ios_24_7_arm64_iphoneos', 'ios_24_6_arm64_iphoneos', 'ios_24_5_arm64_iphoneos', 'ios_24_4_arm64_iphoneos', 'ios_24_3_arm64_iphoneos', 'ios_24_2_arm64_iphoneos', 'ios_24_1_arm64_iphoneos', 'ios_24_0_arm64_iphoneos', 'ios_23_9_arm64_iphoneos', 'ios_23_8_arm64_iphoneos', 'ios_23_7_arm64_iphoneos', 'ios_23_6_arm64_iphoneos', 'ios_23_5_arm64_iphoneos', 'ios_23_4_arm64_iphoneos', 'ios_23_3_arm64_iphoneos', 'ios_23_2_arm64_iphoneos', 'ios_23_1_arm64_iphoneos', 'ios_23_0_arm64_iphoneos', 'ios_22_9_arm64_iphoneos', 'ios_22_8_arm64_iphoneos', 'ios_22_7_arm64_iphoneos', 'ios_22_6_arm64_iphoneos', 'ios_22_5_arm64_iphoneos', 'ios_22_4_arm64_iphoneos', 'ios_22_3_arm64_iphoneos', 'ios_22_2_arm64_iphoneos', 'ios_22_1_arm64_iphoneos', 'ios_22_0_arm64_iphoneos', 'ios_21_9_arm64_iphoneos', 'ios_21_8_arm64_iphoneos', 'ios_21_7_arm64_iphoneos', 'ios_21_6_arm64_iphoneos', 'ios_21_5_arm64_iphoneos', 'ios_21_4_arm64_iphoneos', 'ios_21_3_arm64_iphoneos', 'ios_21_2_arm64_iphoneos', 'ios_21_1_arm64_iphoneos', 'ios_21_0_arm64_iphoneos', 'ios_20_9_arm64_iphoneos', 'ios_20_8_arm64_iphoneos', 'ios_20_7_arm64_iphoneos', 'ios_20_6_arm64_iphoneos', 'ios_20_5_arm64_iphoneos', 'ios_20_4_arm64_iphoneos', 'ios_20_3_arm64_iphoneos', 'ios_20_2_arm64_iphoneos', 'ios_20_1_arm64_iphoneos', 'ios_20_0_arm64_iphoneos', 'ios_19_9_arm64_iphoneos', 'ios_19_8_arm64_iphoneos', 'ios_19_7_arm64_iphoneos', 'ios_19_6_arm64_iphoneos', 'ios_19_5_arm64_iphoneos', 'ios_19_4_arm64_iphoneos', 'ios_19_3_arm64_iphoneos', 'ios_19_2_arm64_iphoneos', 'ios_19_1_arm64_iphoneos', 'ios_19_0_arm64_iphoneos', 'ios_18_9_arm64_iphoneos', 'ios_18_8_arm64_iphoneos', 'ios_18_7_arm64_iphoneos', 'ios_18_6_arm64_iphoneos', 'ios_18_5_arm64_iphoneos', 'ios_18_4_arm64_iphoneos', 'ios_18_3_arm64_iphoneos', 'ios_18_2_arm64_iphoneos', 'ios_18_1_arm64_iphoneos', 'ios_18_0_arm64_iphoneos', 'ios_17_9_arm64_iphoneos', 'ios_17_8_arm64_iphoneos', 'ios_17_7_arm64_iphoneos', 'ios_17_6_arm64_iphoneos', 'ios_17_5_arm64_iphoneos', 'ios_17_4_arm64_iphoneos', 'ios_17_3_arm64_iphoneos', 'ios_17_2_arm64_iphoneos', 'ios_17_1_arm64_iphoneos', 'ios_17_0_arm64_iphoneos', 'ios_16_9_arm64_iphoneos', 'ios_16_8_arm64_iphoneos', 'ios_16_7_arm64_iphoneos', 'ios_16_6_arm64_iphoneos', 'ios_16_5_arm64_iphoneos', 'ios_16_4_arm64_iphoneos', 'ios_16_3_arm64_iphoneos', 'ios_16_2_arm64_iphoneos', 'ios_16_1_arm64_iphoneos', 'ios_16_0_arm64_iphoneos', 'ios_15_9_arm64_iphoneos', 'ios_15_8_arm64_iphoneos', 'ios_15_7_arm64_iphoneos', 'ios_15_6_arm64_iphoneos', 'ios_15_5_arm64_iphoneos', 'ios_15_4_arm64_iphoneos'",
+     "after": "yields 'ios_18_9_arm64_iphoneos', 'ios_18_8_arm64_iphoneos', 'ios_18_7_arm64_iphoneos', 'ios_18_6_arm64_iphoneos', 'ios_18_5_arm64_iphoneos', 'ios_18_4_arm64_iphoneos', 'ios_18_3_arm64_iphoneos', 'ios_18_2_arm64_iphoneos', 'ios_18_1_arm64_iphoneos', 'ios_18_0_arm64_iphoneos', 'ios_17_9_arm64_iphoneos', 'ios_17_8_arm64_iphoneos', 'ios_17_7_arm64_iphoneos', 'ios_17_6_arm64_iphoneos', 'ios_17_5_arm64_iphoneos', 'ios_17_4_arm64_iphoneos', 'ios_17_3_arm64_iphoneos', 'ios_17_2_arm64_iphoneos', 'ios_17_1_arm64_iphoneos', 'ios_17_0_arm64_iphoneos', 'ios_16_9_arm64_iphoneos', 'ios_16_8_arm64_iphoneos', 'ios_16_7_arm64_iphoneos', 'ios_16_6_arm64_iphoneos', 'ios_16_5_arm64_iphoneos', 'ios_16_4_arm64_iphoneos', 'ios_16_3_arm64_iphoneos', 'ios_16_2_arm64_iphoneos', 'ios_16_1_arm64_iphoneos', 'ios_16_0_arm64_iphoneos', 'ios_15_9_arm64_iphoneos', 'ios_15_8_arm64_iphoneos', 'ios_15_7_arm64_iphoneos', 'ios_15_6_arm64_iphoneos', 'ios_15_5_arm64_iphoneos', 'ios_15_4_arm64_iphoneos', 'ios_15_3_arm64_iphoneos', 'ios_15_2_arm64_iphoneos', 'ios_15_1_arm64_iphoneos', 'ios_15_0_arm64_iphoneos', 'ios_14_9_arm64_iphoneos', 'ios_14_8_arm64_iphoneos', 'ios_14_7_arm64_iphoneos', 'ios_14_6_arm64_iphoneos', 'ios_14_5_arm64_iphoneos', 'ios_14_4_arm64_iphoneos', 'ios_14_3_arm64_iphoneos', 'ios_14_2_arm64_iphoneos', 'ios_14_1_arm64_iphoneos', 'ios_14_0_arm64_iphoneos', 'ios_13_9_arm64_iphoneos', 'ios_13_8_arm64_iphoneos', 'ios_13_7_arm64_iphoneos', 'ios_13_6_arm64_iphoneos', 'ios_13_5_arm64_iphoneos', 'ios_13_4_arm64_iphoneos', 'ios_13_3_arm64_iphoneos', 'ios_13_2_arm64_iphoneos', 'ios_13_1_arm64_iphoneos', 'ios_13_0_arm64_iphoneos', 'ios_12_9_arm64_iphoneos', 'ios_12_8_arm64_iphoneos', 'ios_12_7_arm64_iphoneos', 'ios_12_6_arm64_iphoneos', 'ios_12_5_arm64_iphoneos', 'ios_12_4_arm64_iphoneos', 'ios_12_3_arm64_iphoneos', 'ios_12_2_arm64_iphoneos', 'ios_12_1_arm64_iphoneos', 'ios_12_0_arm64_iphoneos'",
+     "test": "tests/test_tags.py::TestIOSPlatforms::test_ios_missing_version_requested[version2]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "src/packaging/tags.py::ios_platforms",
+     "arguments": "(27, 2), 'arm64-iphonesimulator'",
+     "before": "yields 'ios_27_2_arm64_iphonesimulator', 'ios_27_1_arm64_iphonesimulator', 'ios_27_0_arm64_iphonesimulator', 'ios_26_9_arm64_iphonesimulator', 'ios_26_8_arm64_iphonesimulator', 'ios_26_7_arm64_iphonesimulator', 'ios_26_6_arm64_iphonesimulator', 'ios_26_5_arm64_iphonesimulator', 'ios_26_4_arm64_iphonesimulator', 'ios_26_3_arm64_iphonesimulator', 'ios_26_2_arm64_iphonesimulator', 'ios_26_1_arm64_iphonesimulator', 'ios_26_0_arm64_iphonesimulator', 'ios_25_9_arm64_iphonesimulator', 'ios_25_8_arm64_iphonesimulator', 'ios_25_7_arm64_iphonesimulator', 'ios_25_6_arm64_iphonesimulator', 'ios_25_5_arm64_iphonesimulator', 'ios_25_4_arm64_iphonesimulator', 'ios_25_3_arm64_iphonesimulator', 'ios_25_2_arm64_iphonesimulator', 'ios_25_1_arm64_iphonesimulator', 'ios_25_0_arm64_iphonesimulator', 'ios_24_9_arm64_iphonesimulator', 'ios_24_8_arm64_iphonesimulator', 'ios_24_7_arm64_iphonesimulator', 'ios_24_6_arm64_iphonesimulator', 'ios_24_5_arm64_iphonesimulator', 'ios_24_4_arm64_iphonesimulator', 'ios_24_3_arm64_iphonesimulator', 'ios_24_2_arm64_iphonesimulator', 'ios_24_1_arm64_iphonesimulator', 'ios_24_0_arm64_iphonesimulator', 'ios_23_9_arm64_iphonesimulator', 'ios_23_8_arm64_iphonesimulator', 'ios_23_7_arm64_iphonesimulator', 'ios_23_6_arm64_iphonesimulator', 'ios_23_5_arm64_iphonesimulator', 'ios_23_4_arm64_iphonesimulator', 'ios_23_3_arm64_iphonesimulator', 'ios_23_2_arm64_iphonesimulator', 'ios_23_1_arm64_iphonesimulator', 'ios_23_0_arm64_iphonesimulator', 'ios_22_9_arm64_iphonesimulator', 'ios_22_8_arm64_iphonesimulator', 'ios_22_7_arm64_iphonesimulator', 'ios_22_6_arm64_iphonesimulator', 'ios_22_5_arm64_iphonesimulator', 'ios_22_4_arm64_iphonesimulator', 'ios_22_3_arm64_iphonesimulator', 'ios_22_2_arm64_iphonesimulator', 'ios_22_1_arm64_iphonesimulator', 'ios_22_0_arm64_iphonesimulator', 'ios_21_9_arm64_iphonesimulator', 'ios_21_8_arm64_iphonesimulator', 'ios_21_7_arm64_iphonesimulator', 'ios_21_6_arm64_iphonesimulator', 'ios_21_5_arm64_iphonesimulator', 'ios_21_4_arm64_iphonesimulator', 'ios_21_3_arm64_iphonesimulator', 'ios_21_2_arm64_iphonesimulator', 'ios_21_1_arm64_iphonesimulator', 'ios_21_0_arm64_iphonesimulator', 'ios_20_9_arm64_iphonesimulator', 'ios_20_8_arm64_iphonesimulator', 'ios_20_7_arm64_iphonesimulator', 'ios_20_6_arm64_iphonesimulator', 'ios_20_5_arm64_iphonesimulator', 'ios_20_4_arm64_iphonesimulator', 'ios_20_3_arm64_iphonesimulator', 'ios_20_2_arm64_iphonesimulator', 'ios_20_1_arm64_iphonesimulator', 'ios_20_0_arm64_iphonesimulator', 'ios_19_9_arm64_iphonesimulator', 'ios_19_8_arm64_iphonesimulator', 'ios_19_7_arm64_iphonesimulator', 'ios_19_6_arm64_iphonesimulator', 'ios_19_5_arm64_iphonesimulator', 'ios_19_4_arm64_iphonesimulator', 'ios_19_3_arm64_iphonesimulator', 'ios_19_2_arm64_iphonesimulator', 'ios_19_1_arm64_iphonesimulator', 'ios_19_0_arm64_iphonesimulator', 'ios_18_9_arm64_iphonesimulator', 'ios_18_8_arm64_iphonesimulator', 'ios_18_7_arm64_iphonesimulator', 'ios_18_6_arm64_iphonesimulator', 'ios_18_5_arm64_iphonesimulator', 'ios_18_4_arm64_iphonesimulator', 'ios_18_3_arm64_iphonesimulator', 'ios_18_2_arm64_iphonesimulator', 'ios_18_1_arm64_iphonesimulator', 'ios_18_0_arm64_iphonesimulator', 'ios_17_9_arm64_iphonesimulator', 'ios_17_8_arm64_iphonesimulator', 'ios_17_7_arm64_iphonesimulator', 'ios_17_6_arm64_iphonesimulator', 'ios_17_5_arm64_iphonesimulator', 'ios_17_4_arm64_iphonesimulator', 'ios_17_3_arm64_iphonesimulator'",
+     "after": "yields 'ios_27_2_arm64_iphonesimulator', 'ios_27_1_arm64_iphonesimulator', 'ios_27_0_arm64_iphonesimulator', 'ios_26_9_arm64_iphonesimulator', 'ios_26_8_arm64_iphonesimulator', 'ios_26_7_arm64_iphonesimulator', 'ios_26_6_arm64_iphonesimulator', 'ios_26_5_arm64_iphonesimulator', 'ios_26_4_arm64_iphonesimulator', 'ios_26_3_arm64_iphonesimulator', 'ios_26_2_arm64_iphonesimulator', 'ios_26_1_arm64_iphonesimulator', 'ios_26_0_arm64_iphonesimulator', 'ios_18_9_arm64_iphonesimulator', 'ios_18_8_arm64_iphonesimulator', 'ios_18_7_arm64_iphonesimulator', 'ios_18_6_arm64_iphonesimulator', 'ios_18_5_arm64_iphonesimulator', 'ios_18_4_arm64_iphonesimulator', 'ios_18_3_arm64_iphonesimulator', 'ios_18_2_arm64_iphonesimulator', 'ios_18_1_arm64_iphonesimulator', 'ios_18_0_arm64_iphonesimulator', 'ios_17_9_arm64_iphonesimulator', 'ios_17_8_arm64_iphonesimulator', 'ios_17_7_arm64_iphonesimulator', 'ios_17_6_arm64_iphonesimulator', 'ios_17_5_arm64_iphonesimulator', 'ios_17_4_arm64_iphonesimulator', 'ios_17_3_arm64_iphonesimulator', 'ios_17_2_arm64_iphonesimulator', 'ios_17_1_arm64_iphonesimulator', 'ios_17_0_arm64_iphonesimulator', 'ios_16_9_arm64_iphonesimulator', 'ios_16_8_arm64_iphonesimulator', 'ios_16_7_arm64_iphonesimulator', 'ios_16_6_arm64_iphonesimulator', 'ios_16_5_arm64_iphonesimulator', 'ios_16_4_arm64_iphonesimulator', 'ios_16_3_arm64_iphonesimulator', 'ios_16_2_arm64_iphonesimulator', 'ios_16_1_arm64_iphonesimulator', 'ios_16_0_arm64_iphonesimulator', 'ios_15_9_arm64_iphonesimulator', 'ios_15_8_arm64_iphonesimulator', 'ios_15_7_arm64_iphonesimulator', 'ios_15_6_arm64_iphonesimulator', 'ios_15_5_arm64_iphonesimulator', 'ios_15_4_arm64_iphonesimulator', 'ios_15_3_arm64_iphonesimulator', 'ios_15_2_arm64_iphonesimulator', 'ios_15_1_arm64_iphonesimulator', 'ios_15_0_arm64_iphonesimulator', 'ios_14_9_arm64_iphonesimulator', 'ios_14_8_arm64_iphonesimulator', 'ios_14_7_arm64_iphonesimulator', 'ios_14_6_arm64_iphonesimulator', 'ios_14_5_arm64_iphonesimulator', 'ios_14_4_arm64_iphonesimulator', 'ios_14_3_arm64_iphonesimulator', 'ios_14_2_arm64_iphonesimulator', 'ios_14_1_arm64_iphonesimulator', 'ios_14_0_arm64_iphonesimulator', 'ios_13_9_arm64_iphonesimulator', 'ios_13_8_arm64_iphonesimulator', 'ios_13_7_arm64_iphonesimulator', 'ios_13_6_arm64_iphonesimulator', 'ios_13_5_arm64_iphonesimulator', 'ios_13_4_arm64_iphonesimulator', 'ios_13_3_arm64_iphonesimulator', 'ios_13_2_arm64_iphonesimulator', 'ios_13_1_arm64_iphonesimulator', 'ios_13_0_arm64_iphonesimulator', 'ios_12_9_arm64_iphonesimulator', 'ios_12_8_arm64_iphonesimulator', 'ios_12_7_arm64_iphonesimulator', 'ios_12_6_arm64_iphonesimulator', 'ios_12_5_arm64_iphonesimulator', 'ios_12_4_arm64_iphonesimulator', 'ios_12_3_arm64_iphonesimulator', 'ios_12_2_arm64_iphonesimulator', 'ios_12_1_arm64_iphonesimulator', 'ios_12_0_arm64_iphonesimulator'",
+     "test": "tests/test_tags.py::TestIOSPlatforms::test_ios_27_includes_26",
+     "index": 0
+    }
+   ],
+   "stopped": [
+    {
+     "test": "tests/test_tags.py::TestIOSPlatforms::test_version_detection",
+     "reason": "TypeError: mock_ios.<locals>.mock_ios_ver() got an unexpected keyword argument 'release'"
+    }
+   ],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "packaging-1610",
+   "classification": "bug_fix",
+   "seconds": 97.4,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "1eb66ee0a5259a2f6ffb23735bf9a6757abc1e7b"
+   },
+   "head": {
+    "sha": "17517100c95af0ffb8ad304c1cca77258c35c29b",
+    "uncommitted": false
+   },
+   "tests": 64210,
+   "calls": {
+    "same": 259890,
+    "changed": 1,
+    "varied": 168
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "src/packaging/tags.py::platform_tags",
+     "arguments": "",
+     "before": "yields 'macosx_11_0_arm64'",
+     "after": "['sillywalk']",
+     "test": "tests/test_tags.py::test_platform_tags[iPadOS-ios_platforms]",
+     "index": 0,
+     "number": 1
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "packaging-1403",
+   "classification": "intentional_change",
+   "seconds": 104.8,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "04270c6e246d430d1241afc5eec9b78b011b2fc7"
+   },
+   "head": {
+    "sha": "1eb66ee0a5259a2f6ffb23735bf9a6757abc1e7b",
+    "uncommitted": false
+   },
+   "tests": 64207,
+   "calls": {
+    "same": 262830,
+    "changed": 7,
+    "varied": 89
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "caught",
+     "function": "src/packaging/_parser.py::process_python_str",
+     "arguments": "'\"a\\\\\\\\b\"'",
+     "before": "<Value('decoded')>",
+     "after": "raises ValueError",
+     "test": "tests/test_markers.py::TestNode::test_process_python_str_uses_literal_eval_for_complex_string[\"a\\\\\\\\b\"]",
+     "index": 0,
+     "number": 3
+    },
+    {
+     "group": "caught",
+     "function": "src/packaging/_parser.py::process_python_str",
+     "arguments": "'\"C:\\\\\\\\Program Files\\\\\\\\Python\"'",
+     "before": "<Value('decoded')>",
+     "after": "raises ValueError",
+     "test": "tests/test_markers.py::TestNode::test_process_python_str_uses_literal_eval_for_complex_string[\"C:\\\\\\\\Program Files\\\\\\\\Python\"]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "src/packaging/markers.py::Marker.__init__",
+     "arguments": "'sys_platform == \"linu\\\\x78\"'",
+     "before": "None",
+     "after": "raises InvalidMarker",
+     "test": "tests/test_markers.py::TestMarker::test_parses_invalid_quoted_string_with_backslash[sys_platform == \"linu\\\\x78\"]",
+     "index": 0,
+     "number": 1
+    },
+    {
+     "group": "new_test",
+     "function": "src/packaging/markers.py::Marker.__init__",
+     "arguments": "'sys_platform == \"linu\\\\\\\\x78\"'",
+     "before": "None",
+     "after": "raises InvalidMarker",
+     "test": "tests/test_markers.py::TestMarker::test_parses_invalid_quoted_string_with_backslash[sys_platform == \"linu\\\\\\\\x78\"]",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "src/packaging/markers.py::Marker.__init__",
+     "arguments": "\"sys_platform == 'linu\\\\x78'\"",
+     "before": "None",
+     "after": "raises InvalidMarker",
+     "test": "tests/test_markers.py::TestMarker::test_parses_invalid_quoted_string_with_backslash[sys_platform == 'linu\\\\x78']",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "src/packaging/markers.py::Marker.__init__",
+     "arguments": "\"sys_platform == 'linu\\\\\\\\x78'\"",
+     "before": "None",
+     "after": "raises InvalidMarker",
+     "test": "tests/test_markers.py::TestMarker::test_parses_invalid_quoted_string_with_backslash[sys_platform == 'linu\\\\\\\\x78']",
+     "index": 0
+    },
+    {
+     "group": "new_test",
+     "function": "src/packaging/metadata.py::Metadata.as_rfc822",
+     "arguments": "",
+     "before": "RFC822Message(defects=[], epilogue=None, policy=RFC822Policy(header_factory=<email.headerregistry.HeaderRegistry object>), preamble=None)",
+     "after": "raises InvalidMetadata",
+     "test": "tests/test_metadata.py::TestMetadataWriting::test_write_metadata_rejects_marker_value_with_backslash",
+     "index": 0,
+     "number": 2
+    }
+   ],
+   "stopped": [
+    {
+     "test": "tests/test_markers.py::TestNode::test_process_python_str_uses_literal_eval_for_complex_string[\"a\\\\\\\\b\"]",
+     "reason": "ValueError: Backslashes are not allowed in marker values"
+    },
+    {
+     "test": "tests/test_markers.py::TestNode::test_process_python_str_uses_literal_eval_for_complex_string[\"C:\\\\\\\\Program Files\\\\\\\\Python\"]",
+     "reason": "ValueError: Backslashes are not allowed in marker values"
+    }
+   ],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "packaging-1555",
+   "classification": "bug_fix",
+   "seconds": 79.9,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "observed_difference",
+   "base": {
+    "sha": "f91ea7931fa551eb498ca2cdf5644dbbf20bcbc6"
+   },
+   "head": {
+    "sha": "cf2cdf099375f7e208168cd2d8880699aeef0583",
+    "uncommitted": false
+   },
+   "tests": 64194,
+   "calls": {
+    "same": 259782,
+    "changed": 2,
+    "varied": 166
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [
+    {
+     "group": "new_test",
+     "function": "src/packaging/tags.py::Tag.abi",
+     "arguments": null,
+     "before": "'abi3'",
+     "after": "'abi3t'",
+     "test": "tests/test_tags.py::TestCPythonTags::test_no_abi3_in_threaded_interpreter[abis1]",
+     "index": 1,
+     "number": 1
+    },
+    {
+     "group": "new_test",
+     "function": "src/packaging/tags.py::Tag.abi",
+     "arguments": null,
+     "before": "'abi3'",
+     "after": "'none'",
+     "test": "tests/test_tags.py::TestCPythonTags::test_no_abi3_in_threaded_interpreter[abis2]",
+     "index": 1,
+     "number": 2
+    }
+   ],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "packaging-1642",
+   "classification": "no_change",
+   "seconds": 77.4,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "7fda004755c33829e8fef702110aaffc9d6ffd21"
+   },
+   "head": {
+    "sha": "6d717f61c220a9369ecfeb03a18e9d05d88ef8d0",
+    "uncommitted": false
+   },
+   "tests": 64244,
+   "calls": {
+    "same": 257246,
+    "changed": 0,
+    "varied": 89
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": []
+  },
+  {
+   "id": "packaging-1640",
+   "classification": "no_change",
+   "seconds": 76.8,
+   "schema_version": 1,
+   "kind": "observed_calls",
+   "status": "no_observed_difference",
+   "base": {
+    "sha": "a1527f8bed98d3faa41a83048564d02e56d20a76"
+   },
+   "head": {
+    "sha": "7fda004755c33829e8fef702110aaffc9d6ffd21",
+    "uncommitted": false
+   },
+   "tests": 64244,
+   "calls": {
+    "same": 257246,
+    "changed": 0,
+    "varied": 89
+   },
+   "nearby": {
+    "tried": {},
+    "changed": 0,
+    "skipped": {}
+   },
+   "differences": [],
+   "stopped": [],
+   "failing": [],
+   "not_run": [
+    "benchmarks/__init__.py::_Decorator.__call__",
+    "benchmarks/__init__.py::add_attributes",
+    "src/packaging/tags.py::_TagsSelector.__call__"
+   ]
+  }
+ ]
+}

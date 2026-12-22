@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `undertow try` compares calls that contain the port of a local test server. The system picks a new port on every run, so these calls never matched. Reports show such a port as `<port>`. A port that your project chooses itself is still compared. [How it works](docs/architecture.md#observed-calls)
+- `undertow try` shows the values that a caller reads from a returned generator. Before, it showed `<generator object>`, so moving a `yield` into a helper looked like a change and could hide a real one. [How it works](docs/architecture.md#observed-calls)
+- `undertow try` spends less time watching code outside your project.
+- A [second independent evaluation](evaluation/heldout-2.md) on 24 new pull requests from tomlkit, astroid, jsonschema and arrow. `undertow try` showed 10 of 19 changes, with and without the changes above. It also reported something on 3 of 8 pull requests that change no behavior. Two of them come from a project that returns values in an order that changes by itself. This is not fixed yet.
 - `undertow try` and `undertow keep` work on projects whose build writes a version file that Git ignores, such as urllib3 and humanize. Before, neither version could be imported. Both versions now get the same copy from your working tree. This covers files that `pyproject.toml` declares for hatch-vcs or setuptools-scm. If the file does not exist yet, the output says how to create it. [How it works](docs/architecture.md#generated-version-files)
 - `undertow try` gives the reason when pytest stops before it collects a test, for example because `conftest.py` cannot be imported. Before, it only said that no test ran.
 

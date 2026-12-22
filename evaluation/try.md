@@ -1,6 +1,6 @@
 # What a project's own tests reveal
 
-**This is the set we improved the command on. The fair number is 8 of 20, from the [independent evaluation](heldout.md).**
+**This is the set we improved the command on. The fair numbers are 8 of 20 and 10 of 19, from the [first](heldout.md) and [second](heldout-2.md) independent evaluation.**
 
 `undertow try` takes no input. We ran it on the 20 frozen Click and HTTPX pull requests from the [historical benchmark](https://github.com/alpercandemir/undertow/blob/evaluation-archive-2026-12-22/evaluation/benchmark.md), which label 18 behavior changes. The run used Python 3.12.13 on macOS on 22 December 2026. [Recorded reports](results/try-historical.json) · [Labels](historical.json) · [Runner](try_benchmark.py)
 
